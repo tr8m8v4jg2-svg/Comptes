@@ -104,7 +104,7 @@ svg text{fill:var(--muted);font-size:11px}
 .chk{display:flex!important;gap:8px;align-items:flex-start;color:var(--ink)!important}
 .chk input{width:auto;margin-top:3px}
 .btotal{margin:12px 0;font-size:14px;line-height:1.7}
-#b-account{margin-top:10px}
+.bsec{margin-top:10px}.bsum{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}.bsec .btotal{margin-bottom:10px}.bsec .budget-row{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;margin:0}
 
 /* Fenêtres (remplacent <dialog>, mal géré par certains Safari) */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -220,3 +220,4 @@ body.in-settings .pgrab{display:none}
 @media (prefers-color-scheme:dark){.alert.warn{background:#3a2f12;color:#f0b34a}.alert.over{background:#3d1f1d;color:#f2706c}}
 #form-imp .actions{flex-wrap:wrap}#form-imp .actions .btn{flex:1 1 auto}
 #imp-ok:disabled{opacity:.4;cursor:default}
+.bsec .btotal{box-shadow:none;border:0;background:none;padding:2px 0 10px;margin:0}

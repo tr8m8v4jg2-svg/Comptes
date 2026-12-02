@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.28";
+const APP_VERSION = "0.29";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -621,25 +621,25 @@ function budgetAlerts() {
   box.className = "alert " + (over ? "over" : "warn");
   box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
 }
+const openBud = new Set(), closedBud = new Set();                              // sections de compte repliées / dépliées (mémorisées entre deux rendus)
 function renderBudgets() {
-  const sel = $("#b-account"), prev = sel.value;
-  sel.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  sel.value = state.accounts.some(a => a.id === prev) ? prev : (state.accounts[0] || {}).id;
-  const accId = sel.value;
-  if (!accId) { $("#budgets").innerHTML = ""; return; }
-  const bud = state.budgets[accId] || {}, spent = spentByCat(state, accId, viewKey);
-  for (const k of INCOME_CATS) if (k in bud) delete bud[k];                       // pas de budget sur les revenus
   const cats = state.categories.filter(c => !INCOME_CATS.includes(c));
-  const budgeted = cats.filter(c => bud[c] > 0);
-  const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
-  const hors = cats.filter(c => !(bud[c] > 0)).reduce((s, c) => s + (spent[c] || 0), 0);
-  $("#budget-total").innerHTML = `Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${totB - totS < 0 ? "neg" : "pos"}">${eur(round2(totB - totS))}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}`;
-  $("#budgets").innerHTML = cats.map(c => {
-    const limit = bud[c] || 0, s = spent[c] || 0;
-    const pct = limit ? Math.min(100, (s / limit) * 100) : 0;
-    const cls = !limit ? "" : s > limit ? "over" : pct >= 80 ? "warn" : "";
-    return `<div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-budget="${esc(c)}" value="${limit || ""}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)}${limit ? ` · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}` : ""}</div></div>`;
-  }).join("");
+  $("#budgets").innerHTML = state.accounts.map(acc => {
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+    for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
+    const budgeted = cats.filter(c => bud[c] > 0);
+    const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
+    const hors = cats.filter(c => !(bud[c] > 0)).reduce((s, c) => s + (spent[c] || 0), 0);
+    const rest = round2(totB - totS);
+    const rows = cats.map(c => {
+      const limit = bud[c] || 0, s = spent[c] || 0;
+      const pct = limit ? Math.min(100, (s / limit) * 100) : 0;
+      const cls = !limit ? "" : s > limit ? "over" : pct >= 80 ? "warn" : "";
+      return `<div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit || ""}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)}${limit ? ` · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}` : ""}</div></div>`;
+    }).join("");
+    return `<details class="acc bsec" data-bacc="${acc.id}"${closedBud.has(acc.id) ? "" : " open"}><summary>${esc(acc.name)}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
+      <div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>${rows}</div></details>`;
+  }).join("") || `<p class="muted">Créez d'abord un compte.</p>`;
   $("#cat-manage").innerHTML = state.categories.filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
 }
 
@@ -664,7 +664,6 @@ function openSettings(open) {
 $("#logo-btn").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#settings-back").onclick = () => openSettings(false);
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
-$("#b-account").addEventListener("change", renderBudgets);
 const goPeriod = k => { viewKey = k; render(); };
 $("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
 $("#p-next").onclick = () => goPeriod(shiftPeriod(viewKey, 1));
@@ -895,9 +894,10 @@ $("#rec-delete").onclick = () => {
 };
 
 /* ===================== Budgets & catégories ===================== */
+$("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) closedBud.delete(d.dataset.bacc); else closedBud.add(d.dataset.bacc); } }, true);
 $("#budgets").addEventListener("change", e => {
   const c = e.target.dataset.budget; if (c === undefined) return;
-  const accId = $("#b-account").value;
+  const accId = e.target.dataset.acc;
   const v = parseFloat(e.target.value);
   state.budgets[accId] = state.budgets[accId] || {};
   if (v > 0) state.budgets[accId][c] = round2(v); else delete state.budgets[accId][c];
