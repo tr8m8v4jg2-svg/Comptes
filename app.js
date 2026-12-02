@@ -279,6 +279,14 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600);
 }
 window.toast = toast;
+// Ouvre une fenêtre modale même si showModal() est absent ou échoue
+function openDlg(d) {
+  try { if (typeof d.showModal === "function") { d.showModal(); return; } } catch (e) { if (d.open) return; }
+  d.setAttribute("open", "");
+}
+// Toute erreur inattendue s'affiche à l'écran (aide au diagnostic sur téléphone)
+window.addEventListener("error", e => toast("Erreur : " + e.message));
+window.addEventListener("unhandledrejection", e => toast("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
 const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).name;
 
 /* ===================== Rendu ===================== */
@@ -448,7 +456,7 @@ function openTx(tx) {
     if (state.accounts[1]) formTx.to.value = state.accounts[1].id;
   }
   syncType();
-  dlgTx.showModal();
+  openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
 $("#tx-cancel").onclick = () => dlgTx.close();
@@ -491,15 +499,15 @@ function openAcc(acc) {
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
   formAcc.carry.checked = true;
-  if (acc) { formAcc.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.carry.checked = !!acc.carry; }
-  dlgAcc.showModal();
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.carry.checked = !!acc.carry; }
+  openDlg(dlgAcc);
 }
 $("#btn-add-account").onclick = () => openAcc();
 $("#acc-cancel").onclick = () => dlgAcc.close();
 $("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
 formAcc.onsubmit = e => {
   e.preventDefault();
-  const v = { name: formAcc.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0), carry: formAcc.carry.checked };
+  const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0), carry: formAcc.carry.checked };
   if (!v.name) return;
   if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
   save(); render(); dlgAcc.close();
@@ -556,7 +564,7 @@ function openRec(rec) {
     formRec.start.value = periodRange(state, periodKey(state, today()))[0]; formRec.day.value = new Date().getDate();
   }
   syncRecFreq();
-  dlgRec.showModal();
+  openDlg(dlgRec);
 }
 $("#btn-add-rec").onclick = () => state.accounts.length ? openRec() : toast("Créez d'abord un compte");
 $("#rec-cancel").onclick = () => dlgRec.close();

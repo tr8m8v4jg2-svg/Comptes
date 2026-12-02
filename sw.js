@@ -1,5 +1,5 @@
 // Cache d'abord : l'appli démarre sans réseau. Incrémentez CACHE à chaque modification des fichiers.
-const CACHE = "comptes-v3";
+const CACHE = "comptes-v4";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
