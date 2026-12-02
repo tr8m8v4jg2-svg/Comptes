@@ -212,8 +212,31 @@ function parseCSV(text) {
   if (!lines.length) return [];
   const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
   const rows = [];
+  // En-tête reconnu (ex. banque : Date ; Libellé ; Débit euros ; Crédit euros) : colonnes repérées par leur nom
+  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  let map = null;
+  for (const line of lines.slice(0, 15)) {
+    const h = splitCSVLine(line, sep).map(norm);
+    const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => x.startsWith("debit")), iCre = h.findIndex(x => x.startsWith("credit")), iMon = h.findIndex(x => x.startsWith("montant"));
+    const iLab = h.findIndex(x => x.startsWith("libelle") || x.startsWith("description") || x.startsWith("intitule") || x.startsWith("operation"));
+    if (iDate >= 0 && iLab >= 0 && (iMon >= 0 || iDeb >= 0 || iCre >= 0)) { map = { line, iDate, iLab, iDeb, iCre, iMon }; break; }
+  }
+  let started = !map;
   for (const line of lines) {
     const c = splitCSVLine(line, sep);
+    if (map) {
+      if (!started) { if (line === map.line) started = true; continue; }
+      const date = parseDate(c[map.iDate] || "");
+      let amount = null;
+      if (map.iMon >= 0) amount = parseAmount(c[map.iMon] || "");
+      if (amount === null && (map.iDeb >= 0 || map.iCre >= 0)) {
+        const d = map.iDeb >= 0 ? parseAmount(c[map.iDeb] || "") : null, k = map.iCre >= 0 ? parseAmount(c[map.iCre] || "") : null;
+        if (d !== null || k !== null) amount = (k === null ? 0 : Math.abs(k)) - (d === null ? 0 : Math.abs(d));
+      }
+      if (!date || amount === null) continue;
+      rows.push({ date, label: String(c[map.iLab] || "").replace(/\s+/g, " ").trim() || "Sans libellé", amount: round2(amount) });
+      continue;
+    }
     if (c.length < 3) continue;
     const date = parseDate(c[0]);
     const amount = parseAmount(c[c.length - 1]);
@@ -349,7 +372,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.20";
+const APP_VERSION = "0.21";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
