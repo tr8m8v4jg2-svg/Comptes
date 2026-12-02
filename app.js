@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.15";
+const APP_VERSION = "0.16";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -579,7 +579,7 @@ function syncType() {
 }
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncType));
 
-function openTx(tx) {
+function openTx(tx, preset) {
   editingTx = tx || null;
   fillSelects();
   formTx.reset();
@@ -596,6 +596,7 @@ function openTx(tx) {
     formTx.querySelectorAll("[name=type]").forEach(r => r.disabled = false);
     formTx.date.value = today();
     if (state.accounts[1]) formTx.to.value = state.accounts[1].id;
+    if (preset === "transfer") { formTx.type.value = "transfer"; $("#tx-title").textContent = "Virement entre comptes"; formTx.label.value = "Virement"; }
   }
   syncType();
   openDlg(dlgTx);
@@ -645,6 +646,7 @@ function openAcc(acc) {
   openDlg(dlgAcc);
 }
 $("#btn-add-account").onclick = () => openAcc();
+$("#btn-transfer").onclick = () => state.accounts.length > 1 ? openTx(null, "transfer") : toast("Créez d'abord un second compte pour faire un virement");
 $("#acc-cancel").onclick = () => dlgAcc.close();
 $("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
 formAcc.onsubmit = e => {

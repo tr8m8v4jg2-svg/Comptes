@@ -195,3 +195,4 @@ code{background:var(--card);border:1px solid var(--line);border-radius:6px;paddi
 .pgrab{position:sticky;top:var(--tb,57px);z-index:3;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pgrab i{display:block;width:44px;height:4px;border-radius:2px;background:var(--line)}
 body.in-settings .pgrab{display:none}
+.acc-actions{flex-wrap:wrap;gap:8px}
