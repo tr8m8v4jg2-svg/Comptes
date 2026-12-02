@@ -426,7 +426,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.34";
+const APP_VERSION = "0.35";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -606,7 +606,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><div class="pt-body"><div class="l"><b>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
 }
 
@@ -746,16 +746,20 @@ function openTx(tx, preset) {
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
 $("#tx-cancel").onclick = () => dlgTx.close();
 $("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
-/* Opérations : glisser vers la droite = pointer ; appui prolongé = masquer / afficher */
+/* Opérations : glisser vers la droite = pointer ; vers la gauche = supprimer ; appui prolongé = masquer / afficher */
 let txNoClick = 0;
 {
   const list = $("#tx-list"); const W = 96;
-  let li = null, x0 = 0, y0 = 0, mode = null, timer = null, id = null;
+  let li = null, x0 = 0, y0 = 0, mode = null, timer = null, id = null, base = 0;
   const body = l => l.querySelector(".pt-body");
   const stop = () => { clearTimeout(timer); timer = null; };
+  const closeAll = except => list.querySelectorAll("li.pt-open").forEach(l => { if (l !== except) { l.classList.remove("pt-open", "pt-left"); body(l).style.transform = ""; } });
   list.addEventListener("contextmenu", e => { if (e.target.closest("[data-tx]")) e.preventDefault(); });
   list.addEventListener("touchstart", e => {
-    li = e.target.closest("[data-tx]"); if (!li) return;
+    const del = e.target.closest("[data-deltx]");
+    li = e.target.closest("[data-tx]");
+    if (!li || del) { if (!del) closeAll(null); li = null; return; }
+    closeAll(li); base = li.classList.contains("pt-open") ? -W : 0;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; id = li.dataset.tx;
     stop();
     timer = setTimeout(() => {                                                  // appui prolongé
@@ -772,22 +776,33 @@ let txNoClick = 0;
     if (!li) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (!mode) {
-      if (Math.abs(dx) > 8 && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
       else if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); mode = "v"; li = null; return; }
       else return;
     }
-    if (mode === "h") body(li).style.transform = `translateX(${Math.max(0, Math.min(W + 24, dx))}px)`;
+    if (mode === "h") body(li).style.transform = `translateX(${Math.max(-W - 20, Math.min(W + 24, base + dx))}px)`;
+    if (mode === "h") li.classList.toggle("pt-left", base + dx < 0);             // quel fond montrer : vert (pointer) ou rouge (supprimer)
   }, { passive: true });
   const end = e => {
     stop();
     if (li && mode === "h") {
-      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0;
-      txNoClick = Date.now() + 400; li.classList.remove("pt-drag"); body(li).style.transform = "";
-      if (dx > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      txNoClick = Date.now() + 400; li.classList.remove("pt-drag");
+      if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
+      else {
+        li.classList.remove("pt-open", "pt-left"); body(li).style.transform = "";
+        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+      }
     }
     li = null; mode = null; setTimeout(() => { window.__hswipe = false; }, 50);
   };
   list.addEventListener("touchend", end, { passive: true }); list.addEventListener("touchcancel", end, { passive: true });
+  list.addEventListener("click", e => {
+    const d = e.target.closest("[data-deltx]"); if (!d) return;
+    const t = state.transactions.find(x => x.id === d.dataset.deltx); if (!t) return;
+    state.transactions = state.transactions.filter(x => t.transferId ? x.transferId !== t.transferId : x.id !== t.id);
+    save(); render(); toast(t.transferId ? "Virement supprimé" : "Opération supprimée");
+  });
 }
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
