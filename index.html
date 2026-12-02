@@ -299,6 +299,19 @@
   </form>
 </div>
 
+<!-- Première ouverture : protéger l'appli ? -->
+<div class="modal" id="dlg-welcome" hidden>
+  <div class="sheet">
+    <h3>🔒 Protéger l'ouverture de l'appli ?</h3>
+    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander Face ID ou le code de votre iPhone à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
+    <div class="stack">
+      <button class="btn" id="wl-bio" type="button">Face ID ou code de l'iPhone</button>
+      <button class="btn ghost" id="wl-pin" type="button">Un code propre à l'appli</button>
+      <button class="btn danger" id="wl-later" type="button">Plus tard</button>
+    </div>
+  </div>
+</div>
+
 <!-- Saisie générique (code, mot de passe) -->
 <div class="modal" id="dlg-ask" hidden>
   <form class="sheet" id="form-ask">

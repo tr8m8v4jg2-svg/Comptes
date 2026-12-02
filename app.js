@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "18";
+const APP_VERSION = "19";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1135,6 +1135,18 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Première ouverture : proposer de protéger l'appli (une seule fois)
+const WELCOME_LS = "rat-welcome";
+const dlgWel = $("#dlg-welcome");
+function maybeWelcome() {
+  if (lockCfg() || lsGet(WELCOME_LS)) return;
+  lsSet(WELCOME_LS, "1");
+  openDlg(dlgWel);
+}
+$("#wl-bio").onclick = () => { dlgWel.close(); lockSetPin("bio"); };
+$("#wl-pin").onclick = () => { dlgWel.close(); lockSetPin("pin"); };
+$("#wl-later").onclick = () => { dlgWel.close(); toast("Vous pourrez l'activer dans Réglages (touchez le logo)"); };
+
 /* ===================== Chiffrement des sauvegardes ===================== */
 // Le mot de passe n'est jamais enregistré : on garde seulement la clé dérivée (non exportable) dans IndexedDB, pour chiffrer les envois automatiques.
 const ENC_LS = "rat-enc";
@@ -1380,6 +1392,7 @@ renderBackupInfo();
 dbxQueue();
 renderLock(); renderEnc(); renderShares(); renderDropbox();
 if (lockCfg()) lockShow(false);
+setTimeout(maybeWelcome, 600);
 shareRefreshAll(false);
 // Le stockage principal est vide (nettoyage par le téléphone ?) mais la copie de secours existe : on la récupère
 if (!hadStored && window.indexedDB) {
