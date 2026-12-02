@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "15";
+const APP_VERSION = "14";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -536,22 +536,8 @@ function renderBudgets() {
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
-  document.body.classList.remove("in-settings");
   window.scrollTo(0, 0);
 });
-// Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
-let beforeSettings = "dashboard";
-function openSettings(open) {
-  const cur = document.querySelector(".view.active");
-  if (open) { if (cur && cur.id !== "view-data") beforeSettings = cur.id.slice(5); }
-  const target = open ? "data" : beforeSettings;
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
-  document.body.classList.toggle("in-settings", open);
-  window.scrollTo(0, 0);
-}
-$("#logo-btn").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
-$("#settings-back").onclick = () => openSettings(false);
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 $("#b-account").addEventListener("change", renderBudgets);
 const goPeriod = k => { viewKey = k; render(); };

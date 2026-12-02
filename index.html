@@ -31,7 +31,7 @@
 </div>
 <script>try{if(localStorage.getItem("rat-lock"))document.getElementById("lock").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <h1><button type="button" class="logo-btn" id="logo-btn" aria-label="Ouvrir les réglages"><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or <span class="gear" aria-hidden="true">⚙︎</span></button></h1>
+  <h1><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or</h1>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -109,7 +109,6 @@
 
   <!-- Données -->
   <section id="view-data" class="view">
-    <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b>Réglages</b></div>
     <h2>Période</h2>
     <label class="field">Jour de début de période
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
@@ -207,6 +206,7 @@
   <button data-view="transactions">Opérations</button>
   <button data-view="recurring">Récurrents</button>
   <button data-view="budgets">Budgets</button>
+  <button data-view="data">Données</button>
 </nav>
 
 <!-- Modale transaction -->
