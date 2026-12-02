@@ -176,3 +176,10 @@ body.in-settings .fab,body.in-settings .period{display:none}
 .tabs .prop{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff)}
 .tabs button:not(.active) .sc{opacity:.5;filter:grayscale(.8)}
 .tabs .lb{font-size:12px;line-height:1.1}
+
+/* Aides d'installation */
+.acc.help{background:var(--accent-soft);box-shadow:none;margin-top:10px}
+.steps{margin:0 0 10px;padding-left:20px;line-height:1.5;font-size:14px}
+.steps li{margin-bottom:6px}
+code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px;word-break:break-all}
+.tag{font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:2px 8px;margin-left:6px;font-size:11px}
