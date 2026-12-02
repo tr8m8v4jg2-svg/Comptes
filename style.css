@@ -165,3 +165,8 @@ h3.sub{font-size:13px;color:var(--muted);margin:16px 0 8px}
 .settings-head .btn{padding:8px 14px}
 .settings-head b{font-size:18px}
 body.in-settings .fab,body.in-settings .period{display:none}
+
+/* Icônes des onglets */
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px}
+.tabs button svg{display:block}
+.tabs button span{font-size:12px;line-height:1.1}
