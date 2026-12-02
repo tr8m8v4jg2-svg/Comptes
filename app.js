@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.24";
+const APP_VERSION = "0.25";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -976,8 +976,16 @@ $("#in-csv").onchange = async e => {
         if (ans === null) return toast("Import annulé");
         const v = ans.trim().toLowerCase();
         if (v === "ignorer") continue;
-        if (v === "nouveau" || !state.accounts.length) { acc = { id: uid(), name: s.title + " …" + s.ref.slice(-3), kind: kindOf(s.title), opening: 0, carry: kindOf(s.title) === "courant", inTotal: true }; state.accounts.push(acc); if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, r) => t + r.amount, 0)); }   // le solde de l\'appli rejoint celui de la banque
-        else { acc = state.accounts.find(a => a.name.toLowerCase() === v); if (!acc) return toast("Compte introuvable, import annulé"); }
+        const mkAcc = name => { const k = kindOf(s.title + " " + name); const n = { id: uid(), name, kind: k, opening: 0, carry: k === "courant", inTotal: true }; state.accounts.push(n); if (s.solde !== null) n.opening = round2(s.solde - s.rows.reduce((t, r) => t + r.amount, 0)); return n; };   // le solde de l'appli rejoint celui de la banque
+        const existing = state.accounts.find(a => a.name.toLowerCase() === v);
+        if (existing) acc = existing;
+        else {
+          let name = null;
+          if (v === "nouveau" || !state.accounts.length) { name = ask(`Nom du nouveau compte (${s.title} …${s.ref.slice(-3)}) :`, s.title); if (name === null) return toast("Import annulé"); name = name.trim() || s.title; }
+          else if (confirm(`Aucun compte ne s'appelle « ${ans.trim()} ».\nCréer un nouveau compte avec ce nom ?`)) name = ans.trim();
+          else return toast("Import annulé");
+          acc = mkAcc(name);
+        }
         acc.bankRef = s.ref;
       }
       targets.push({ rows: s.rows, accId: acc.id, solde: s.solde });
