@@ -218,3 +218,4 @@ body.in-settings .pgrab{display:none}
 .tabs button.alert-warn::after,.tabs button.alert-over::after{content:"";position:absolute;left:calc(50% + 8px);top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--card);background:var(--warn)}
 .tabs button.alert-over::after{background:var(--neg)}
 @media (prefers-color-scheme:dark){.alert.warn{background:#3a2f12;color:#f0b34a}.alert.over{background:#3d1f1d;color:#f2706c}}
+#form-imp .actions{flex-wrap:wrap}#form-imp .actions .btn{flex:1 1 auto}

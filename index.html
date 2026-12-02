@@ -373,6 +373,25 @@
   </div>
 </div>
 
+<!-- Import bancaire : choix / renommage du compte -->
+<div class="modal" id="dlg-imp" hidden>
+  <form class="sheet" id="form-imp">
+    <h3 id="imp-title">Importer un compte</h3>
+    <p class="muted small" id="imp-info"></p>
+    <label>Importer dans
+      <select id="imp-target"></select>
+    </label>
+    <label id="imp-name-row">Nom du compte
+      <input id="imp-name" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+    </label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="imp-cancel">Annuler l'import</button>
+      <button type="button" class="btn ghost" id="imp-keep">Ignorer le renommage</button>
+      <button type="submit" class="btn" id="imp-ok">Importer</button>
+    </div>
+  </form>
+</div>
+
 <!-- Saisie générique (code, mot de passe) -->
 <div class="modal" id="dlg-ask" hidden>
   <form class="sheet" id="form-ask">

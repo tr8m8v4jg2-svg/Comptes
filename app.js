@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.25";
+const APP_VERSION = "0.26";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -955,6 +955,33 @@ function csvPreview(text) {
   return text.split(/\r?\n/).filter(l => l.trim()).slice(0, 4).map(l => l.replace(/\d{4,}/g, m => "#".repeat(m.length)).replace(/\d+[.,]\d{2}/g, "0,00").slice(0, 120)).join("\n");
 }
 function showCsvHelp(msg) { alert(msg); }
+/* Import bancaire : une fenêtre par compte (choix du compte cible, renommage possible, ou garder le nom actuel) */
+const dlgImp = $("#dlg-imp");
+let impRes = null;
+function askImport(s, i, n, used) {
+  return new Promise(res => {
+    const accs = state.accounts, ref = accs.find(a => a.bankRef === s.ref) || accs.find(a => !used.has(a.id));
+    $("#imp-title").textContent = n > 1 ? `Compte ${i + 1} sur ${n}` : "Importer le compte";
+    $("#imp-info").textContent = `${s.title} …${s.ref.slice(-3)} · ${s.rows.length} opération${s.rows.length > 1 ? "s" : ""}${s.solde !== null ? " · solde " + eur(s.solde) : ""}`;
+    const sel = $("#imp-target");
+    sel.innerHTML = accs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("") + `<option value="__new">➕ Nouveau compte</option><option value="__skip">Ne pas importer ce compte</option>`;
+    sel.value = ref ? ref.id : "__new";
+    const sync = () => {
+      const v = sel.value, a = accs.find(x => x.id === v);
+      $("#imp-name-row").hidden = v === "__skip"; $("#imp-keep").hidden = v === "__skip" || v === "__new";
+      $("#imp-name").value = a ? a.name : v === "__new" ? s.title : "";
+      $("#imp-ok").textContent = v === "__skip" ? "Passer" : "Importer";
+    };
+    sel.onchange = sync; sync();
+    impRes = (r) => res(r);
+    openDlg(dlgImp);
+  });
+}
+const impDone = r => { const f = impRes; impRes = null; dlgImp.close(); if (f) f(r); };
+$("#imp-cancel").onclick = () => impDone({ cancel: true });
+dlgImp.addEventListener("click", e => { if (e.target === dlgImp && impRes) impDone({ cancel: true }); });
+$("#imp-keep").onclick = () => impDone({ target: $("#imp-target").value, keep: true });
+$("#form-imp").onsubmit = e => { e.preventDefault(); impDone({ target: $("#imp-target").value, name: $("#imp-name").value.trim() }); };
 $("#in-csv").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const buf = new Uint8Array(await f.arrayBuffer());
@@ -969,25 +996,24 @@ $("#in-csv").onchange = async e => {
   const names = () => state.accounts.map(a => "• " + a.name).join("\n");
   const ask = (msg, def) => prompt(msg, def);
   if (secs.length && secs.every(s => s.ref)) {                                  // export bancaire : un bloc par compte
-    for (const s of secs) {
-      let acc = state.accounts.find(a => a.bankRef === s.ref);
-      if (!acc) {
-        const ans = ask(`${s.title} (n° …${s.ref.slice(-3)}) : ${s.rows.length} opérations${s.solde !== null ? ", solde " + eur(s.solde) : ""}.\nImporter dans quel compte ?\n${names()}\n\nÉcrivez le nom d'un compte, « nouveau » pour en créer un, ou « ignorer ».`, (state.accounts[0] || {}).name || "nouveau");
-        if (ans === null) return toast("Import annulé");
-        const v = ans.trim().toLowerCase();
-        if (v === "ignorer") continue;
-        const mkAcc = name => { const k = kindOf(s.title + " " + name); const n = { id: uid(), name, kind: k, opening: 0, carry: k === "courant", inTotal: true }; state.accounts.push(n); if (s.solde !== null) n.opening = round2(s.solde - s.rows.reduce((t, r) => t + r.amount, 0)); return n; };   // le solde de l'appli rejoint celui de la banque
-        const existing = state.accounts.find(a => a.name.toLowerCase() === v);
-        if (existing) acc = existing;
-        else {
-          let name = null;
-          if (v === "nouveau" || !state.accounts.length) { name = ask(`Nom du nouveau compte (${s.title} …${s.ref.slice(-3)}) :`, s.title); if (name === null) return toast("Import annulé"); name = name.trim() || s.title; }
-          else if (confirm(`Aucun compte ne s'appelle « ${ans.trim()} ».\nCréer un nouveau compte avec ce nom ?`)) name = ans.trim();
-          else return toast("Import annulé");
-          acc = mkAcc(name);
-        }
-        acc.bankRef = s.ref;
+    const used = new Set();
+    for (let i = 0; i < secs.length; i++) {
+      const s = secs[i];
+      const r = await askImport(s, i, secs.length, used);
+      if (r.cancel) return toast("Import annulé");
+      if (r.target === "__skip") continue;
+      let acc;
+      if (r.target === "__new") {
+        const name = (r.name || s.title).trim(), k = kindOf(s.title + " " + name);
+        acc = { id: uid(), name, kind: k, opening: 0, carry: k === "courant", inTotal: true };
+        state.accounts.push(acc);
+        if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, x) => t + x.amount, 0));   // le solde de l'appli rejoint celui de la banque
+      } else {
+        acc = state.accounts.find(a => a.id === r.target);
+        if (!acc) return toast("Compte introuvable, import annulé");
+        if (!r.keep && r.name && r.name !== acc.name) acc.name = r.name;        // renommage
       }
+      acc.bankRef = s.ref; used.add(acc.id);
       targets.push({ rows: s.rows, accId: acc.id, solde: s.solde });
     }
   } else {
