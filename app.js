@@ -217,8 +217,8 @@ function parseCSV(text) {
   let map = null;
   for (const line of lines.slice(0, 15)) {
     const h = splitCSVLine(line, sep).map(norm);
-    const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => x.startsWith("debit")), iCre = h.findIndex(x => x.startsWith("credit")), iMon = h.findIndex(x => x.startsWith("montant"));
-    const iLab = h.findIndex(x => x.startsWith("libelle") || x.startsWith("description") || x.startsWith("intitule") || x.startsWith("operation"));
+    const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => /^(debit|retrait|sortie)/.test(x)), iCre = h.findIndex(x => /^(credit|depot|entree)/.test(x)), iMon = h.findIndex(x => x.startsWith("montant"));
+    const iLab = h.findIndex(x => /^(libel|descr|intitul|operation|nature|detail)/.test(x));
     if (iDate >= 0 && iLab >= 0 && (iMon >= 0 || iDeb >= 0 || iCre >= 0)) { map = { line, iDate, iLab, iDeb, iCre, iMon }; break; }
   }
   let started = !map;
@@ -238,8 +238,17 @@ function parseCSV(text) {
       continue;
     }
     if (c.length < 3) continue;
-    const date = parseDate(c[0]);
-    const amount = parseAmount(c[c.length - 1]);
+    let date = parseDate(c[0]);
+    let amount = parseAmount(c[c.length - 1]);
+    if ((!date || amount === null) && c.length >= 3) {                        // repli : date quelque part, un seul montant sur la ligne
+      const di = c.findIndex(x => parseDate(x));
+      const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*€?$/.test(String(x).trim()));
+      if (di >= 0 && nums.length === 1) {
+        date = parseDate(c[di]); amount = parseAmount(nums[0][1]);
+        const lab = c.filter((x, i) => i !== di && i !== nums[0][0]).join(" ").replace(/\s+/g, " ").trim();
+        if (date && amount !== null) { rows.push({ date, label: lab || "Sans libellé", amount: round2(amount) }); continue; }
+      }
+    }
     if (!date || amount === null) continue; // ignore l'en-tête et lignes invalides
     rows.push({ date, label: c.slice(1, c.length - 1).join(" ").trim() || "Sans libellé", amount: round2(amount) });
   }
@@ -372,7 +381,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.21";
+const APP_VERSION = "0.22";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -890,11 +899,24 @@ $("#in-json").onchange = async e => {
   } catch (err) { toast(err && err.message && !(err instanceof SyntaxError) ? err.message : "Fichier invalide"); }
   e.target.value = "";
 };
+function decodeBytes(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+  if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder("utf-16be").decode(buf);
+  const u = new TextDecoder("utf-8").decode(buf);
+  return u.includes("\ufffd") ? new TextDecoder("windows-1252").decode(buf) : u;      // exports bancaires souvent en Windows-1252
+}
+function csvPreview(text) {
+  return text.split(/\r?\n/).filter(l => l.trim()).slice(0, 4).map(l => l.replace(/\d{4,}/g, m => "#".repeat(m.length)).replace(/\d+[.,]\d{2}/g, "0,00").slice(0, 120)).join("\n");
+}
+function showCsvHelp(msg) { alert(msg); }
 $("#in-csv").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  const rows = parseCSV(await f.text());
+  const buf = new Uint8Array(await f.arrayBuffer());
   e.target.value = "";
-  if (!rows.length) return toast("Aucune ligne reconnue");
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return showCsvHelp("Ce fichier est un classeur Excel (.xlsx), pas un CSV. Sur le site de la banque, retéléchargez l'historique en choisissant le format CSV.");
+  const text = decodeBytes(buf);
+  const rows = parseCSV(text);
+  if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.\n\n" + csvPreview(text));
   const accId = state.accounts.length > 1
     ? (state.accounts.find(a => a.name.toLowerCase() === (prompt("Importer dans quel compte ?\n" + state.accounts.map(a => "• " + a.name).join("\n"), state.accounts[0].name) || "").trim().toLowerCase()) || {}).id
     : state.accounts[0].id;
