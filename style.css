@@ -219,3 +219,4 @@ body.in-settings .pgrab{display:none}
 .tabs button.alert-over::after{background:var(--neg)}
 @media (prefers-color-scheme:dark){.alert.warn{background:#3a2f12;color:#f0b34a}.alert.over{background:#3d1f1d;color:#f2706c}}
 #form-imp .actions{flex-wrap:wrap}#form-imp .actions .btn{flex:1 1 auto}
+#imp-ok:disabled{opacity:.4;cursor:default}

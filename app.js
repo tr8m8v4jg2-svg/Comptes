@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26";
+const APP_VERSION = "0.27";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -968,10 +968,14 @@ function askImport(s, i, n, used) {
     sel.value = ref ? ref.id : "__new";
     const sync = () => {
       const v = sel.value, a = accs.find(x => x.id === v);
-      $("#imp-name-row").hidden = v === "__skip"; $("#imp-keep").hidden = v === "__skip" || v === "__new";
+      $("#imp-name-row").hidden = v === "__skip";
       $("#imp-name").value = a ? a.name : v === "__new" ? s.title : "";
-      $("#imp-ok").textContent = v === "__skip" ? "Passer" : "Importer";
+      $("#imp-keep").textContent = v === "__skip" ? "Passer ce compte" : "Importer";           // Importer : garde le nom actuel
+      $("#imp-ok").hidden = v === "__skip"; upd();
     };
+    const cur = () => { const a = accs.find(x => x.id === sel.value); return a ? a.name : sel.value === "__new" ? s.title : ""; };
+    const upd = () => { const ch = $("#imp-name").value.trim() !== cur() && $("#imp-name").value.trim() !== ""; $("#imp-ok").disabled = !ch; };
+    $("#imp-name").oninput = upd;
     sel.onchange = sync; sync();
     impRes = (r) => res(r);
     openDlg(dlgImp);
@@ -981,7 +985,7 @@ const impDone = r => { const f = impRes; impRes = null; dlgImp.close(); if (f) f
 $("#imp-cancel").onclick = () => impDone({ cancel: true });
 dlgImp.addEventListener("click", e => { if (e.target === dlgImp && impRes) impDone({ cancel: true }); });
 $("#imp-keep").onclick = () => impDone({ target: $("#imp-target").value, keep: true });
-$("#form-imp").onsubmit = e => { e.preventDefault(); impDone({ target: $("#imp-target").value, name: $("#imp-name").value.trim() }); };
+$("#form-imp").onsubmit = e => { e.preventDefault(); if ($("#imp-ok").disabled) return; impDone({ target: $("#imp-target").value, name: $("#imp-name").value.trim() }); };
 $("#in-csv").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   const buf = new Uint8Array(await f.arrayBuffer());
