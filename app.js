@@ -426,7 +426,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.36";
+const APP_VERSION = "0.37";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -799,6 +799,7 @@ let txNoClick = 0;
   list.addEventListener("touchend", end, { passive: true }); list.addEventListener("touchcancel", end, { passive: true });
   list.addEventListener("click", e => {
     const d = e.target.closest("[data-deltx]"); if (!d) return;
+    e.stopPropagation(); txNoClick = Date.now() + 500;
     const t = state.transactions.find(x => x.id === d.dataset.deltx); if (!t) return;
     state.transactions = state.transactions.filter(x => t.transferId ? x.transferId !== t.transferId : x.id !== t.id);
     save(); render(); toast(t.transferId ? "Virement supprimé" : "Opération supprimée");
@@ -807,7 +808,10 @@ let txNoClick = 0;
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
   if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
+  if (e.target.closest("[data-deltx]")) return;                                // le bouton Supprimer ne doit pas ouvrir la fiche
   const li = e.target.closest("[data-tx]"); if (!li) return;
+  if (li.classList.contains("pt-open")) { li.classList.remove("pt-open", "pt-left"); li.querySelector(".pt-body").style.transform = ""; return; }   // ligne ouverte : un toucher la referme
+  if (!state.transactions.some(t => t.id === li.dataset.tx)) return;
   openTx(state.transactions.find(t => t.id === li.dataset.tx));
 };
 formTx.onsubmit = e => {
