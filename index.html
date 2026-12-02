@@ -92,6 +92,7 @@
     <h2>Opérations récurrentes</h2>
     <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
     <button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button>
+    <button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
     <ul id="rec-list" class="tx-list"></ul>
   </section>
@@ -276,17 +277,36 @@
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
       <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
-      <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
     </div>
     <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
     <label>Libellé<input name="label" required></label>
     <label>Date<input name="date" type="date" required></label>
     <label>Compte<select name="account"></select></label>
-    <label id="row-to" hidden>Vers le compte<select name="to"></select></label>
     <label id="row-cat">Catégorie<select name="category"></select></label>
     <div class="actions">
       <button type="button" class="btn ghost" id="tx-cancel">Annuler</button>
       <button type="button" class="btn danger" id="tx-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modale virement -->
+<div class="modal" id="dlg-vir" hidden>
+  <form class="sheet" id="form-vir">
+    <h3 id="vir-title">Virement entre comptes</h3>
+    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required></label>
+    <label>Du compte<select name="from"></select></label>
+    <label>Vers le compte<select name="to"></select></label>
+    <label id="lbl-vir-date">Date<input name="date" type="date" required></label>
+    <label id="row-vir-freq">Répétition
+      <select name="freq"><option value="">Une seule fois</option><option value="monthly">Tous les mois</option><option value="weekly">Toutes les semaines</option><option value="yearly">Tous les ans</option></select>
+    </label>
+    <label id="row-vir-end" hidden>Fin (facultatif)<input name="end" type="date"></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="vir-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="vir-delete" hidden>Supprimer</button>
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>

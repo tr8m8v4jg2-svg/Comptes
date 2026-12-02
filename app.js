@@ -104,7 +104,10 @@ function materialize(state, today) {
   for (const r of state.recurring) {
     const due = occurrences(r, r.start, today).filter(d => !r.lastDone || d > r.lastDone);
     for (const d of due) {
-      state.transactions.push({ id: uid(), date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
+      if (r.to) {                                                                // virement récurrent : deux lignes liées
+        const transferId = uid(), base = { date: d, label: r.label, category: TRANSFER, transferId, recurId: r.id };
+        state.transactions.push({ ...base, id: uid(), account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: uid(), account: r.to, amount: Math.abs(r.amount) });
+      } else state.transactions.push({ id: uid(), date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
       n++;
     }
     if (due.length) r.lastDone = due[due.length - 1];
@@ -121,7 +124,7 @@ function recurringTotal(state, accId, key) {
   const [ps, pe] = periodRange(state, key);
   let total = 0;
   for (const r of state.recurring) {
-    if (r.amount >= 0 || (accId && r.account !== accId)) continue;
+    if (r.to || r.amount >= 0 || (accId && r.account !== accId)) continue;
     total += -r.amount * occurrences(r, ps, pe).length;
   }
   return round2(total);
@@ -151,6 +154,10 @@ function forecast(state, accId, key, today) {
   }
   const from = addDays(ref, 1) > ps ? addDays(ref, 1) : ps;
   for (const r of state.recurring) {
+    if (r.to && (r.account === accId || r.to === accId)) {                       // virement : touche le solde, pas revenus/dépenses
+      delta += (r.to === accId ? 1 : -1) * Math.abs(r.amount) * occurrences(r, from, pe).length;
+      continue;
+    }
     if (r.account !== accId) continue;
     for (const d of occurrences(r, from, pe)) {
       delta += r.amount;
@@ -426,7 +433,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.37";
+const APP_VERSION = "0.38";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -685,15 +692,9 @@ let editingTx = null;
 
 function fillSelects() {
   const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formTx.account.innerHTML = opts; formTx.to.innerHTML = opts;
+  formTx.account.innerHTML = opts;
   formTx.category.innerHTML = state.categories.map(c => `<option>${esc(c)}</option>`).join("");
 }
-function syncType() {
-  const type = formTx.type.value;
-  $("#row-to").hidden = type !== "transfer";
-  $("#row-cat").hidden = type === "transfer";
-}
-formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncType));
 
 function renderQuick() {
   const seen = new Set(), items = [];
@@ -710,37 +711,24 @@ function renderQuick() {
 $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
-  formTx.type.value = t.amount >= 0 ? "in" : "out"; syncType();
+  formTx.type.value = t.amount >= 0 ? "in" : "out";
   formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; formTx.category.value = t.category;
   formTx.amount.focus(); formTx.amount.select();
 };
-function openTx(tx, preset) {
+function openTx(tx) {
+  if (tx && tx.transferId) return openVir(tx);                                  // un virement s'ouvre dans sa propre fenêtre
   editingTx = tx || null;
   fillSelects();
   formTx.reset();
   $("#tx-title").textContent = tx ? "Modifier l'opération" : "Nouvelle opération";
   $("#tx-delete").hidden = !tx;
   if (tx) {
-    const t = tx.transferId ? "transfer" : tx.amount >= 0 ? "in" : "out";
-    formTx.type.value = t;
+    formTx.type.value = tx.amount >= 0 ? "in" : "out";
     formTx.amount.value = Math.abs(tx.amount);
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
-    if (tx.transferId) {                                                         // virement : compte débité -> compte crédité (non modifiables)
-      const pair = state.transactions.filter(x => x.transferId === tx.transferId);
-      const from = pair.find(x => x.amount < 0), to = pair.find(x => x.amount > 0);
-      if (from) formTx.account.value = from.account; if (to) formTx.to.value = to.account;
-    }
-    formTx.account.disabled = formTx.to.disabled = !!tx.transferId;
-    if (!tx.transferId) formTx.category.value = tx.category;
-    formTx.querySelectorAll("[name=type]").forEach(r => r.disabled = tx.transferId ? r.value !== "transfer" : r.value === "transfer");
-  } else {
-    formTx.querySelectorAll("[name=type]").forEach(r => r.disabled = false);
-    formTx.account.disabled = formTx.to.disabled = false;
-    formTx.date.value = today();
-    if (state.accounts[1]) formTx.to.value = state.accounts[1].id;
-    if (preset === "transfer") { formTx.type.value = "transfer"; $("#tx-title").textContent = "Virement entre comptes"; formTx.label.value = "Virement"; }
-  }
-  syncType(); renderQuick();
+    formTx.category.value = tx.category;
+  } else formTx.date.value = today();
+  renderQuick();
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
@@ -819,26 +807,85 @@ formTx.onsubmit = e => {
   const f = formTx, type = f.type.value;
   const amt = round2(Math.abs(parseFloat(f.amount.value)));
   if (!amt) return;
-  if (editingTx) {
-    if (editingTx.transferId) {
-      state.transactions.filter(t => t.transferId === editingTx.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; });
-      const pair = state.transactions.filter(t => t.transferId === editingTx.transferId);
-      pair.forEach(t => t.amount = t.amount < 0 ? -amt : amt);
-    } else Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
-  } else if (type === "transfer") {
-    if (f.account.value === f.to.value) { toast("Choisissez deux comptes différents"); return; }
-    const transferId = uid();
-    const base = { date: f.date.value, label: f.label.value, category: TRANSFER, transferId };
-    state.transactions.push({ ...base, id: uid(), account: f.account.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
-  } else {
-    state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
-  }
+  if (editingTx) Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
+  else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
   if (!editingTx || !confirm("Supprimer cette opération ?")) return;
-  state.transactions = state.transactions.filter(t => editingTx.transferId ? t.transferId !== editingTx.transferId : t.id !== editingTx.id);
+  state.transactions = state.transactions.filter(t => t.id !== editingTx.id);
   save(); render(); dlgTx.close();
+};
+
+
+/* ===================== Virements (fenêtre dédiée) ===================== */
+const dlgVir = $("#dlg-vir"), formVir = $("#form-vir");
+let editingVir = null, editingVirRec = null;
+function syncVir() { $("#row-vir-end").hidden = !formVir.freq.value; $("#lbl-vir-date").firstChild.textContent = formVir.freq.value ? "Premier virement le" : "Date"; }
+formVir.freq.addEventListener("change", syncVir);
+function openVir(tx, rec) {
+  editingVir = null; editingVirRec = rec || null;
+  formVir.reset();
+  const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  formVir.from.innerHTML = opts; formVir.to.innerHTML = opts;
+  formVir.to.value = (state.accounts[1] || state.accounts[0]).id;
+  formVir.date.value = today(); formVir.label.value = "Virement";
+  $("#vir-delete").hidden = !(tx || rec);
+  $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis l'onglet Récurrents
+  $("#vir-title").textContent = "Virement entre comptes";
+  if (rec) {
+    $("#vir-title").textContent = "Virement récurrent";
+    formVir.amount.value = Math.abs(rec.amount); formVir.label.value = rec.label;
+    formVir.from.value = rec.account; formVir.to.value = rec.to;
+    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || "";
+    $("#row-vir-freq").hidden = false;
+  } else if (tx) {
+    editingVir = tx; $("#vir-title").textContent = "Modifier le virement";
+    const pair = state.transactions.filter(x => x.transferId === tx.transferId);
+    const f = pair.find(x => x.amount < 0), t = pair.find(x => x.amount > 0);
+    formVir.amount.value = Math.abs(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
+    if (f) formVir.from.value = f.account; if (t) formVir.to.value = t.account;
+  }
+  formVir.from.disabled = formVir.to.disabled = !!tx;
+  syncVir();
+  openDlg(dlgVir);
+}
+$("#vir-cancel").onclick = () => dlgVir.close();
+$("#btn-transfer").onclick = () => state.accounts.length > 1 ? openVir() : toast("Créez d'abord un second compte pour faire un virement");
+$("#btn-add-vir").onclick = () => { if (state.accounts.length < 2) return toast("Créez d'abord un second compte"); openVir(); formVir.freq.value = "monthly"; syncVir(); };
+formVir.onsubmit = e => {
+  e.preventDefault();
+  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value)));
+  if (!amt) return;
+  if (editingVir) {
+    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; });
+    save(); render(); dlgVir.close(); return toast("Enregistré");
+  }
+  if (f.from.value === f.to.value) return toast("Choisissez deux comptes différents");
+  if (f.freq.value) {
+    const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: TRANSFER, amount: -amt, freq: f.freq.value,
+      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
+    if (v.end && v.end < v.start) return toast("La date de fin précède le début");
+    if (editingVirRec) Object.assign(editingVirRec, v); else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    const n = materialize(state, today());
+    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
+  }
+  if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
+    state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
+  }
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: TRANSFER, transferId };
+  state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
+  save(); render(); dlgVir.close(); toast("Enregistré");
+};
+$("#vir-delete").onclick = () => {
+  if (editingVirRec) {
+    if (!confirm(`Supprimer le virement récurrent « ${editingVirRec.label} » ? Les virements déjà créés sont conservés.`)) return;
+    state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
+  } else if (editingVir) {
+    if (!confirm("Supprimer ce virement ?")) return;
+    state.transactions = state.transactions.filter(t => t.transferId !== editingVir.transferId);
+  } else return;
+  save(); render(); dlgVir.close();
 };
 
 /* ===================== Comptes ===================== */
@@ -856,7 +903,6 @@ function openAcc(acc) {
 }
 $("#btn-add-account").onclick = () => openAcc();
 $("#forecast").addEventListener("click", e => { const q = e.target.closest("[data-goalhelp]"); if (!q) return; const h = q.closest(".goal").querySelector(".goalhelp"); h.hidden = !h.hidden; });
-$("#btn-transfer").onclick = () => state.accounts.length > 1 ? openTx(null, "transfer") : toast("Créez d'abord un second compte pour faire un virement");
 $("#acc-cancel").onclick = () => dlgAcc.close();
 $("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
 formAcc.onsubmit = e => {
@@ -876,7 +922,7 @@ $("#acc-delete").onclick = () => {
   // la contrepartie d'un virement devient une opération ordinaire sur l'autre compte
   state.transactions.forEach(t => { if (t.transferId && ids.has(t.transferId)) { delete t.transferId; t.category = "Autre"; } });
   state.accounts = state.accounts.filter(a => a.id !== editingAcc.id);
-  state.recurring = state.recurring.filter(r => r.account !== editingAcc.id);
+  state.recurring = state.recurring.filter(r => r.account !== editingAcc.id && r.to !== editingAcc.id);
   delete state.budgets[editingAcc.id];
   save(); render(); dlgAcc.close();
 };
@@ -903,13 +949,13 @@ let editingRec = null;
 function renderRecurring() {
   const t = today();
   const list = state.recurring.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
-  const monthly = round2(state.recurring.reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
+  const monthly = round2(state.recurring.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
   $("#rec-summary").textContent = state.recurring.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
   $("#rec-list").innerHTML = list.length
     ? list.map(r => {
         const nx = nextOccurrence(r, t);
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
-        return `<li data-rec="${r.id}"><div class="l"><b>${esc(r.label)}</b><small>${FREQ[r.freq]}${when} · ${esc(accName(r.account))} · ${esc(r.category)}<br>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</small></div><div class="r ${r.amount >= 0 ? "pos" : "neg"}">${sgn(r.amount)}</div></li>`;
+        return `<li data-rec="${r.id}"><div class="l"><b>${esc(r.label)}</b><small>${FREQ[r.freq]}${when} · ${r.to ? esc(accName(r.account)) + " → " + esc(accName(r.to)) : esc(accName(r.account)) + " · " + esc(r.category)}<br>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
       }).join("")
     : `<li class="empty">Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…</li>`;
 }
@@ -937,7 +983,7 @@ function openRec(rec) {
 }
 $("#btn-add-rec").onclick = () => state.accounts.length ? openRec() : toast("Créez d'abord un compte");
 $("#rec-cancel").onclick = () => dlgRec.close();
-$("#rec-list").onclick = e => { const li = e.target.closest("[data-rec]"); if (li) openRec(state.recurring.find(r => r.id === li.dataset.rec)); };
+$("#rec-list").onclick = e => { const li = e.target.closest("[data-rec]"); if (!li) return; const r = state.recurring.find(x => x.id === li.dataset.rec); if (r) r.to ? openVir(null, r) : openRec(r); };
 formRec.onsubmit = e => {
   e.preventDefault();
   const f = formRec, amt = round2(Math.abs(parseFloat(f.amount.value)));
