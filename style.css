@@ -122,3 +122,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
 input,select,textarea,button{font-size:16px;touch-action:manipulation}
 .tabs button,.linkbtn{font-size:12px}
 .budget-row .bar-head input{font-size:16px}
+
+/* Solde total cliquable */
+button.total{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:right}
+.total small{font-size:11px;color:#bfe6dc;margin-top:1px}

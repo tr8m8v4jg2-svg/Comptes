@@ -16,7 +16,7 @@
 <body>
 <header class="topbar">
   <h1><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or</h1>
-  <div class="total"><span>Patrimoine</span><strong id="total">0,00 €</strong></div>
+  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
 <div class="period" id="period-bar">
@@ -162,6 +162,17 @@
       <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
       <button type="submit" class="btn">Enregistrer</button>
     </div>
+  </form>
+</div>
+
+<!-- Modale solde total -->
+<div class="modal" id="dlg-total" hidden>
+  <form class="sheet" id="form-total" onsubmit="return false">
+    <h3>Solde total</h3>
+    <p class="muted small">Cochez les comptes à additionner dans le solde affiché en haut de l'écran.</p>
+    <div id="total-list"></div>
+    <p style="margin:10px 0 0">Solde total : <b id="total-now"></b></p>
+    <div class="actions"><button type="button" class="btn" id="total-close">Terminé</button></div>
   </form>
 </div>
 

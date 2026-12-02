@@ -45,8 +45,9 @@ function accountBalance(state, accId, asOf) {
     .filter(t => t.account === accId && (!asOf || t.date <= asOf))
     .reduce((s, t) => s + t.amount, 0));
 }
+const inTotal = a => a.inTotal !== false;   // par défaut tous les comptes comptent dans le solde total
 function totalBalance(state, asOf) {
-  return round2(state.accounts.reduce((s, a) => s + accountBalance(state, a.id, asOf), 0));
+  return round2(state.accounts.filter(inTotal).reduce((s, a) => s + accountBalance(state, a.id, asOf), 0));
 }
 const isTransfer = t => !!t.transferId;
 
@@ -249,7 +250,7 @@ const fresh = () => ({
 });
 let state;
 function normalize(s) {
-  const accounts = (s.accounts || []).map(a => ({ carry: a.kind === "courant", ...a }));
+  const accounts = (s.accounts || []).map(a => ({ carry: a.kind === "courant", inTotal: true, ...a }));
   let budgets = s.budgets || {};
   // ancien format : { catégorie: montant } -> rattaché au premier compte
   if (Object.values(budgets).some(v => typeof v === "number")) budgets = accounts[0] ? { [accounts[0].id]: budgets } : {};
@@ -283,7 +284,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "10";
+const APP_VERSION = "11";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -311,6 +312,8 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); renderRecurring();
   $("#total").textContent = eur(totalBalance(state, today()));
+  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
+  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
   $("#in-period-start").value = startDay(state);
 }
 
@@ -324,13 +327,14 @@ function renderPeriodBar() {
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
-  const tot = rows.reduce((s, r) => ({ end: s.end + r.f.balanceEnd, rec: s.rec + r.rec }), { end: 0, rec: 0 });
+  const sel = rows.filter(r => inTotal(r.a));
+  const tot = sel.reduce((s, r) => ({ end: s.end + r.f.balanceEnd, rec: s.rec + r.rec }), { end: 0, rec: 0 });
+  const allIn = sel.length === rows.length;
   $("#forecast").innerHTML = rows.map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
       <div class="fc-head"><b>${esc(a.name)}</b></div>
-      ${a.carry ? `<div class="fc-line"><span>Reste du mois précédent</span><span class="${f.carry < 0 ? "neg" : ""}">${sgn(f.carry)}</span></div>` : ""}
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -340,9 +344,9 @@ function renderForecast() {
       <div class="fc-line sub"><span>Solde actuel</span><span class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</span></div>
       <div class="fc-line"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
     </div>`;
-  }).join("") + (state.accounts.length > 1 ? `
+  }).join("") + (state.accounts.length > 1 && sel.length ? `
     <div class="fc fc-total">
-      <div class="fc-head"><b>Total tous comptes</b></div>
+      <div class="fc-head"><b>${allIn ? "Total tous comptes" : "Total des comptes sélectionnés"}</b></div>
       <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(round2(tot.rec))}</span></div>
       <div class="fc-line"><span>Solde prévu fin de période</span><span>${eur(round2(tot.end))}</span></div>
     </div>` : "");
@@ -583,6 +587,20 @@ $("#acc-delete").onclick = () => {
   delete state.budgets[editingAcc.id];
   save(); render(); dlgAcc.close();
 };
+
+/* ===================== Solde total : choix des comptes ===================== */
+const dlgTotal = $("#dlg-total");
+function renderTotalList() {
+  $("#total-list").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-incl="${a.id}" ${inTotal(a) ? "checked" : ""}> <span>${esc(a.name)}<br><small class="muted">${eur(accountBalance(state, a.id, today()))}</small></span></label>`).join("");
+  $("#total-now").textContent = eur(totalBalance(state, today()));
+}
+$("#total-btn").onclick = () => { renderTotalList(); openDlg(dlgTotal); };
+$("#total-list").addEventListener("change", e => {
+  const id = e.target.dataset.incl; if (!id) return;
+  state.accounts.find(x => x.id === id).inTotal = e.target.checked;
+  save(); render(); renderTotalList();
+});
+$("#total-close").onclick = () => dlgTotal.close();
 
 /* ===================== Récurrents ===================== */
 const FREQ = { monthly: "chaque mois", weekly: "chaque semaine", yearly: "chaque année" };
