@@ -164,3 +164,7 @@ h3.sub{font-size:13px;color:var(--muted);margin:16px 0 8px}
 .settings-head .btn{padding:8px 14px}
 .settings-head b{font-size:18px}
 body.in-settings .fab,body.in-settings .period{display:none}
+
+/* Barre de période escamotable */
+.period{transition:transform .22s ease}
+.period.away{transform:translateY(-100%)}

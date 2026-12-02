@@ -1385,6 +1385,21 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } shareRefreshAll(false); }
 });
 
+/* ===================== Barre de période : se cache en descendant, réapparaît en remontant ===================== */
+{
+  const bar = $("#period-bar"); let lastY = window.scrollY, ticking = false;
+  window.addEventListener("scroll", () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY, dy = y - lastY;
+      if (y < 80 || dy < -6) bar.classList.remove("away");       // en haut de page ou geste vers le haut
+      else if (dy > 6) bar.classList.add("away");               // geste vers le bas
+      if (Math.abs(dy) > 6) lastY = y;
+      ticking = false;
+    });
+  }, { passive: true });
+}
+
 /* ===================== Pas de zoom ===================== */
 // Safari ignore parfois user-scalable=no : on bloque aussi le pincement (le double-tap l'est par touch-action: manipulation en CSS)
 ["gesturestart", "gesturechange", "gestureend"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
