@@ -127,7 +127,7 @@ function recurringTotal(state, accId, key) {
   return round2(total);
 }
 
-/* ---- Prévision de fin de période (même logique que le classeur Joris.xlsx) ----
+/* ---- Prévision de fin de période (même logique que le tableur d'origine) ----
    Report       = solde du compte la veille du début de période (si « report » activé sur le compte)
    Revenus      = revenus déjà reçus + à venir (récurrents, opérations datées dans le futur)
    Dépenses     = dépenses déjà payées + « reste à dépenser »
@@ -426,7 +426,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.32";
+const APP_VERSION = "0.33";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
