@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.29";
+const APP_VERSION = "0.30";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -611,6 +611,7 @@ function renderTransactions() {
 function budgetAlerts() {
   let over = 0, warn = 0;
   for (const acc of state.accounts) {
+    if (acc.kind === "epargne") continue;
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
     for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; }
   }
@@ -621,25 +622,28 @@ function budgetAlerts() {
   box.className = "alert " + (over ? "over" : "warn");
   box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
 }
-const openBud = new Set(), closedBud = new Set();                              // sections de compte repliées / dépliées (mémorisées entre deux rendus)
+const closedBud = new Set();                                                     // sections de compte repliées (mémorisées entre deux rendus)
+const budCats = () => state.categories.filter(c => !INCOME_CATS.includes(c));
 function renderBudgets() {
-  const cats = state.categories.filter(c => !INCOME_CATS.includes(c));
-  $("#budgets").innerHTML = state.accounts.map(acc => {
+  const cats = budCats();
+  const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
+  $("#budgets").innerHTML = accs.map(acc => {
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
     for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
     const budgeted = cats.filter(c => bud[c] > 0);
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
     const hors = cats.filter(c => !(bud[c] > 0)).reduce((s, c) => s + (spent[c] || 0), 0);
     const rest = round2(totB - totS);
-    const rows = cats.map(c => {
-      const limit = bud[c] || 0, s = spent[c] || 0;
-      const pct = limit ? Math.min(100, (s / limit) * 100) : 0;
-      const cls = !limit ? "" : s > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit || ""}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)}${limit ? ` · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}` : ""}</div></div>`;
+    const rows = budgeted.map(c => {
+      const limit = bud[c], s = spent[c] || 0;
+      const pct = Math.min(100, (s / limit) * 100);
+      const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div></div></div>`;
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${closedBud.has(acc.id) ? "" : " open"}><summary>${esc(acc.name)}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
-      <div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>${rows}</div></details>`;
-  }).join("") || `<p class="muted">Créez d'abord un compte.</p>`;
+      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
+      <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
+  }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = state.categories.filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
 }
 
@@ -895,6 +899,59 @@ $("#rec-delete").onclick = () => {
 
 /* ===================== Budgets & catégories ===================== */
 $("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) closedBud.delete(d.dataset.bacc); else closedBud.add(d.dataset.bacc); } }, true);
+$("#budgets").addEventListener("click", e => {
+  const d = e.target.closest("[data-delbud]");
+  if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé"); return; }
+  const ad = e.target.closest("[data-addbud]"); if (ad) openBudDlg(ad.dataset.addbud);
+});
+/* Ajout d'un budget */
+const dlgBud = $("#dlg-bud"); let budAcc = null;
+function openBudDlg(accId) {
+  const bud = state.budgets[accId] || {}, free = budCats().filter(c => !(bud[c] > 0));
+  if (!free.length) return toast("Toutes les catégories ont déjà un budget");
+  budAcc = accId;
+  $("#bud-acc").textContent = (state.accounts.find(a => a.id === accId) || {}).name || "";
+  $("#bud-cat").innerHTML = free.map(c => `<option>${esc(c)}</option>`).join("");
+  $("#bud-amount").value = "";
+  openDlg(dlgBud); setTimeout(() => $("#bud-amount").focus(), 80);
+}
+$("#bud-cancel").onclick = () => dlgBud.close();
+$("#form-bud").onsubmit = e => {
+  e.preventDefault();
+  const v = round2(parseFloat($("#bud-amount").value));
+  if (!(v > 0) || !budAcc) return;
+  state.budgets[budAcc] = state.budgets[budAcc] || {};
+  state.budgets[budAcc][$("#bud-cat").value] = v;
+  dlgBud.close(); save(); render();
+};
+/* Suppression par glissement vers la gauche */
+{
+  const W = 88; let row = null, x0 = 0, y0 = 0, mode = null, base = 0;
+  const body = r => r.querySelector(".budget-row");
+  const closeAll = except => document.querySelectorAll("#budgets .swipe.open").forEach(s => { if (s !== except) { s.classList.remove("open"); body(s).style.transform = ""; } });
+  const bd = $("#budgets");
+  bd.addEventListener("touchstart", e => {
+    const s = e.target.closest(".swipe");
+    if (!s || e.target.closest(".swipe-del")) { closeAll(null); row = null; return; }
+    closeAll(s); row = s; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; base = s.classList.contains("open") ? -W : 0;
+  }, { passive: true });
+  bd.addEventListener("touchmove", e => {
+    if (!row) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; row.classList.add("drag"); window.__hswipe = true; } else if (Math.abs(dy) > 8) { mode = "v"; row = null; return; } else return; }
+    body(row).style.transform = `translateX(${Math.max(-W - 20, Math.min(0, base + dx))}px)`;
+  }, { passive: true });
+  const end = e => {
+    if (row && mode === "h") {
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      row.classList.remove("drag");
+      const open = pos < -W / 2;
+      row.classList.toggle("open", open); body(row).style.transform = open ? `translateX(${-W}px)` : "";
+    }
+    row = null; setTimeout(() => { window.__hswipe = false; }, 50);
+  };
+  bd.addEventListener("touchend", end, { passive: true }); bd.addEventListener("touchcancel", end, { passive: true });
+}
 $("#budgets").addEventListener("change", e => {
   const c = e.target.dataset.budget; if (c === undefined) return;
   const accId = e.target.dataset.acc;
@@ -1795,7 +1852,7 @@ document.addEventListener("visibilitychange", () => {
   grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
   document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
   document.addEventListener("touchmove", e => {
-    if (y0 === null) return;
+    if (y0 === null || window.__hswipe) return;
     dy = e.touches[0].clientY - y0;
     if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
     if (bar.classList.contains("open")) return;
