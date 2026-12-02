@@ -1,5 +1,5 @@
 // Réseau d'abord (les mises à jour s'appliquent dès l'ouverture avec du réseau), cache en secours hors ligne.
-const CACHE = "comptes-v14";
+const CACHE = "comptes-0.08";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"];
 
 self.addEventListener("install", e => {
@@ -11,7 +11,7 @@ self.addEventListener("activate", e => {
   );
 });
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;   // Google, Dropbox… : jamais interceptés
   e.respondWith(
     fetch(e.request, { cache: "no-cache" })
       .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
