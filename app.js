@@ -265,7 +265,72 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.accounts) return normalize(s); } catch (e) {}
   return fresh();
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Stockage impossible"); } }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Stockage impossible"); }
+  if (typeof window !== "undefined" && window.__afterSave) window.__afterSave();   // copie de secours + horodatage
+}
+
+/* ===================== Chiffrement, code, partage (fonctions pures) ===================== */
+const WC = (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) ? globalThis.crypto : require("crypto").webcrypto;
+const enc8 = s => new TextEncoder().encode(s), dec8 = b => new TextDecoder().decode(b);
+const b64e = u8 => { const a = new Uint8Array(u8); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => WC.getRandomValues(new Uint8Array(n));
+const PBKDF2_ITER = 250000;
+
+async function deriveKey(pass, salt, iter, extractable) {
+  const base = await WC.subtle.importKey("raw", enc8(pass), "PBKDF2", false, ["deriveKey"]);
+  return WC.subtle.deriveKey({ name: "PBKDF2", salt, iterations: Math.min(+iter || PBKDF2_ITER, 1000000), hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, !!extractable, ["encrypt", "decrypt"]);
+}
+async function sealWithKey(obj, key, meta) {
+  const iv = rand(12);
+  const ct = await WC.subtle.encrypt({ name: "AES-GCM", iv }, key, enc8(JSON.stringify(obj)));
+  return { ratdor: 1, enc: "AES-GCM", ...meta, iv: b64e(iv), data: b64e(new Uint8Array(ct)) };
+}
+async function openWithKey(env, key) {
+  let pt;
+  try { pt = await WC.subtle.decrypt({ name: "AES-GCM", iv: b64d(env.iv) }, key, b64d(env.data)); }
+  catch (e) { throw new Error("Mot de passe ou code incorrect"); }
+  return JSON.parse(dec8(pt));
+}
+const isEnvelope = o => !!o && o.ratdor === 1 && o.enc === "AES-GCM" && typeof o.data === "string" && typeof o.iv === "string";
+async function encryptWithPass(obj, pass) {
+  const salt = rand(16);
+  return sealWithKey(obj, await deriveKey(pass, salt, PBKDF2_ITER), { kdf: "PBKDF2-SHA256", iter: PBKDF2_ITER, salt: b64e(salt) });
+}
+async function decryptWithPass(env, pass) {
+  return openWithKey(env, await deriveKey(pass, b64d(env.salt), env.iter));
+}
+// Code de verrouillage : on ne conserve que l'empreinte (PBKDF2 + sel aléatoire)
+async function hashSecret(secret, saltB64) {
+  const base = await WC.subtle.importKey("raw", enc8(secret), "PBKDF2", false, ["deriveBits"]);
+  const bits = await WC.subtle.deriveBits({ name: "PBKDF2", salt: b64d(saltB64), iterations: 150000, hash: "SHA-256" }, base, 256);
+  return b64e(new Uint8Array(bits));
+}
+const validPin = p => /^\d{4,8}$/.test(p);
+// Partage : code secret aléatoire (80 bits), jamais envoyé à Dropbox
+const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function genShareCode() {
+  const r = rand(16); let s = "";
+  for (let i = 0; i < 16; i++) s += CODE_ALPHA[r[i] & 31];
+  return s.replace(/(.{4})(?=.)/g, "$1-");
+}
+const normCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function shareKey(code) {
+  const h = await WC.subtle.digest("SHA-256", enc8("ratdor-share:" + normCode(code)));
+  return WC.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+// Sous-ensemble des données exposé à une personne : uniquement les comptes choisis
+function shareSubset(st, ids) {
+  // minimum nécessaire : comptes et opérations choisis (ni budgets, ni récurrents, ni autres comptes)
+  const set = new Set(ids);
+  return {
+    accounts: st.accounts.filter(a => set.has(a.id)).map(a => ({ id: a.id, name: a.name, kind: a.kind, opening: a.opening })),
+    transactions: st.transactions.filter(t => set.has(t.account)).map(t => ({ id: t.id, date: t.date, label: t.label, account: t.account, category: t.category, amount: t.amount, transferId: t.transferId })),
+    settings: { periodStart: startDay(st) },
+  };
+}
 
 /* ===================== Interface ===================== */
 if (typeof document !== "undefined") {
@@ -284,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "11";
+const APP_VERSION = "15";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -315,6 +380,7 @@ function render() {
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
   $("#in-period-start").value = startDay(state);
+  renderDropbox();
 }
 
 function renderPeriodBar() {
@@ -470,8 +536,22 @@ function renderBudgets() {
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
+  document.body.classList.remove("in-settings");
   window.scrollTo(0, 0);
 });
+// Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
+let beforeSettings = "dashboard";
+function openSettings(open) {
+  const cur = document.querySelector(".view.active");
+  if (open) { if (cur && cur.id !== "view-data") beforeSettings = cur.id.slice(5); }
+  const target = open ? "data" : beforeSettings;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
+  document.body.classList.toggle("in-settings", open);
+  window.scrollTo(0, 0);
+}
+$("#logo-btn").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
+$("#settings-back").onclick = () => openSettings(false);
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 $("#b-account").addEventListener("change", renderBudgets);
 const goPeriod = k => { viewKey = k; render(); };
@@ -701,7 +781,7 @@ function download(name, text, mime) {
   a.href = URL.createObjectURL(new Blob([text], { type: mime }));
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-$("#btn-export-json").onclick = () => download(`comptes-${today()}.json`, JSON.stringify(state, null, 2), "application/json");
+$("#btn-export-json").onclick = () => exportBackup();
 $("#btn-export-csv").onclick = () => {
   const q = s => `"${String(s).replace(/"/g, '""')}"`;
   const rows = state.transactions.slice().sort((a, b) => a.date.localeCompare(b.date))
@@ -711,12 +791,12 @@ $("#btn-export-csv").onclick = () => {
 $("#in-json").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const s = JSON.parse(await f.text());
-    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw 0;
+    const s = await parseBackup(await f.text());
+    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("Fichier invalide");
     if (!confirm("Remplacer toutes les données actuelles par cette sauvegarde ?")) return;
     state = normalize(s); materialize(state, today()); viewKey = periodKey(state, today());
     save(); render(); toast("Sauvegarde restaurée");
-  } catch { toast("Fichier invalide"); }
+  } catch (err) { toast(err && err.message && !(err instanceof SyntaxError) ? err.message : "Fichier invalide"); }
   e.target.value = "";
 };
 $("#in-csv").onchange = async e => {
@@ -745,14 +825,564 @@ $("#btn-reset").onclick = () => {
   if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }
 };
 
+/* ===================== Copie de secours automatique ===================== */
+// Deuxième enregistrement dans IndexedDB (autre zone de stockage que localStorage) + une copie par jour, 7 jours.
+const idb = {
+  open: () => new Promise((res, rej) => {
+    const r = indexedDB.open("rat-dor", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }),
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("kv", mode), st = tx.objectStore("kv"), req = fn(st);
+      tx.oncomplete = () => { db.close(); res(req && req.result); }; tx.onerror = () => rej(tx.error);
+    });
+  },
+  set(k, v) { return this.run("readwrite", s => s.put(v, k)); },
+  get(k) { return this.run("readonly", s => s.get(k)); },
+  del(k) { return this.run("readwrite", s => s.delete(k)); },
+  keys() { return this.run("readonly", s => s.getAllKeys()); },
+};
+let lastSaved = 0, protectedStorage = null;
+async function mirrorSave() {
+  const raw = JSON.stringify(state);
+  await idb.set("state", raw);
+  await idb.set("snap-" + today(), raw);
+  const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort();
+  while (snaps.length > 7) await idb.del(snaps.shift());
+  renderBackupInfo();
+}
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); };
+
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const hhmm = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+async function renderBackupInfo() {
+  const last = +lsGet("rat-last-backup") || 0;
+  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  $("#backup-info").innerHTML =
+    `<div>✅ Enregistrement automatique actif${lastSaved ? ` <span class="muted">(dernière modification enregistrée à ${hhmm(lastSaved)})</span>` : ""}</div>` +
+    `<div class="muted small" style="margin-top:6px">Stockage protégé par le téléphone : <b>${protectedStorage === null ? "inconnu" : protectedStorage ? "oui" : "non"}</b></div>` +
+    `<div style="margin-top:8px">Dernière sauvegarde exportée : <b>${last ? new Date(last).toLocaleDateString("fr-FR") + (days ? ` (il y a ${days} j)` : " (aujourd'hui)") : "jamais"}</b></div>`;
+  // copies automatiques
+  try {
+    const sel = $("#auto-snaps"), prev = sel.value;
+    const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort().reverse();
+    sel.innerHTML = snaps.length ? snaps.map(k => `<option value="${k}">${fmtDate(String(k).slice(5))}</option>`).join("") : `<option value="">Aucune copie pour l'instant</option>`;
+    if (snaps.includes(prev)) sel.value = prev;
+    $("#btn-restore-snap").disabled = !snaps.length;
+  } catch (e) {}
+  // bandeau de rappel : jamais exporté ou plus de 7 jours, et des données à protéger
+  const snoozed = lsGet("rat-snooze") === today();
+  const dlast = dbxLoad().lastSync || 0, anyLast = Math.max(last, dlast), anyDays = anyLast ? Math.floor((Date.now() - anyLast) / 864e5) : null;
+  const need = state.transactions.length > 0 && !snoozed && (!anyLast || anyDays >= 7);
+  $("#backup-banner").hidden = !need;
+  if (need) $("#backup-msg").textContent = last ? `Dernière sauvegarde exportée il y a ${days} jours. Pensez à en faire une.` : "Vous n'avez encore jamais exporté de sauvegarde. Faites-en une pour ne rien perdre.";
+}
+async function exportBackup() {
+  const name = `rat-dor-${today()}.json`;
+  let text;
+  try { text = await serializeBackup(state, true); } catch (e) { return toast("Export impossible : " + e.message); }
+  try {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Sauvegarde Rat d'Or" });   // choisir « Enregistrer dans Fichiers », iCloud Drive, Mail…
+      lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  download(name, text, "application/json");
+  lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); toast("Sauvegarde téléchargée");
+}
+$("#bk-now").onclick = exportBackup;
+$("#bk-later").onclick = () => { lsSet("rat-snooze", today()); renderBackupInfo(); };
+$("#btn-restore-snap").onclick = async () => {
+  const k = $("#auto-snaps").value; if (!k) return;
+  if (!confirm(`Remplacer les données actuelles par la copie automatique du ${fmtDate(k.slice(5))} ?`)) return;
+  try {
+    const s = JSON.parse(await idb.get(k));
+    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Copie restaurée");
+  } catch (e) { toast("Copie illisible"); }
+};
+if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
+
+/* ===================== Sauvegarde automatique Dropbox =====================
+   Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller), puis le fichier
+   « rat-dor.json » du dossier d'application Dropbox est réécrit après chaque modification. */
+const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "";   // clé d'application : peut être pré-remplie ici
+const dbxLoad = () => { try { return JSON.parse(lsGet(DBX_LS)) || {}; } catch (e) { return {}; } };
+const dbxStore = o => lsSet(DBX_LS, JSON.stringify(o));
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+let dbxTimer = null, dbxBusy = false, dbxMsg = "";
+
+async function dbxToken(params) {
+  const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.error || ("Erreur " + r.status));
+  return j;
+}
+async function dbxOpenAuth() {
+  const key = $("#dbx-key").value.trim() || DBX_PRESET_KEY;
+  if (!key) return toast("Saisissez d'abord la clé d'application Dropbox");
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  dbxStore({ ...dbxLoad(), appKey: key, verifier });
+  const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: key, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", token_access_type: "offline" });
+  window.open(url, "_blank");
+}
+async function dbxFinish() {
+  const code = $("#dbx-code").value.trim(), d = dbxLoad();
+  if (!code || !d.verifier) return toast("Ouvrez d'abord Dropbox (étape 1), puis collez le code");
+  try {
+    const j = await dbxToken({ code, grant_type: "authorization_code", client_id: d.appKey, code_verifier: d.verifier });
+    dbxStore({ appKey: d.appKey, refresh: j.refresh_token, access: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 - 60000 });
+    $("#dbx-code").value = "";
+    toast("Dropbox connecté"); renderDropbox(); dbxSync();
+  } catch (e) { toast("Code refusé : " + e.message); }
+}
+async function dbxAccess(force) {
+  const d = dbxLoad();
+  if (!d.refresh) throw new Error("Dropbox n'est pas connecté");
+  if (!force && d.access && Date.now() < d.expiresAt) return d.access;
+  const j = await dbxToken({ grant_type: "refresh_token", refresh_token: d.refresh, client_id: d.appKey });
+  dbxStore({ ...dbxLoad(), access: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 - 60000 });
+  return j.access_token;
+}
+async function dbxCall(url, headers, body) {
+  for (let essai = 0; essai < 2; essai++) {
+    const token = await dbxAccess(essai > 0);          // 2e essai : jeton renouvelé de force
+    const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, ...headers }, body });
+    if (r.status === 401 && essai === 0) continue;
+    if (!r.ok) throw new Error((await r.text()).slice(0, 160) || ("Erreur " + r.status));
+    return r;
+  }
+}
+function dbxQueue() {
+  if (!dbxLoad().refresh) return;
+  clearTimeout(dbxTimer); dbxTimer = setTimeout(dbxSync, 2500);   // regroupe les modifications rapprochées
+}
+async function dbxSync() {
+  if (!dbxLoad().refresh || dbxBusy) return;
+  if (navigator.onLine === false) { dbxMsg = "en attente de connexion"; renderDropbox(); return; }
+  dbxBusy = true; dbxMsg = "envoi en cours…"; renderDropbox();
+  try {
+    await dbxCall("https://content.dropboxapi.com/2/files/upload",
+      { "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE, mode: "overwrite", mute: true }), "Content-Type": "application/octet-stream" }, await serializeBackup(state));
+    dbxStore({ ...dbxLoad(), lastSync: Date.now(), error: "" }); dbxMsg = "";
+  } catch (e) { dbxStore({ ...dbxLoad(), error: e.message }); dbxMsg = ""; }
+  try { await shareSyncAll(); } catch (e) {}
+  dbxBusy = false; renderDropbox(); renderBackupInfo();
+}
+async function dbxRestore() {
+  if (!confirm("Remplacer les données actuelles par le fichier Dropbox ?")) return;
+  try {
+    const r = await dbxCall("https://content.dropboxapi.com/2/files/download", { "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE }) });
+    const s = await parseBackup(await r.text());
+    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("fichier invalide");
+    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Données restaurées depuis Dropbox");
+  } catch (e) { toast("Restauration impossible : " + e.message); }
+}
+function dbxDisconnect() {
+  if (!confirm("Déconnecter Dropbox ? Le fichier déjà envoyé reste dans votre Dropbox.")) return;
+  const d = dbxLoad(); dbxStore({ appKey: d.appKey }); renderDropbox(); renderBackupInfo(); toast("Dropbox déconnecté");
+}
+function renderDropbox() {
+  const d = dbxLoad(), on = !!d.refresh;
+  $("#dbx-off").hidden = on; $("#dbx-on").hidden = !on;
+  if (!on) { if (!$("#dbx-key").value) $("#dbx-key").value = d.appKey || DBX_PRESET_KEY; return; }
+  const when = d.lastSync ? new Date(d.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  $("#dbx-status").innerHTML = `✅ Dropbox connecté<br><span class="muted">Dernier envoi : ${when}${dbxMsg ? " · " + esc(dbxMsg) : ""}</span>` +
+    (d.error ? `<br><span class="neg small">Dernier essai échoué : ${esc(d.error)} — nouvel essai à la prochaine modification.</span>` : "");
+}
+$("#dbx-open").onclick = dbxOpenAuth;
+$("#dbx-finish").onclick = dbxFinish;
+$("#dbx-now").onclick = () => { clearTimeout(dbxTimer); dbxSync(); };
+$("#dbx-restore").onclick = dbxRestore;
+$("#dbx-disconnect").onclick = dbxDisconnect;
+window.addEventListener("online", () => dbxQueue());
+
+/* ===================== Saisie sécurisée (code, mot de passe) ===================== */
+const dlgAsk = $("#dlg-ask");
+const askClose = dlgAsk.close;
+let askRes = null;
+dlgAsk.close = () => { askClose.call(dlgAsk); if (askRes) { const r = askRes; askRes = null; r(null); } };
+function askSecret({ title, text, fields, ok }) {
+  return new Promise(res => {
+    if (askRes) { const r = askRes; askRes = null; r(null); }
+    $("#ask-title").textContent = title;
+    $("#ask-text").textContent = text || "";
+    $("#ask-fields").innerHTML = fields.map((f, i) =>
+      `<label>${esc(f.label)}<input data-i="${i}" type="${f.type || "password"}"${f.inputmode ? ` inputmode="${f.inputmode}"` : ""}${f.maxlength ? ` maxlength="${f.maxlength}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join("");
+    $("#ask-ok").textContent = ok || "OK";
+    askRes = res; openDlg(dlgAsk);
+    setTimeout(() => { const i = $("#ask-fields input"); if (i) i.focus(); }, 60);
+  });
+}
+$("#form-ask").onsubmit = e => {
+  e.preventDefault();
+  const vals = [...document.querySelectorAll("#ask-fields input")].map(i => i.value);
+  const r = askRes; askRes = null; askClose.call(dlgAsk); if (r) r(vals);
+};
+$("#ask-cancel").onclick = () => dlgAsk.close();
+
+/* ===================== Verrouillage (code ou Face ID) ===================== */
+// Le verrou est un contrôle local : il masque l'appli à quiconque la ouvre. Face ID passe par une clé « passkey » de l'appareil.
+const LOCK_LS = "rat-lock";
+const lockCfg = () => { try { return JSON.parse(lsGet(LOCK_LS)); } catch (e) { return null; } };
+const lockSave = c => { if (c) lsSet(LOCK_LS, JSON.stringify(c)); else { try { localStorage.removeItem(LOCK_LS); } catch (e) {} } };
+const lockEl = $("#lock");
+let hiddenAt = 0;
+const lockIsFull = () => !lockEl.hidden && !lockEl.classList.contains("cover");
+function lockHide() {
+  document.documentElement.classList.remove("locked");
+  lockEl.hidden = true; lockEl.classList.remove("cover"); $("#lock-pin").value = "";
+}
+function lockShow(cover) {
+  const c = lockCfg();
+  if (!c) return lockHide();
+  document.documentElement.classList.add("locked");
+  lockEl.hidden = false; lockEl.classList.toggle("cover", !!cover);
+  if (cover) return;
+  const bio = c.mode === "bio";
+  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !bio; $("#lock-form").hidden = bio;
+  $("#lock-msg").textContent = "Saisissez votre code"; $("#lock-pin").value = "";
+  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80);
+}
+$("#lock-form").onsubmit = async e => {
+  e.preventDefault();
+  const c = lockCfg(); if (!c) return lockHide();
+  if (c.until && Date.now() < c.until) { $("#lock-msg").textContent = `Trop d'essais. Patientez ${Math.ceil((c.until - Date.now()) / 1000)} s.`; return; }
+  const pin = $("#lock-pin").value; $("#lock-pin").value = "";
+  if (pin && await hashSecret(pin, c.salt) === c.hash) { lockSave({ ...c, fails: 0, until: 0 }); lockHide(); return; }
+  const fails = (c.fails || 0) + 1;
+  lockSave({ ...c, fails, until: fails >= 5 ? Date.now() + Math.min(900, 30 * 2 ** (fails - 5)) * 1000 : 0 });
+  $("#lock-msg").textContent = fails >= 5 ? "Trop d'essais. Patientez un moment." : "Code incorrect";
+};
+async function bioAuth() {
+  const c = lockCfg();
+  await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: b64d(c.credId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+}
+$("#lock-bio").onclick = async () => {
+  try { await bioAuth(); lockSave({ ...lockCfg(), fails: 0, until: 0 }); lockHide(); }
+  catch (e) { $("#lock-msg").textContent = "Face ID non reconnu ou annulé : réessayez ou utilisez le code."; $("#lock-form").hidden = false; }
+};
+$("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
+$("#lock-forgot").onclick = () => {
+  if (!confirm("Effacer toutes les données de cet appareil ?\n\nVous pourrez les récupérer depuis une sauvegarde (Dropbox ou fichier), mais pas sans.")) return;
+  try { localStorage.clear(); } catch (e) {}
+  try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
+  setTimeout(() => location.reload(), 300);
+};
+async function askNewPin() {
+  const r = await askSecret({ title: "Nouveau code", text: "De 4 à 8 chiffres. Ne l'oubliez pas : sans lui, il faudra effacer les données de l'appareil et restaurer une sauvegarde.",
+    fields: [{ label: "Code", inputmode: "numeric", maxlength: 8 }, { label: "Confirmer le code", inputmode: "numeric", maxlength: 8 }], ok: "Enregistrer" });
+  if (!r) return null;
+  if (!validPin(r[0])) { toast("Le code doit contenir de 4 à 8 chiffres"); return null; }
+  if (r[0] !== r[1]) { toast("Les deux codes sont différents"); return null; }
+  return r[0];
+}
+async function lockSetPin(mode) {
+  const old = lockCfg();
+  const pin = await askNewPin(); if (!pin) return;
+  let credId = null;
+  if (mode === "bio") {
+    try {
+      if (!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) throw new Error("indisponible");
+      const cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: "Rat d'Or" }, user: { id: rand(16), name: "rat-dor", displayName: "Rat d'Or" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000 } });
+      credId = b64e(new Uint8Array(cred.rawId));
+    } catch (e) { return toast("Face ID / Touch ID indisponible ou refusé sur cet appareil. Utilisez un code."); }
+  }
+  const salt = b64e(rand(16));
+  lockSave({ mode, salt, hash: await hashSecret(pin, salt), credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
+  renderLock(); toast(mode === "bio" ? "Face ID activé (avec code de secours)" : "Code activé");
+}
+function renderLock() {
+  const c = lockCfg();
+  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, avec un code de secours." : "🔒 Actif : code.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
+  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller par code";
+  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID" : "Verrouiller avec Face ID";
+  $("#lock-extra").hidden = !c;
+  if (c) $("#lock-delay").value = String(c.delay || 0);
+}
+$("#lock-set-pin").onclick = () => lockSetPin("pin");
+$("#lock-set-bio").onclick = () => lockSetPin("bio");
+$("#lock-delay").onchange = e => { const c = lockCfg(); if (c) lockSave({ ...c, delay: +e.target.value }); };
+$("#lock-now").onclick = () => lockShow(false);
+$("#lock-off").onclick = () => { if (confirm("Désactiver le verrouillage ?")) { lockSave(null); renderLock(); toast("Verrouillage désactivé"); } };
+// Masque l'écran dès que l'appli passe en arrière-plan (aperçu du sélecteur d'applications), puis verrouille après le délai choisi
+document.addEventListener("visibilitychange", () => {
+  const c = lockCfg(); if (!c) return;
+  if (document.visibilityState === "hidden") {
+    if (lockIsFull()) return;
+    hiddenAt = Date.now(); lockShow(!!(c.delay > 0));
+  } else if (!lockEl.hidden && lockEl.classList.contains("cover")) {
+    if (Date.now() - hiddenAt >= (c.delay || 0) * 1000) lockShow(false); else lockHide();
+  }
+});
+
+/* ===================== Chiffrement des sauvegardes ===================== */
+// Le mot de passe n'est jamais enregistré : on garde seulement la clé dérivée (non exportable) dans IndexedDB, pour chiffrer les envois automatiques.
+const ENC_LS = "rat-enc";
+const encCfg = () => { try { return JSON.parse(lsGet(ENC_LS)); } catch (e) { return null; } };
+let encKeyMem = null;
+async function encKey() {
+  if (encKeyMem) return encKeyMem;
+  try { const k = await idb.get("enckey"); if (k) encKeyMem = k; } catch (e) {}
+  return encKeyMem;
+}
+async function serializeBackup(obj, pretty) {
+  const c = encCfg();
+  if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
+  const key = await encKey();
+  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Données > Sécurité)");
+  return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
+}
+async function parseBackup(text) {
+  const o = JSON.parse(text);
+  if (!isEnvelope(o) || o.kind === "share") return o;
+  const r = await askSecret({ title: "Sauvegarde chiffrée", text: "Saisissez le mot de passe de chiffrement de cette sauvegarde.", fields: [{ label: "Mot de passe" }], ok: "Déchiffrer" });
+  if (!r) throw new Error("Restauration annulée");
+  return decryptWithPass(o, r[0]);
+}
+async function renderEnc() {
+  const c = encCfg(), on = !!(c && c.on), k = on ? await encKey() : null;
+  $("#enc-status").textContent = !on ? "Sauvegardes non chiffrées : le fichier Dropbox et les exports sont lisibles par quiconque y accède."
+    : k ? "🔐 Sauvegardes chiffrées (Dropbox et exports)." : "⚠️ Chiffrement actif mais la clé manque sur cet appareil : ressaisissez le mot de passe.";
+  $("#enc-on").textContent = !on ? "Activer le chiffrement" : k ? "Changer le mot de passe" : "Ressaisir le mot de passe";
+  $("#enc-off").hidden = !on;
+}
+async function encStoreKey(key) { encKeyMem = key; try { await idb.set("enckey", key); } catch (e) { toast("Clé gardée jusqu'à la fermeture de l'appli seulement"); } }
+$("#enc-on").onclick = async () => {
+  const c = encCfg();
+  if (c && c.on && !(await encKey())) {
+    const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
+    if (!r) return;
+    await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
+    renderEnc(); clearTimeout(dbxTimer); dbxSync(); return;
+  }
+  const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
+    fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
+  if (!r) return;
+  if (r[0].length < 8) return toast("8 caractères minimum");
+  if (r[0] !== r[1]) return toast("Les deux mots de passe sont différents");
+  const salt = rand(16);
+  await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
+  lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
+  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync();
+};
+$("#enc-off").onclick = async () => {
+  if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
+  lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
+  renderEnc(); clearTimeout(dbxTimer); dbxSync();
+};
+
+/* ===================== Partage entre personnes (avec accord) =====================
+   Rien n'est visible par autrui sans deux choses données par vous : un lien Dropbox ET un code secret.
+   Le fichier partagé est chiffré avec ce code (jamais transmis à Dropbox) et ne contient que les comptes choisis, en lecture seule.
+   Le destinataire doit lui-même saisir le lien et le code puis accepter. Vous pouvez arrêter le partage à tout moment. */
+const SH_LS = "rat-shares";
+const shLoad = () => { try { const o = JSON.parse(lsGet(SH_LS)) || {}; return { out: o.out || [], in: o.in || [] }; } catch (e) { return { out: [], in: [] }; } };
+const shStore = o => lsSet(SH_LS, JSON.stringify(o));
+const fmtWhen = t => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const shPath = id => "/partage-" + id + ".json";
+const shErr = e => /missing_scope|not_permitted|insufficient/i.test(e.message)
+  ? "Autorisations Dropbox manquantes : activez sharing.write et sharing.read dans la console Dropbox (onglet Permissions), puis déconnectez et reconnectez Dropbox ici."
+  : e.message;
+const dbxJson = async (url, obj) => (await dbxCall(url, { "Content-Type": "application/json" }, JSON.stringify(obj))).json();
+async function shareEnvelope(o) {
+  return JSON.stringify(await sealWithKey({ v: 1, label: o.label, at: Date.now(), state: shareSubset(state, o.accIds) }, await shareKey(o.code), { kind: "share" }));
+}
+async function shareUpload(o) {
+  await dbxCall("https://content.dropboxapi.com/2/files/upload",
+    { "Dropbox-API-Arg": JSON.stringify({ path: shPath(o.id), mode: "overwrite", mute: true }), "Content-Type": "application/octet-stream" }, await shareEnvelope(o));
+}
+async function shareSyncAll() {
+  const sh = shLoad(); if (!sh.out.length) return;
+  for (const o of sh.out) {
+    try { await shareUpload(o); o.lastSync = Date.now(); o.error = ""; } catch (e) { o.error = shErr(e); }
+  }
+  const cur = shLoad(); cur.out = cur.out.map(x => sh.out.find(y => y.id === x.id) || x); shStore(cur); renderShares();
+}
+async function shareLink(path) {
+  try { return (await dbxJson("https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings", { path, settings: { requested_visibility: "public" } })).url; }
+  catch (e) {
+    if (/shared_link_already_exists/.test(e.message)) {
+      const j = await dbxJson("https://api.dropboxapi.com/2/sharing/list_shared_links", { path, direct_only: true });
+      if (j.links && j.links[0]) return j.links[0].url;
+    }
+    throw e;
+  }
+}
+function renderShares() {
+  const sh = shLoad();
+  $("#share-out").innerHTML = sh.out.length ? sh.out.map(o =>
+    `<div class="shr"><b>${esc(o.label)}</b><small class="muted">${o.accIds.map(id => esc(accName(id))).join(", ")}${o.lastSync ? " · mis à jour le " + fmtWhen(o.lastSync) : ""}</small>` +
+    (o.error ? `<small class="neg">${esc(o.error)}</small>` : "") +
+    `<div class="row"><button class="btn ghost" type="button" data-sh-inv="${o.id}">Invitation</button><button class="btn danger" type="button" data-sh-stop="${o.id}">Arrêter</button></div></div>`).join("")
+    : `<p class="muted small">Vous ne partagez rien pour l'instant.</p>`;
+  $("#share-in").innerHTML = sh.in.length ? sh.in.map(o =>
+    `<div class="shr"><b>${esc(o.label)}</b><small class="muted">Lecture seule${o.lastFetch ? " · actualisé le " + fmtWhen(o.lastFetch) : ""}</small>` +
+    (o.revoked ? `<small class="neg">Partage arrêté par son propriétaire.</small>` : "") + (o.error ? `<small class="neg">${esc(o.error)}</small>` : "") +
+    `<div class="row">${o.revoked ? "" : `<button class="btn ghost" type="button" data-sh-view="${o.id}">Voir</button><button class="btn ghost" type="button" data-sh-ref="${o.id}">Actualiser</button>`}<button class="btn danger" type="button" data-sh-del="${o.id}">Retirer</button></div></div>`).join("")
+    : `<p class="muted small">Personne ne partage de comptes avec vous pour l'instant.</p>`;
+}
+// --- Partager mes comptes
+const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join"), dlgShV = $("#dlg-share-view");
+$("#share-new").onclick = () => {
+  if (!dbxLoad().refresh) return toast("Connectez d'abord Dropbox (section ci-dessus)");
+  $("#sn-label").value = "";
+  $("#sn-accounts").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-sn="${a.id}"> <span>${esc(a.name)}</span></label>`).join("");
+  openDlg(dlgShN);
+};
+$("#sn-cancel").onclick = () => dlgShN.close();
+$("#form-share-new").onsubmit = async e => {
+  e.preventDefault();
+  const label = $("#sn-label").value.trim(), accIds = [...document.querySelectorAll("[data-sn]:checked")].map(i => i.dataset.sn);
+  if (!label) return toast("Indiquez un nom pour ce partage");
+  if (!accIds.length) return toast("Cochez au moins un compte");
+  const btn = $("#sn-ok"); btn.disabled = true;
+  try {
+    const o = { id: uid() + uid(), label, accIds, code: genShareCode(), url: "", lastSync: 0, error: "" };
+    await shareUpload(o);
+    o.url = await shareLink(shPath(o.id)); o.lastSync = Date.now();
+    const sh = shLoad(); sh.out.push(o); shStore(sh);
+    dlgShN.close(); renderShares(); showInvite(o);
+  } catch (err) { toast("Partage impossible : " + shErr(err)); }
+  btn.disabled = false;
+};
+function showInvite(o) {
+  $("#si-label").textContent = o.label; $("#si-url").value = o.url; $("#si-code").textContent = o.code;
+  $("#si-send").hidden = !navigator.share;
+  dlgShI.dataset.id = o.id; openDlg(dlgShI);
+}
+$("#share-out").addEventListener("click", async e => {
+  const inv = e.target.dataset.shInv, stop = e.target.dataset.shStop;
+  if (inv) return showInvite(shLoad().out.find(o => o.id === inv));
+  if (!stop) return;
+  const o = shLoad().out.find(x => x.id === stop); if (!o) return;
+  if (!confirm(`Arrêter le partage « ${o.label} » ?\nLe fichier sera supprimé de votre Dropbox et le lien révoqué : la personne ne verra plus rien.`)) return;
+  try {
+    try { await dbxJson("https://api.dropboxapi.com/2/files/delete_v2", { path: shPath(o.id) }); } catch (err) { if (!/not_found/.test(err.message)) throw err; }
+    try { if (o.url) await dbxJson("https://api.dropboxapi.com/2/sharing/revoke_shared_link", { url: o.url }); } catch (err) { /* la suppression du fichier suffit */ }
+    const sh = shLoad(); sh.out = sh.out.filter(x => x.id !== o.id); shStore(sh); renderShares(); toast("Partage arrêté");
+  } catch (err) { toast("Arrêt impossible : " + shErr(err)); }
+});
+$("#si-close").onclick = () => dlgShI.close();
+$("#si-send").onclick = () => { const o = shLoad().out.find(x => x.id === dlgShI.dataset.id); if (o) navigator.share({ title: "Rat d'Or", text: `Invitation à consulter mes comptes (${o.label}) dans Rat d'Or. Lien : ${o.url}\nLe code secret vous sera donné séparément.` }).catch(() => {}); };
+$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#si-code").textContent); toast("Code copié"); } catch (e) { toast("Copiez le code à la main"); } };
+// --- Rejoindre un partage
+const cleanShared = p => {
+  if (!p || !p.state || !Array.isArray(p.state.accounts) || !Array.isArray(p.state.transactions)) throw new Error("Partage illisible");
+  const st = p.state;
+  st.accounts = st.accounts.map(a => ({ id: String(a.id), name: String(a.name || "?"), kind: String(a.kind || ""), opening: +a.opening || 0 }));
+  st.transactions = st.transactions.map(t => ({ id: String(t.id), date: String(t.date).slice(0, 10), label: String(t.label || ""), account: String(t.account), category: String(t.category || ""), amount: +t.amount || 0, transferId: t.transferId ? String(t.transferId) : undefined }));
+  st.settings = { periodStart: +(st.settings && st.settings.periodStart) || 1 };
+  p.label = String(p.label || "Partage").slice(0, 80);
+  return p;
+};
+async function shareFetch(url, code) {
+  const r = await dbxCall("https://content.dropboxapi.com/2/sharing/get_shared_link_file", { "Dropbox-API-Arg": JSON.stringify({ url }) });
+  const env = JSON.parse(await r.text());
+  if (!isEnvelope(env) || env.kind !== "share") throw new Error("Ce lien n'est pas un partage Rat d'Or");
+  return cleanShared(await openWithKey(env, await shareKey(code)));
+}
+$("#share-join").onclick = () => {
+  if (!dbxLoad().refresh) return toast("Connectez d'abord Dropbox (section ci-dessus)");
+  $("#sj-url").value = ""; $("#sj-code").value = ""; openDlg(dlgShJ);
+};
+$("#sj-cancel").onclick = () => dlgShJ.close();
+$("#form-share-join").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("#sj-url").value.trim(), code = $("#sj-code").value;
+  if (!/^https:\/\/(www\.)?dropbox\.com\//.test(url)) return toast("Le lien doit être un lien Dropbox");
+  if (normCode(code).length !== 16) return toast("Le code comporte 16 caractères");
+  const btn = $("#sj-ok"); btn.disabled = true;
+  try {
+    const p = await shareFetch(url, code);
+    const sh = shLoad();
+    if (confirm(`« ${p.label} » partage ${p.state.accounts.length} compte(s) avec vous, en lecture seule (${p.state.accounts.map(a => a.name).join(", ")}).\n\nAccepter ce partage ?`)) {
+      const o = { id: uid(), label: p.label, url, code: genShareCodeNorm(code), lastFetch: Date.now(), revoked: false, error: "" };
+      await idb.set("share-" + o.id, JSON.stringify(p));
+      sh.in.push(o); shStore(sh); dlgShJ.close(); renderShares(); toast("Partage accepté");
+    }
+  } catch (err) { toast("Impossible de rejoindre : " + shErr(err)); }
+  btn.disabled = false;
+};
+const genShareCodeNorm = c => normCode(c).replace(/(.{4})(?=.)/g, "$1-");
+async function shareRefresh(o) {
+  try {
+    const p = await shareFetch(o.url, o.code);
+    await idb.set("share-" + o.id, JSON.stringify(p)); o.lastFetch = Date.now(); o.error = ""; o.revoked = false;
+  } catch (e) {
+    if (/not_found|access_denied|shared_link/i.test(e.message)) { o.revoked = true; try { await idb.del("share-" + o.id); } catch (x) {} }
+    else o.error = shErr(e);
+  }
+}
+async function shareRefreshAll(force) {
+  if (!dbxLoad().refresh || navigator.onLine === false) return;
+  const sh = shLoad(); let changed = false;
+  for (const o of sh.in) {
+    if (o.revoked || (!force && Date.now() - (o.lastFetch || 0) < 300000)) continue;
+    await shareRefresh(o); changed = true;
+  }
+  if (changed) { const cur = shLoad(); cur.in = cur.in.map(x => sh.in.find(y => y.id === x.id) || x); shStore(cur); renderShares(); }
+}
+$("#share-in").addEventListener("click", async e => {
+  const d = e.target.dataset, sh = shLoad();
+  if (d.shDel) {
+    const o = sh.in.find(x => x.id === d.shDel); if (!o || !confirm(`Retirer « ${o.label} » de votre appli ? (Le propriétaire n'est pas prévenu.)`)) return;
+    sh.in = sh.in.filter(x => x.id !== o.id); shStore(sh); try { await idb.del("share-" + o.id); } catch (x) {} renderShares(); return;
+  }
+  const o = sh.in.find(x => x.id === (d.shView || d.shRef)); if (!o) return;
+  if (d.shRef) { await shareRefresh(o); const cur = shLoad(); cur.in = cur.in.map(x => x.id === o.id ? o : x); shStore(cur); renderShares(); toast(o.revoked ? "Partage arrêté" : o.error || "Actualisé"); return; }
+  if (d.shView) {
+    let p; try { p = JSON.parse(await idb.get("share-" + o.id)); } catch (x) {}
+    if (!p) return toast("Aucune donnée : actualisez d'abord");
+    $("#sv-title").textContent = p.label; $("#sv-body").innerHTML = shareViewHtml(p, o); openDlg(dlgShV);
+  }
+});
+function shareViewHtml(p, o) {
+  const s = normalize(p.state), key = periodKey(s, today()), name = id => (s.accounts.find(a => a.id === id) || { name: "?" }).name;
+  const accs = s.accounts.map(a => {
+    let inc = 0, out = 0;
+    for (const t of s.transactions) if (t.account === a.id && !isTransfer(t) && periodKey(s, t.date) === key) { if (t.amount >= 0) inc += t.amount; else out -= t.amount; }
+    return `<div class="fc"><div class="fc-head"><b>${esc(a.name)}</b><span class="fc-reste">${eur(accountBalance(s, a.id, today()))}</span></div>` +
+      `<div class="fc-line"><span>Entrées de la période</span><span class="pos">${eur(round2(inc))}</span></div><div class="fc-line"><span>Dépenses de la période</span><span class="neg">${eur(round2(out))}</span></div></div>`;
+  }).join("");
+  const rec = s.transactions.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(t =>
+    `<li><div class="l"><b>${esc(t.label)}</b><small>${esc(fmtDate(t.date))} · ${esc(name(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${sgn(t.amount)}</div></li>`).join("");
+  return `<p class="muted small">Lecture seule · actualisé le ${o.lastFetch ? fmtWhen(o.lastFetch) : "?"}</p>${accs}<h2>Dernières opérations</h2><ul class="tx-list">${rec || '<li class="empty">Aucune opération</li>'}</ul>`;
+}
+$("#sv-close").onclick = () => dlgShV.close();
+
 /* ===================== Démarrage ===================== */
+const hadStored = lsGet(KEY) !== null;
 state = load();
 viewKey = periodKey(state, today());
 { const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
 render();
+renderBackupInfo();
+dbxQueue();
+renderLock(); renderEnc(); renderShares(); renderDropbox();
+if (lockCfg()) lockShow(false);
+shareRefreshAll(false);
+// Le stockage principal est vide (nettoyage par le téléphone ?) mais la copie de secours existe : on la récupère
+if (!hadStored && window.indexedDB) {
+  idb.get("state").then(raw => {
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && s.accounts && (s.transactions.length || s.accounts.length > 1)) {
+      state = normalize(s); viewKey = periodKey(state, today()); save(); render();
+      toast("Données récupérées depuis la copie de secours");
+    }
+  }).catch(() => {});
+}
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && materialize(state, today())) { save(); render(); }
+  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } shareRefreshAll(false); }
 });
 
 /* ===================== Pas de zoom ===================== */
@@ -769,7 +1399,8 @@ if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne s
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 }
 
-if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize };
+if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand };

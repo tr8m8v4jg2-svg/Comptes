@@ -12,10 +12,26 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked")}catch(e){}</script>
 </head>
 <body>
+<div id="lock" hidden>
+  <div class="lock-box">
+    <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
+    <h2>Rat d'Or</h2>
+    <form id="lock-form" autocomplete="off">
+      <p class="muted" id="lock-msg">Saisissez votre code</p>
+      <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code">
+      <button class="btn" type="submit" style="margin-top:12px;width:100%">Déverrouiller</button>
+    </form>
+    <button class="btn" id="lock-bio" type="button" hidden style="width:100%">Déverrouiller avec Face ID</button>
+    <button class="linkbtn dark" id="lock-usepin" type="button" hidden>Utiliser le code de secours</button>
+    <button class="linkbtn dark" id="lock-forgot" type="button">Code oublié ?</button>
+  </div>
+</div>
+<script>try{if(localStorage.getItem("rat-lock"))document.getElementById("lock").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <h1><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or</h1>
+  <h1><button type="button" class="logo-btn" id="logo-btn" aria-label="Ouvrir les réglages"><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or <span class="gear" aria-hidden="true">⚙︎</span></button></h1>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -28,6 +44,10 @@
 <main>
   <!-- Tableau de bord -->
   <section id="view-dashboard" class="view active">
+    <div id="backup-banner" class="banner" hidden>
+      <span id="backup-msg"></span>
+      <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div>
+    </div>
     <h2>Comptes</h2>
     <div id="accounts" class="cards"></div>
     <button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button>
@@ -89,15 +109,87 @@
 
   <!-- Données -->
   <section id="view-data" class="view">
+    <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b>Réglages</b></div>
     <h2>Période</h2>
     <label class="field">Jour de début de période
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+    <h2>Enregistrement</h2>
+    <div class="panel" id="backup-info"></div>
+    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
+      <select id="auto-snaps"></select>
+    </label>
+    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
+    <h2>Sauvegarde automatique Dropbox</h2>
+    <div class="panel" id="dbx-panel">
+      <div id="dbx-off">
+        <p class="muted small" style="margin-top:0">Un fichier « rat-dor.json » est mis à jour tout seul dans votre Dropbox à chaque modification (dossier Applications). Vous ne donnez l'autorisation qu'une fois.</p>
+        <label class="field">Clé d'application Dropbox
+          <input id="dbx-key" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. a1b2c3d4e5f6g7h">
+        </label>
+        <button class="btn" id="dbx-open" type="button" style="margin-top:10px">1. Autoriser dans Dropbox</button>
+        <p class="muted small">Dropbox s'ouvre et affiche un code : copiez-le, revenez ici et collez-le ci-dessous.</p>
+        <label class="field">Code reçu
+          <input id="dbx-code" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
+        <button class="btn ghost" id="dbx-finish" type="button" style="margin-top:10px">2. Valider le code</button>
+      </div>
+      <div id="dbx-on" hidden>
+        <div id="dbx-status"></div>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="dbx-now" type="button">Envoyer maintenant</button>
+          <button class="btn ghost" id="dbx-restore" type="button">Restaurer depuis Dropbox</button>
+          <button class="btn danger" id="dbx-disconnect" type="button">Déconnecter Dropbox</button>
+        </div>
+      </div>
+    </div>
+    <h2>Sécurité &amp; partage</h2>
+    <details class="acc">
+      <summary>🔒 Verrouillage de l'appli</summary>
+      <div class="accbody">
+        <p id="lock-status" class="muted" style="margin-top:0"></p>
+        <div class="stack">
+          <button class="btn" id="lock-set-pin" type="button">Verrouiller par code</button>
+          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID</button>
+          <div id="lock-extra" class="stack" hidden>
+            <label class="field">Reverrouiller après
+              <select id="lock-delay"><option value="0">Immédiatement</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select>
+            </label>
+            <button class="btn ghost" id="lock-now" type="button">Verrouiller maintenant</button>
+            <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
+          </div>
+        </div>
+        <p class="muted small">Face ID reste vérifié par votre iPhone ; un code de secours est toujours demandé au cas où. Le verrou masque l'appli : pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
+      </div>
+    </details>
+    <details class="acc">
+      <summary>🔐 Chiffrer les sauvegardes</summary>
+      <div class="accbody">
+        <p id="enc-status" class="muted" style="margin-top:0"></p>
+        <div class="stack">
+          <button class="btn" id="enc-on" type="button">Activer le chiffrement</button>
+          <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
+        </div>
+        <p class="muted small">Le fichier envoyé dans Dropbox et les exports sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
+      </div>
+    </details>
+    <details class="acc">
+      <summary>👥 Partage entre personnes</summary>
+      <div class="accbody">
+        <p class="muted small" style="margin-top:0">Vos données ne sont jamais visibles par quelqu'un d'autre, sauf si vous créez un partage et lui remettez le lien <b>et</b> le code secret. Il voit uniquement les comptes cochés, en lecture seule. Vous pouvez arrêter à tout moment. Dropbox doit être connecté chez vous et chez lui.</p>
+        <h3 class="sub">Ce que je partage</h3>
+        <div id="share-out"></div>
+        <button class="btn" id="share-new" type="button">+ Partager mes comptes</button>
+        <h3 class="sub">Ce qu'on partage avec moi</h3>
+        <div id="share-in"></div>
+        <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
+      </div>
+    </details>
     <h2>Sauvegarde &amp; import</h2>
     <p class="muted">Vos données restent dans ce navigateur (aucun serveur). Pensez à exporter régulièrement.</p>
     <div class="stack">
-      <button class="btn" id="btn-export-json">Exporter une sauvegarde (JSON)</button>
+      <button class="btn" id="btn-export-json">Exporter une sauvegarde (Fichiers, iCloud, Mail…)</button>
       <label class="btn ghost file">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
       <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
       <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
@@ -115,7 +207,6 @@
   <button data-view="transactions">Opérations</button>
   <button data-view="recurring">Récurrents</button>
   <button data-view="budgets">Budgets</button>
-  <button data-view="data">Données</button>
 </nav>
 
 <!-- Modale transaction -->
@@ -205,6 +296,62 @@
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>
+</div>
+
+<!-- Saisie générique (code, mot de passe) -->
+<div class="modal" id="dlg-ask" hidden>
+  <form class="sheet" id="form-ask">
+    <h3 id="ask-title"></h3>
+    <p class="muted small" id="ask-text"></p>
+    <div id="ask-fields"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="ask-cancel">Annuler</button><button type="submit" class="btn" id="ask-ok">OK</button></div>
+  </form>
+</div>
+
+<!-- Nouveau partage -->
+<div class="modal" id="dlg-share-new" hidden>
+  <form class="sheet" id="form-share-new">
+    <h3>Partager mes comptes</h3>
+    <label>Nom du partage (ex. « Pour Camille »)<input id="sn-label" maxlength="60"></label>
+    <p class="muted small">Comptes visibles (lecture seule) :</p>
+    <div id="sn-accounts"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer le partage</button></div>
+  </form>
+</div>
+
+<!-- Invitation -->
+<div class="modal" id="dlg-share-invite" hidden>
+  <div class="sheet">
+    <h3>Invitation : <span id="si-label"></span></h3>
+    <p class="muted small">Envoyez le lien, puis le code par un <b>autre</b> moyen (SMS, de vive voix). Il faut les deux pour voir vos comptes.</p>
+    <label>Lien<input id="si-url" readonly></label>
+    <p class="muted small" style="margin-bottom:4px">Code secret</p>
+    <div class="codebox" id="si-code"></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="btn ghost" id="si-send" type="button">Envoyer le lien…</button>
+      <button class="btn ghost" id="si-copy" type="button">Copier le code</button>
+      <button class="btn" id="si-close" type="button">Terminé</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rejoindre -->
+<div class="modal" id="dlg-share-join" hidden>
+  <form class="sheet" id="form-share-join">
+    <h3>Rejoindre un partage</h3>
+    <label>Lien reçu<input id="sj-url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Code secret<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+    <div class="actions"><button type="button" class="btn ghost" id="sj-cancel">Annuler</button><button type="submit" class="btn" id="sj-ok">Vérifier</button></div>
+  </form>
+</div>
+
+<!-- Consulter un partage -->
+<div class="modal" id="dlg-share-view" hidden>
+  <div class="sheet">
+    <h3 id="sv-title"></h3>
+    <div id="sv-body"></div>
+    <div class="actions"><button type="button" class="btn" id="sv-close">Fermer</button></div>
+  </div>
 </div>
 
 <div id="toast" class="toast" hidden></div>
