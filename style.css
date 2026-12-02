@@ -146,7 +146,6 @@ html.locked body>*:not(#lock):not(script){display:none!important}
 #lock-pin{text-align:center;font-size:24px;letter-spacing:.4em;background:#fff;color:#16302a}
 .linkbtn.dark{color:#bfe6dc}
 #lock.cover .lock-box>:not(img):not(h2){display:none}
-#lock-info:empty{display:none}
 
 /* Sections repliables et partage */
 .acc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow)}
@@ -165,28 +164,3 @@ h3.sub{font-size:13px;color:var(--muted);margin:16px 0 8px}
 .settings-head .btn{padding:8px 14px}
 .settings-head b{font-size:18px}
 body.in-settings .fab,body.in-settings .period{display:none}
-
-/* Icônes des onglets : le rat du logo, mis en scène */
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 8px}
-.tabs button.active{color:var(--c)}
-.tabs button.active{box-shadow:inset 0 3px 0 var(--c)}
-.tabs .sc{position:relative;width:44px;height:40px;display:block}
-.tabs .head{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;overflow:hidden;border:2.5px solid var(--c);background:#0b3b31;display:block}
-.tabs .head img{width:66px;height:66px;margin:-10px 0 0 -15px;display:block}
-.tabs .prop{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff)}
-.tabs button:not(.active) .sc{opacity:.5;filter:grayscale(.8)}
-.tabs .lb{font-size:12px;line-height:1.1}
-
-/* Aides d'installation */
-.acc.help{background:var(--accent-soft);box-shadow:none;margin-top:10px}
-.steps{margin:0 0 10px;padding-left:20px;line-height:1.5;font-size:14px}
-.steps li{margin-bottom:6px}
-code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12px;word-break:break-all}
-.tag{font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:2px 8px;margin-left:6px;font-size:11px}
-
-.acc .state{float:right}
-.acc.store>summary{font-size:16px}
-
-/* Barre de période escamotable */
-.period{transition:transform .22s ease}
-.period.away{transform:translateY(-100%)}
