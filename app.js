@@ -207,55 +207,101 @@ function splitCSVLine(line, sep) {
   out.push(cur);
   return out;
 }
-function parseCSV(text) {
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim());
-  if (!lines.length) return [];
-  const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
-  const rows = [];
-  // En-tête reconnu (ex. banque : Date ; Libellé ; Débit euros ; Crédit euros) : colonnes repérées par leur nom
-  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-  let map = null;
-  for (const line of lines.slice(0, 15)) {
-    const h = splitCSVLine(line, sep).map(norm);
-    const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => /^(debit|retrait|sortie)/.test(x)), iCre = h.findIndex(x => /^(credit|depot|entree)/.test(x)), iMon = h.findIndex(x => x.startsWith("montant"));
-    const iLab = h.findIndex(x => /^(libel|descr|intitul|operation|nature|detail)/.test(x));
-    if (iDate >= 0 && iLab >= 0 && (iMon >= 0 || iDeb >= 0 || iCre >= 0)) { map = { line, iDate, iLab, iDeb, iCre, iMon }; break; }
+/* Lecture CSV : enregistrements (les libellés entre guillemets peuvent tenir sur plusieurs lignes), en-tête reconnu par nom de colonne,
+   export bancaire à plusieurs comptes (sections « Compte … n° … »). Retourne les lignes ; rows.sections = [{ title, ref, solde, rows }] */
+function csvRecords(text, sep) {
+  const recs = []; let rec = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { rec.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; rec.push(cur); cur = ""; if (rec.some(x => x.trim())) recs.push(rec); rec = []; }
+    else cur += c;
   }
-  let started = !map;
-  for (const line of lines) {
-    const c = splitCSVLine(line, sep);
+  rec.push(cur); if (rec.some(x => x.trim())) recs.push(rec);
+  return recs;
+}
+function cleanBankLabel(raw) {
+  const lines = String(raw).split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (lines.length < 2) return lines[0] || "";
+  const type = lines[0], d = lines[1].split(";")[0].trim();
+  if (/carte/i.test(type)) {                                                   // « X6134 NOIDIS PUSEY 01/12 - E.Leclerc » -> « E.Leclerc » (sinon le texte sans code ni date)
+    const mm = d.match(/\d{2}\/\d{2}\s+-\s+(.+)$/);
+    if (mm && mm[1].trim()) return mm[1].trim();
+    return d.replace(/^X\d{3,5}\s+/, "").replace(/\s+\d{2}\/\d{2}(\/\d{2,4})?\s*$/, "").replace(/\s+/g, " ").trim() || type;
+  }
+  return (type + " " + d.split(" - ")[0].trim()).trim().slice(0, 70);
+}
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const head = text.slice(0, 3000);
+  const sep = (head.match(/;/g) || []).length >= (head.match(/,/g) || []).length ? ";" : ",";
+  const recs = csvRecords(text, sep);
+  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const sections = [], rows = [];
+  let sec = null, map = null;
+  const newSec = (title, ref) => { sec = { title, ref, solde: null, rows: [] }; sections.push(sec); map = null; };
+  for (const c of recs) {
+    const first = String(c[0] || "").trim();
+    const m = first.match(/^(.*?)\s*n°\s*(\d{4,})/i);
+    if (m && !parseDate(first) && !map_isHeader(c)) { newSec(m[1].replace(/\s*carte\s*$/i, "").trim() || "Compte", m[2].slice(-6)); continue; }
+    const sm = first.match(/^solde au\s+\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\s+(.+)$/i);
+    if (sm && sec) { const v = parseAmount(sm[1]); if (v !== null) sec.solde = v; continue; }
+    const hm = map_isHeader(c, norm);
+    if (hm) { if (!sec) newSec("", ""); map = hm; continue; }
+    let date = null, amount = null, label = "";
     if (map) {
-      if (!started) { if (line === map.line) started = true; continue; }
-      const date = parseDate(c[map.iDate] || "");
-      let amount = null;
+      date = parseDate(c[map.iDate] || "");
       if (map.iMon >= 0) amount = parseAmount(c[map.iMon] || "");
       if (amount === null && (map.iDeb >= 0 || map.iCre >= 0)) {
         const d = map.iDeb >= 0 ? parseAmount(c[map.iDeb] || "") : null, k = map.iCre >= 0 ? parseAmount(c[map.iCre] || "") : null;
         if (d !== null || k !== null) amount = (k === null ? 0 : Math.abs(k)) - (d === null ? 0 : Math.abs(d));
       }
-      if (!date || amount === null) continue;
-      rows.push({ date, label: String(c[map.iLab] || "").replace(/\s+/g, " ").trim() || "Sans libellé", amount: round2(amount) });
-      continue;
-    }
-    if (c.length < 3) continue;
-    let date = parseDate(c[0]);
-    let amount = parseAmount(c[c.length - 1]);
-    if ((!date || amount === null) && c.length >= 3) {                        // repli : date quelque part, un seul montant sur la ligne
-      const di = c.findIndex(x => parseDate(x));
-      const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*€?$/.test(String(x).trim()));
-      if (di >= 0 && nums.length === 1) {
+      label = cleanBankLabel(c[map.iLab] || "");
+    } else {
+      if (c.length < 3) continue;
+      date = parseDate(c[0]); amount = parseAmount(c[c.length - 1]);
+      label = c.slice(1, c.length - 1).join(" ").trim();
+      if (!date || amount === null) {                                          // repli : une date quelque part, un seul montant sur la ligne
+        const di = c.findIndex(x => parseDate(x));
+        const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*€?$/.test(String(x).trim()));
+        if (di < 0 || nums.length !== 1) continue;
         date = parseDate(c[di]); amount = parseAmount(nums[0][1]);
-        const lab = c.filter((x, i) => i !== di && i !== nums[0][0]).join(" ").replace(/\s+/g, " ").trim();
-        if (date && amount !== null) { rows.push({ date, label: lab || "Sans libellé", amount: round2(amount) }); continue; }
+        label = c.filter((x, i) => i !== di && i !== nums[0][0]).join(" ").replace(/\s+/g, " ").trim();
       }
     }
-    if (!date || amount === null) continue; // ignore l'en-tête et lignes invalides
-    rows.push({ date, label: c.slice(1, c.length - 1).join(" ").trim() || "Sans libellé", amount: round2(amount) });
+    if (!date || amount === null) continue;
+    const row = { date, label: label || "Sans libellé", amount: round2(amount) };
+    if (sec) { row.sec = sections.indexOf(sec); sec.rows.push(row); }
+    rows.push(row);
   }
+  rows.sections = sections;
   return rows;
 }
-function guessCategory(label, amount) {
+function map_isHeader(c, norm) {
+  norm = norm || (s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
+  const h = c.map(norm);
+  const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => /^(debit|retrait|sortie)/.test(x)), iCre = h.findIndex(x => /^(credit|depot|entree)/.test(x)), iMon = h.findIndex(x => x.startsWith("montant"));
+  const iLab = h.findIndex(x => /^(libel|descr|intitul|operation|nature|detail)/.test(x));
+  return iDate >= 0 && iLab >= 0 && (iMon >= 0 || iDeb >= 0 || iCre >= 0) ? { iDate, iLab, iDeb, iCre, iMon } : null;
+}
+function guessCategory(label, amount, cats) {
   const l = label.toLowerCase();
+  if (cats) {                                                                   // d'abord vos propres catégories, quand le libellé s'y prête
+    const mine = [
+      [/assurance|klian|olivier|avanssur|caae|direct assurance/, "Assurances"],
+      [/bouygues|sfr|free mobile|orange|internet|telecom/, "Internet et téléphone"],
+      [/stellantis|paie de|salaire/, "Salaire"],
+      [/prêt automobile|pret automobile/, "Crédit voiture"],
+      [/remboursement de prêt|prêt habitat|pret habitat|ass\. caae/, "Crédit maison"],
+      [/disney|youtube|google|netflix|spotify|canal/, "Abonnement multimédia"],
+      [/offre compte|cotisation|frais /, "Frais bancaires"],
+      [/aprr|areas|autoroute|total|esso|station|carburant/, "Carburant"],
+      [/wero de|remboursement|avoir/, "Remboursement"],
+    ];
+    for (const [re, cat] of mine) if (re.test(l) && cats.includes(cat)) return cat;
+  }
   const rules = [
     [/carrefour|leclerc|auchan|lidl|monoprix|franprix|boulang|supermarch|picard/, "Alimentation"],
     [/loyer|edf|engie|eau |assurance hab|syndic/, "Logement"],
@@ -267,7 +313,7 @@ function guessCategory(label, amount) {
     [/salaire|paie|virement employeur/, "Salaire"],
   ];
   for (const [re, cat] of rules) if (re.test(l)) return cat;
-  return amount >= 0 ? "Salaire" : "Autre";
+  return "Autre";
 }
 
 /* ===================== État & stockage ===================== */
@@ -381,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.22";
+const APP_VERSION = "0.24";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -917,22 +963,65 @@ $("#in-csv").onchange = async e => {
   const text = decodeBytes(buf);
   const rows = parseCSV(text);
   if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.\n\n" + csvPreview(text));
-  const accId = state.accounts.length > 1
-    ? (state.accounts.find(a => a.name.toLowerCase() === (prompt("Importer dans quel compte ?\n" + state.accounts.map(a => "• " + a.name).join("\n"), state.accounts[0].name) || "").trim().toLowerCase()) || {}).id
-    : state.accounts[0].id;
-  if (!accId) return toast("Compte introuvable, import annulé");
-  const seen = new Set(state.transactions.map(t => `${t.account}|${t.date}|${t.label}|${t.amount}`));
-  let added = 0;
-  for (const r of rows) {
-    const k = `${accId}|${r.date}|${r.label}|${r.amount}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    let category = guessCategory(r.label, r.amount);
-    if (!state.categories.includes(category)) category = "Autre";
-    state.transactions.push({ id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount });
-    added++;
+  const secs = rows.sections.filter(s => s.rows.length);
+  const targets = [];                                                           // { rows, accId }
+  const kindOf = t => /livret|ldd|epargne|épargne|pel\b/i.test(t) ? "epargne" : "courant";
+  const names = () => state.accounts.map(a => "• " + a.name).join("\n");
+  const ask = (msg, def) => prompt(msg, def);
+  if (secs.length && secs.every(s => s.ref)) {                                  // export bancaire : un bloc par compte
+    for (const s of secs) {
+      let acc = state.accounts.find(a => a.bankRef === s.ref);
+      if (!acc) {
+        const ans = ask(`${s.title} (n° …${s.ref.slice(-3)}) : ${s.rows.length} opérations${s.solde !== null ? ", solde " + eur(s.solde) : ""}.\nImporter dans quel compte ?\n${names()}\n\nÉcrivez le nom d'un compte, « nouveau » pour en créer un, ou « ignorer ».`, (state.accounts[0] || {}).name || "nouveau");
+        if (ans === null) return toast("Import annulé");
+        const v = ans.trim().toLowerCase();
+        if (v === "ignorer") continue;
+        if (v === "nouveau" || !state.accounts.length) { acc = { id: uid(), name: s.title + " …" + s.ref.slice(-3), kind: kindOf(s.title), opening: 0, carry: kindOf(s.title) === "courant", inTotal: true }; state.accounts.push(acc); if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, r) => t + r.amount, 0)); }   // le solde de l\'appli rejoint celui de la banque
+        else { acc = state.accounts.find(a => a.name.toLowerCase() === v); if (!acc) return toast("Compte introuvable, import annulé"); }
+        acc.bankRef = s.ref;
+      }
+      targets.push({ rows: s.rows, accId: acc.id, solde: s.solde });
+    }
+  } else {
+    const accId = state.accounts.length > 1
+      ? (state.accounts.find(a => a.name.toLowerCase() === (ask("Importer dans quel compte ?\n" + names(), state.accounts[0].name) || "").trim().toLowerCase()) || {}).id
+      : state.accounts[0].id;
+    if (!accId) return toast("Compte introuvable, import annulé");
+    targets.push({ rows, accId });
   }
-  save(); render(); toast(`${added} opération(s) importée(s), ${rows.length - added} doublon(s) ignoré(s)`);
+  if (!targets.length) return toast("Rien à importer");
+  // doublons : même compte, même date, même montant (le libellé peut différer d'un import à l'autre)
+  const seen = new Map();
+  for (const t of state.transactions) { const k = `${t.account}|${t.date}|${t.amount}`; seen.set(k, (seen.get(k) || 0) + 1); }
+  let added = 0, total = 0; const fresh = [];
+  for (const { rows: rs, accId } of targets) for (const r of rs) {
+    total++;
+    const k = `${accId}|${r.date}|${r.amount}`;
+    if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
+    let category = guessCategory(r.label, r.amount, state.categories);
+    if (!state.categories.includes(category)) category = "Autre";
+    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount };
+    state.transactions.push(tx); fresh.push(tx); added++;
+  }
+  // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour
+  let pairs = 0;
+  for (const o of fresh.filter(t => t.amount < 0 && /^virement émis/i.test(t.label) && !t.transferId)) {
+    const i = fresh.find(t => !t.transferId && t.amount === -o.amount && t.date === o.date && t.account !== o.account && /^virement en votre faveur/i.test(t.label));
+    if (!i) continue;
+    const id = uid(); pairs++;
+    for (const t of [o, i]) { t.transferId = id; t.category = TRANSFER; t.label = "Virement"; }
+  }
+  // le solde de la banque sert de référence : proposer d'ajuster le solde de départ si l'appli diverge
+  const fixes = [];
+  for (const t of targets) {
+    if (t.solde === null || t.solde === undefined) continue;
+    const acc = state.accounts.find(x => x.id === t.accId), diff = round2(t.solde - accountBalance(state, t.accId, today()));
+    if (acc && Math.abs(diff) >= 0.01) fixes.push({ acc, diff, solde: t.solde });
+  }
+  for (const f of fixes) {
+    if (confirm(`« ${f.acc.name} » : la banque indique ${eur(f.solde)}, l'appli ${eur(round2(f.solde - f.diff))}.\nAjuster le solde de départ du compte de ${eur(f.diff)} pour qu'ils correspondent ?`)) f.acc.opening = round2((f.acc.opening || 0) + f.diff);
+  }
+  save(); render(); toast(`${added} opération(s) importée(s), ${total - added} doublon(s) ignoré(s)${pairs ? `, ${pairs} virement(s) entre vos comptes` : ""}`);
 };
 $("#btn-reset").onclick = () => {
   if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }
