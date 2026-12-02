@@ -204,9 +204,6 @@ body.in-settings .pgrab{display:none}
 /* pointage, modèles, alertes budget */
 .tx-list li{align-items:center}
 .tx-list .l{flex:1}
-.ck{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);background:none;padding:0;margin-right:2px;position:relative;cursor:pointer}
-.ck.on{background:var(--accent);border-color:var(--accent)}
-.ck.on::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .tx-tools{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 .pill{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -228,3 +225,10 @@ body.in-settings .pgrab{display:none}
 .swipe.drag .budget-row{transition:none}
 .addbud{margin-top:10px;width:100%}
 .bsec .accbody>.swipe:first-of-type{border-top:1px solid var(--line)}
+/* opérations : glisser pour pointer, appui prolongé pour masquer */
+.tx-list li{display:block;padding:0;position:relative;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pt-body{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--card);position:relative;transition:transform .22s cubic-bezier(.22,.9,.28,1)}
+.pt-drag .pt-body{transition:none}
+.pt-bg{position:absolute;inset:0;background:var(--accent);color:#fff;display:flex;align-items:center;padding-left:18px;font-weight:600}
+.pt-ok{color:var(--accent);font-weight:800}
+.tx-list li.empty{padding:16px;text-align:center}

@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.30";
+const APP_VERSION = "0.31";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -590,21 +590,23 @@ function renderFilters() {
   fa.value = va; fc.value = vc;
 }
 
-let onlyOpen = false;
+let onlyOpen = false, onlyHidden = false;
 function renderTransactions() {
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
-    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey) && (!onlyOpen || !t.cleared))
+    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
   const sum = round2(list.filter(t => !isTransfer(t)).reduce((s, t) => s + t.amount, 0));
   $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
   const acc = fa && state.accounts.find(a => a.id === fa);
   $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
   $("#f-open").setAttribute("aria-pressed", onlyOpen);
+  const nh = state.transactions.filter(t => t.hidden).length;
+  $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"><button type="button" class="ck${t.cleared ? " on" : ""}" data-ck="${t.id}" aria-label="${t.cleared ? "Pointée" : "Pointer"}"></button><div class="l"><b>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><div class="pt-body"><div class="l"><b>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
 }
 
@@ -744,9 +746,52 @@ function openTx(tx, preset) {
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
 $("#tx-cancel").onclick = () => dlgTx.close();
 $("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
+/* Opérations : glisser vers la droite = pointer ; appui prolongé = masquer / afficher */
+let txNoClick = 0;
+{
+  const list = $("#tx-list"); const W = 96;
+  let li = null, x0 = 0, y0 = 0, mode = null, timer = null, id = null;
+  const body = l => l.querySelector(".pt-body");
+  const stop = () => { clearTimeout(timer); timer = null; };
+  list.addEventListener("contextmenu", e => { if (e.target.closest("[data-tx]")) e.preventDefault(); });
+  list.addEventListener("touchstart", e => {
+    li = e.target.closest("[data-tx]"); if (!li) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; id = li.dataset.tx;
+    stop();
+    timer = setTimeout(() => {                                                  // appui prolongé
+      timer = null; mode = "long"; txNoClick = Date.now() + 600;
+      const t = state.transactions.find(x => x.id === id); if (!t) return;
+      const to = !t.hidden;
+      state.transactions.filter(x => x.id === t.id || (t.transferId && x.transferId === t.transferId)).forEach(x => { if (to) x.hidden = true; else delete x.hidden; });
+      save(); render();
+      toast(to ? "Opération masquée (bouton « Masquées » pour la revoir)" : "Opération de nouveau visible");
+      li = null;
+    }, 550);
+  }, { passive: true });
+  list.addEventListener("touchmove", e => {
+    if (!li) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) {
+      if (Math.abs(dx) > 8 && dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
+      else if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); mode = "v"; li = null; return; }
+      else return;
+    }
+    if (mode === "h") body(li).style.transform = `translateX(${Math.max(0, Math.min(W + 24, dx))}px)`;
+  }, { passive: true });
+  const end = e => {
+    stop();
+    if (li && mode === "h") {
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0;
+      txNoClick = Date.now() + 400; li.classList.remove("pt-drag"); body(li).style.transform = "";
+      if (dx > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+    }
+    li = null; mode = null; setTimeout(() => { window.__hswipe = false; }, 50);
+  };
+  list.addEventListener("touchend", end, { passive: true }); list.addEventListener("touchcancel", end, { passive: true });
+}
+$("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
-  const ck = e.target.closest("[data-ck]");
-  if (ck) { const t = state.transactions.find(x => x.id === ck.dataset.ck); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } return; }
+  if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
   const li = e.target.closest("[data-tx]"); if (!li) return;
   openTx(state.transactions.find(t => t.id === li.dataset.tx));
 };
