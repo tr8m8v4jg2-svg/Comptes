@@ -32,11 +32,12 @@
     <div id="accounts" class="cards"></div>
     <button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button>
 
-    <h2>Reste en fin de mois</h2>
-    <p class="muted small">Reste du mois précédent + revenus − dépenses (déjà payées + reste à dépenser selon vos budgets). C'est ce que vous pouvez encore épargner.</p>
+    <h2>Détail des comptes</h2>
     <div id="forecast"></div>
 
-    <h2>Sur la période</h2>
+    <h2>Suivi</h2>
+    <select id="s-range" aria-label="Période du suivi"></select>
+    <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
     <div class="kpis">
       <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
       <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
@@ -46,7 +47,7 @@
     <h2>Dépenses par catégorie</h2>
     <div id="cat-chart" class="panel"></div>
 
-    <h2>Évolution (6 mois)</h2>
+    <h2>Évolution</h2>
     <div id="trend-chart" class="panel"></div>
   </section>
 

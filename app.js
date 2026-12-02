@@ -115,6 +115,17 @@ function nextOccurrence(rec, today) {
   return o[0] || null;
 }
 
+// Total des dépenses récurrentes prévues sur la période (échéances déjà passées + à venir)
+function recurringTotal(state, accId, key) {
+  const [ps, pe] = periodRange(state, key);
+  let total = 0;
+  for (const r of state.recurring) {
+    if (r.amount >= 0 || (accId && r.account !== accId)) continue;
+    total += -r.amount * occurrences(r, ps, pe).length;
+  }
+  return round2(total);
+}
+
 /* ---- Prévision de fin de période (même logique que le classeur Joris.xlsx) ----
    Report       = solde du compte la veille du début de période (si « report » activé sur le compte)
    Revenus      = revenus déjà reçus + à venir (récurrents, opérations datées dans le futur)
@@ -272,7 +283,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "9";
+const APP_VERSION = "10";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -312,25 +323,27 @@ function renderPeriodBar() {
 
 function renderForecast() {
   const t = today();
-  const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t) }));
-  const tot = rows.reduce((s, r) => ({ reste: s.reste + r.f.reste, end: s.end + r.f.balanceEnd }), { reste: 0, end: 0 });
-  $("#forecast").innerHTML = rows.map(({ a, f }) => {
+  const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
+  const tot = rows.reduce((s, r) => ({ end: s.end + r.f.balanceEnd, rec: s.rec + r.rec }), { end: 0, rec: 0 });
+  $("#forecast").innerHTML = rows.map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
-      <div class="fc-head"><div><b>${esc(a.name)}</b><small>Reste en fin de mois</small></div><span class="fc-reste ${f.reste < 0 ? "neg" : "pos"}">${sgn(f.reste)}</span></div>
+      <div class="fc-head"><b>${esc(a.name)}</b></div>
       ${a.carry ? `<div class="fc-line"><span>Reste du mois précédent</span><span class="${f.carry < 0 ? "neg" : ""}">${sgn(f.carry)}</span></div>` : ""}
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
       <div class="fc-line"><span>Reste à dépenser</span><span>${eur(f.toSpend)}</span></div>
+      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
       <div class="fc-line sub"><span>Solde actuel</span><span class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</span></div>
       <div class="fc-line"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
     </div>`;
   }).join("") + (state.accounts.length > 1 ? `
     <div class="fc fc-total">
-      <div class="fc-head"><div><b>Total tous comptes</b><small>Épargne possible</small></div><span class="fc-reste ${tot.reste < 0 ? "neg" : "pos"}">${sgn(round2(tot.reste))}</span></div>
+      <div class="fc-head"><b>Total tous comptes</b></div>
+      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(round2(tot.rec))}</span></div>
       <div class="fc-line"><span>Solde prévu fin de période</span><span>${eur(round2(tot.end))}</span></div>
     </div>` : "");
 }
@@ -343,30 +356,68 @@ function renderDashboard() {
   }).join("");
   renderForecast();
 
-  const ms = monthStats(state, viewKey);
-  $("#kpi-in").textContent = eur(ms.inc);
-  $("#kpi-out").textContent = eur(ms.out);
-  const net = $("#kpi-net"); net.textContent = eur(ms.net); net.className = ms.net >= 0 ? "pos" : "neg";
+  renderSuivi();
+}
 
-  const entries = Object.entries(ms.byCat).sort((a, b) => b[1] - a[1]);
+/* Suivi (bas de l'accueil) : son propre filtre de période */
+function suiviOptions() {
+  const keys = new Set([periodKey(state, today()), viewKey]);
+  state.transactions.forEach(t => keys.add(periodKey(state, t.date)));
+  const list = [...keys].sort().reverse().slice(0, 18);
+  return `<option value="top">Période affichée en haut</option>
+    <option value="m3">3 dernières périodes</option>
+    <option value="m6">6 dernières périodes</option>
+    <option value="m12">12 dernières périodes</option>
+    <option value="all">Toutes les périodes</option>
+    <optgroup label="Une seule période">${list.map(k => `<option value="p:${k}">${periodLabel(k)}</option>`).join("")}</optgroup>`;
+}
+function suiviKeys(v) {
+  if (v.startsWith("p:")) return [v.slice(2)];
+  if (/^m\d+$/.test(v)) return recentPeriods(viewKey, parseInt(v.slice(1), 10));
+  if (v === "all") {
+    const ks = state.transactions.map(t => periodKey(state, t.date)).concat(viewKey).sort();
+    const out = [];
+    for (let k = ks[0]; k <= ks[ks.length - 1] && out.length < 60; k = shiftPeriod(k, 1)) out.push(k);
+    return out;
+  }
+  return [viewKey];
+}
+function renderSuivi() {
+  const sel = $("#s-range"), prev = sel.value || "top";
+  sel.innerHTML = suiviOptions();
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : "top";
+  const keys = suiviKeys(sel.value);
+  const stats = keys.map(k => ({ k, ...monthStats(state, k) }));
+  const inc = round2(stats.reduce((s, x) => s + x.inc, 0)), out = round2(stats.reduce((s, x) => s + x.out, 0)), net = round2(inc - out);
+  $("#s-info").textContent = keys.length > 1
+    ? `${keys.length} périodes · du ${fmtDate(periodRange(state, keys[0])[0])} au ${fmtDate(periodRange(state, keys[keys.length - 1])[1])}`
+    : `du ${fmtDate(periodRange(state, keys[0])[0])} au ${fmtDate(periodRange(state, keys[0])[1])}`;
+  $("#kpi-in").textContent = eur(inc);
+  $("#kpi-out").textContent = eur(out);
+  const nt = $("#kpi-net"); nt.textContent = eur(net); nt.className = net >= 0 ? "pos" : "neg";
+
+  const byCat = {};
+  stats.forEach(x => Object.entries(x.byCat).forEach(([c, v]) => byCat[c] = round2((byCat[c] || 0) + v)));
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
   $("#cat-chart").innerHTML = entries.length
     ? entries.map(([c, v], i) => `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v / entries[0][1]) * 100}%;background:${PALETTE[i % PALETTE.length]}"></i></div></div>`).join("")
-    : `<div class="empty">Aucune dépense sur cette période</div>`;
+    : `<div class="empty">Aucune dépense sur cette sélection</div>`;
 
-  const ms6 = recentPeriods(viewKey, 6).map(m => ({ m, ...monthStats(state, m) }));
-  const max = Math.max(1, ...ms6.flatMap(x => [x.inc, x.out]));
-  const W = 320, H = 150, bw = 16, gap = (W - 6 * bw * 2) / 7;
-  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses sur 6 périodes">`;
-  ms6.forEach((x, i) => {
+  const shown = (keys.length === 1 ? recentPeriods(keys[0], 6) : keys.slice(-12)).map(m => ({ m, ...monthStats(state, m) }));
+  const n = shown.length, max = Math.max(1, ...shown.flatMap(x => [x.inc, x.out]));
+  const W = 320, H = 150, bw = Math.min(16, Math.floor(W / (n + 1) / 3)), gap = (W - n * bw * 2) / (n + 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses par période">`;
+  shown.forEach((x, i) => {
     const x0 = gap + i * (bw * 2 + gap);
-    const hi = (x.inc / max) * H, ho = (x.out / max) * H;
-    svg += `<rect x="${x0}" y="${H - hi}" width="${bw}" height="${hi}" rx="3" fill="var(--pos)"/>`;
-    svg += `<rect x="${x0 + bw}" y="${H - ho}" width="${bw}" height="${ho}" rx="3" fill="var(--neg)"/>`;
-    svg += `<text x="${x0 + bw}" y="${H + 15}" text-anchor="middle">${MONTHS[parseInt(x.m.slice(5), 10) - 1]}</text>`;
+    const hi = (x.inc / max) * H, ho = (x.out / max) * H, mn = MONTHS[parseInt(x.m.slice(5), 10) - 1];
+    svg += `<rect x="${x0}" y="${H - hi}" width="${bw}" height="${hi}" rx="2" fill="var(--pos)"/>`;
+    svg += `<rect x="${x0 + bw}" y="${H - ho}" width="${bw}" height="${ho}" rx="2" fill="var(--neg)"/>`;
+    svg += `<text x="${x0 + bw}" y="${H + 15}" text-anchor="middle">${n > 8 ? mn[0].toUpperCase() : mn}</text>`;
   });
   svg += `</svg><div class="muted small">Vert : revenus · Rouge : dépenses</div>`;
   $("#trend-chart").innerHTML = svg;
 }
+$("#s-range").addEventListener("change", renderSuivi);
 
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
@@ -703,4 +754,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
-if (typeof module !== "undefined") module.exports = { accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize };
+if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize };
