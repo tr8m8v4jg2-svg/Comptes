@@ -138,7 +138,6 @@ function forecast(state, accId, key, today) {
   const acc = state.accounts.find(a => a.id === accId);
   const [ps, pe] = periodRange(state, key);
   const ref = today < ps ? addDays(ps, -1) : today > pe ? pe : today; // dernier jour « réel »
-  const carry = acc && acc.carry ? accountBalance(state, accId, addDays(ps, -1)) : 0;
   let incA = 0, outA = 0, incF = 0, outF = 0, delta = 0;
   const actCat = {}, futCat = {};
   const addOut = (cat, v, fut) => { const o = fut ? futCat : actCat; o[cat] = (o[cat] || 0) + v; };
@@ -170,9 +169,9 @@ function forecast(state, accId, key, today) {
   const inc = incA + incF, out = outA + toSpend;
   const balanceNow = accountBalance(state, accId, ref);
   return {
-    carry: round2(carry), incA: round2(incA), incF: round2(incF), inc: round2(inc),
+    incA: round2(incA), incF: round2(incF), inc: round2(inc),
     outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
-    reste: round2(carry + inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
+    reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
   };
 }
 
@@ -319,7 +318,7 @@ function guessCategory(label, amount, cats) {
 /* ===================== État & stockage ===================== */
 const KEY = "suivi-comptes-v1";
 const fresh = () => ({
-  accounts: [{ id: uid(), name: "Compte courant", kind: "courant", opening: 0, carry: true }],
+  accounts: [{ id: uid(), name: "Compte courant", kind: "courant", opening: 0 }],
   categories: [...DEFAULT_CATS],
   transactions: [],
   budgets: {},       // { idCompte: { catégorie: plafond mensuel } }
@@ -328,7 +327,7 @@ const fresh = () => ({
 });
 let state;
 function normalize(s) {
-  const accounts = (s.accounts || []).map(a => ({ carry: a.kind === "courant", inTotal: true, ...a }));
+  const accounts = (s.accounts || []).map(a => { const { carry, ...r } = a; return { inTotal: true, ...r }; });   // le « report du mois précédent » n'existe plus
   let budgets = s.budgets || {};
   // ancien format : { catégorie: montant } -> rattaché au premier compte
   if (Object.values(budgets).some(v => typeof v === "number")) budgets = accounts[0] ? { [accounts[0].id]: budgets } : {};
@@ -427,7 +426,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.31";
+const APP_VERSION = "0.32";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -597,7 +596,7 @@ function renderTransactions() {
   const list = state.transactions
     .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
-  const sum = round2(list.filter(t => !isTransfer(t)).reduce((s, t) => s + t.amount, 0));
+  const sum = round2(list.reduce((s, t) => s + t.amount, 0));                   // somme exacte des lignes affichées (virements compris)
   $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
   const acc = fa && state.accounts.find(a => a.id === fa);
   $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
@@ -831,8 +830,7 @@ function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
-  formAcc.carry.checked = true;
-  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.carry.checked = !!acc.carry; formAcc.goal.value = acc.goal || ""; }
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; }
   syncGoalRow();
   openDlg(dlgAcc);
 }
@@ -843,7 +841,7 @@ $("#acc-cancel").onclick = () => dlgAcc.close();
 $("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
 formAcc.onsubmit = e => {
   e.preventDefault();
-  const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0), carry: formAcc.carry.checked };
+  const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
   v.goal = v.kind === "epargne" ? round2(Math.max(0, parseFloat(formAcc.goal.value) || 0)) : 0;
   if (!v.name) return;
   if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
@@ -1112,7 +1110,7 @@ $("#in-csv").onchange = async e => {
       let acc;
       if (r.target === "__new") {
         const name = (r.name || s.title).trim(), k = kindOf(s.title + " " + name);
-        acc = { id: uid(), name, kind: k, opening: 0, carry: k === "courant", inTotal: true };
+        acc = { id: uid(), name, kind: k, opening: 0, inTotal: true };
         state.accounts.push(acc);
         if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, x) => t + x.amount, 0));   // le solde de l'appli rejoint celui de la banque
       } else {
