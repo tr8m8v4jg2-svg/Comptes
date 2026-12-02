@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.07";
+const APP_VERSION = "15";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -854,7 +854,7 @@ async function mirrorSave() {
   while (snaps.length > 7) await idb.del(snaps.shift());
   renderBackupInfo();
 }
-window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); gdQueue(); };
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -911,7 +911,7 @@ if (navigator.storage && navigator.storage.persisted) navigator.storage.persiste
 /* ===================== Sauvegarde automatique Dropbox =====================
    Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller), puis le fichier
    « rat-dor.json » du dossier d'application Dropbox est réécrit après chaque modification. */
-const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "vx3n7wqx6hphr33";   // clé d'application : peut être pré-remplie ici
+const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "";   // clé d'application : peut être pré-remplie ici
 const dbxLoad = () => { try { return JSON.parse(lsGet(DBX_LS)) || {}; } catch (e) { return {}; } };
 const dbxStore = o => lsSet(DBX_LS, JSON.stringify(o));
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -923,24 +923,15 @@ async function dbxToken(params) {
   if (!r.ok) throw new Error(j.error_description || j.error || ("Erreur " + r.status));
   return j;
 }
-// Le défi PKCE est préparé à l'avance : l'ouverture de Dropbox doit se faire tout de suite au toucher (sinon iOS bloque la fenêtre)
-let dbxPrep = null;
-async function dbxPrepare() {
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
-  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-  dbxPrep = { verifier, challenge };
-}
-function dbxOpenAuth() {
+async function dbxOpenAuth() {
   const key = $("#dbx-key").value.trim() || DBX_PRESET_KEY;
   if (!key) return toast("Saisissez d'abord la clé d'application Dropbox");
-  if (!dbxPrep) { dbxPrepare().then(() => toast("Prêt : touchez de nouveau le bouton")); return; }
-  const { verifier, challenge } = dbxPrep; dbxPrep = null;
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   dbxStore({ ...dbxLoad(), appKey: key, verifier });
   const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: key, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", token_access_type: "offline" });
-  dbxPrepare().catch(() => {});
-  if (!window.open(url, "_blank")) location.href = url;
+  window.open(url, "_blank");
 }
-dbxPrepare().catch(() => {});
 async function dbxFinish() {
   const code = $("#dbx-code").value.trim(), d = dbxLoad();
   if (!code || !d.verifier) return toast("Ouvrez d'abord Dropbox (étape 1), puis collez le code");
@@ -1054,11 +1045,10 @@ function lockShow(cover) {
   document.documentElement.classList.add("locked");
   lockEl.hidden = false; lockEl.classList.toggle("cover", !!cover);
   if (cover) return;
-  $("#lock-info").textContent = "";
   const bio = c.mode === "bio";
-  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !(bio && c.hash); $("#lock-form").hidden = bio;
+  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !bio; $("#lock-form").hidden = bio;
   $("#lock-msg").textContent = "Saisissez votre code"; $("#lock-pin").value = "";
-  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80); else setTimeout(autoBio, 350);
+  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80);
 }
 $("#lock-form").onsubmit = async e => {
   e.preventDefault();
@@ -1074,18 +1064,9 @@ async function bioAuth() {
   const c = lockCfg();
   await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: b64d(c.credId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
 }
-let bioBusy = false;
-// Tentative automatique à l'affichage du verrou (si iOS l'exige, le bouton reste disponible)
-function autoBio() {
-  const c = lockCfg();
-  if (!c || c.mode !== "bio" || bioBusy || !lockIsFull() || document.visibilityState !== "visible") return;
-  $("#lock-bio").click();
-}
 $("#lock-bio").onclick = async () => {
-  if (bioBusy) return; bioBusy = true;
   try { await bioAuth(); lockSave({ ...lockCfg(), fails: 0, until: 0 }); lockHide(); }
-  catch (e) { const c = lockCfg(); $("#lock-info").textContent = "Non reconnu ou annulé : réessayez." + (c && c.hash ? " Vous pouvez aussi utiliser le code de secours." : ""); if (c && c.hash) $("#lock-form").hidden = false; }
-  bioBusy = false;
+  catch (e) { $("#lock-msg").textContent = "Face ID non reconnu ou annulé : réessayez ou utilisez le code."; $("#lock-form").hidden = false; }
 };
 $("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
 $("#lock-forgot").onclick = () => {
@@ -1104,9 +1085,7 @@ async function askNewPin() {
 }
 async function lockSetPin(mode) {
   const old = lockCfg();
-  // Mode « appareil » : Face ID / Touch ID, ou le code de l'iPhone si la biométrie n'est pas reconnue, sans second code à retenir
-  const pin = mode === "pin" ? await askNewPin() : null;
-  if (mode === "pin" && !pin) return;
+  const pin = await askNewPin(); if (!pin) return;
   let credId = null;
   if (mode === "bio") {
     try {
@@ -1116,15 +1095,15 @@ async function lockSetPin(mode) {
       credId = b64e(new Uint8Array(cred.rawId));
     } catch (e) { return toast("Face ID / Touch ID indisponible ou refusé sur cet appareil. Utilisez un code."); }
   }
-  const salt = pin ? b64e(rand(16)) : null;
-  lockSave({ mode, salt, hash: pin ? await hashSecret(pin, salt) : null, credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
-  renderLock(); toast(mode === "bio" ? "Verrouillage par l'appareil activé" : "Code activé");
+  const salt = b64e(rand(16));
+  lockSave({ mode, salt, hash: await hashSecret(pin, salt), credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
+  renderLock(); toast(mode === "bio" ? "Face ID activé (avec code de secours)" : "Code activé");
 }
 function renderLock() {
   const c = lockCfg();
-  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, ou code de l'iPhone." : "🔒 Actif : code propre à l'appli.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
-  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller avec un code propre à l'appli";
-  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID / code iPhone" : "Verrouiller avec Face ID ou le code de l'iPhone";
+  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, avec un code de secours." : "🔒 Actif : code.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
+  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller par code";
+  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID" : "Verrouiller avec Face ID";
   $("#lock-extra").hidden = !c;
   if (c) $("#lock-delay").value = String(c.delay || 0);
 }
@@ -1141,20 +1120,8 @@ document.addEventListener("visibilitychange", () => {
     hiddenAt = Date.now(); lockShow(!!(c.delay > 0));
   } else if (!lockEl.hidden && lockEl.classList.contains("cover")) {
     if (Date.now() - hiddenAt >= (c.delay || 0) * 1000) lockShow(false); else lockHide();
-  } else if (lockIsFull()) setTimeout(autoBio, 350);
+  }
 });
-
-// Première ouverture : proposer de protéger l'appli (une seule fois)
-const WELCOME_LS = "rat-welcome";
-const dlgWel = $("#dlg-welcome");
-function maybeWelcome() {
-  if (lockCfg() || lsGet(WELCOME_LS)) return;
-  lsSet(WELCOME_LS, "1");
-  openDlg(dlgWel);
-}
-$("#wl-bio").onclick = () => { dlgWel.close(); lockSetPin("bio"); };
-$("#wl-pin").onclick = () => { dlgWel.close(); lockSetPin("pin"); };
-$("#wl-later").onclick = () => { dlgWel.close(); toast("Vous pourrez l'activer dans Réglages (touchez le logo)"); };
 
 /* ===================== Chiffrement des sauvegardes ===================== */
 // Le mot de passe n'est jamais enregistré : on garde seulement la clé dérivée (non exportable) dans IndexedDB, pour chiffrer les envois automatiques.
@@ -1194,7 +1161,7 @@ $("#enc-on").onclick = async () => {
     const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
     if (!r) return;
     await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
-    renderEnc(); clearTimeout(dbxTimer); dbxSync(); gdQueue(); return;
+    renderEnc(); clearTimeout(dbxTimer); dbxSync(); return;
   }
   const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
     fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
@@ -1204,12 +1171,12 @@ $("#enc-on").onclick = async () => {
   const salt = rand(16);
   await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
   lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
-  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync(); gdQueue();
+  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync();
 };
 $("#enc-off").onclick = async () => {
   if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
   lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
-  renderEnc(); clearTimeout(dbxTimer); dbxSync(); gdQueue();
+  renderEnc(); clearTimeout(dbxTimer); dbxSync();
 };
 
 /* ===================== Partage entre personnes (avec accord) =====================
@@ -1391,125 +1358,6 @@ function shareViewHtml(p, o) {
 }
 $("#sv-close").onclick = () => dlgShV.close();
 
-/* ===================== Google Drive (semi-automatique) =====================
-   Google n'accorde qu'une heure à une appli web : la connexion se renouvelle d'un simple toucher à l'ouverture.
-   Le fichier « rat-dor.json » est rangé dans le dossier caché de l'appli (portée drive.appdata), invisible dans « Mon Drive ». */
-const GD_LS = "rat-gdrive", GD_PRESET_CLIENT = "", GD_FILE = "rat-dor.json", GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-const gdLoad = () => { try { return JSON.parse(lsGet(GD_LS)) || {}; } catch (e) { return {}; } };
-const gdStore = o => lsSet(GD_LS, JSON.stringify(o));
-const gdValid = () => { const d = gdLoad(); return !!(d.token && Date.now() < d.expiresAt); };
-const gdReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
-let gdTimer = null, gdBusy = false, gdAsking = false, gdMsg = "";
-function gdLoadLib() {
-  return new Promise((res, rej) => {
-    if (gdReady()) return res();
-    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
-    s.onload = () => res(); s.onerror = () => rej(new Error("Bibliothèque Google inaccessible (hors ligne ?)"));
-    document.head.appendChild(s);
-  });
-}
-// À appeler directement dans un geste (toucher) : sinon iOS bloque la fenêtre Google
-function gdRequest(prompt) {
-  return new Promise((res, rej) => {
-    const cid = ($("#gd-client").value || "").trim() || gdLoad().clientId || GD_PRESET_CLIENT;
-    if (!cid) return rej(new Error("Saisissez d'abord l'identifiant client Google"));
-    if (!gdReady()) { gdLoadLib().catch(() => {}); return rej(new Error("Chargement de Google en cours : touchez de nouveau")); }
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: cid, scope: GD_SCOPE,
-      callback: r => {
-        if (r.error) return rej(new Error(r.error_description || r.error));
-        gdStore({ ...gdLoad(), clientId: cid, token: r.access_token, expiresAt: Date.now() + (+r.expires_in || 3600) * 1000 - 60000, connected: true });
-        res();
-      },
-      error_callback: e => rej(new Error("connexion annulée" + (e && e.type ? " (" + e.type + ")" : ""))),
-    });
-    client.requestAccessToken({ prompt });
-  });
-}
-async function gdFetch(url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + gdLoad().token, ...(opts.headers || {}) } });
-  if (r.status === 401) { gdStore({ ...gdLoad(), expiresAt: 0 }); throw new Error("connexion expirée : touchez l'écran pour la renouveler"); }
-  if (!r.ok) throw new Error((await r.text()).slice(0, 160) || ("Erreur " + r.status));
-  return r;
-}
-async function gdFindId() {
-  const d = gdLoad(); if (d.fileId) return d.fileId;
-  const r = await gdFetch("https://www.googleapis.com/drive/v3/files?" + new URLSearchParams({ spaces: "appDataFolder", q: `name='${GD_FILE}'`, fields: "files(id)" }));
-  const j = await r.json(), id = j.files && j.files[0] && j.files[0].id;
-  if (id) gdStore({ ...gdLoad(), fileId: id });
-  return id || null;
-}
-function gdQueue() {
-  if (!gdLoad().connected) return;
-  gdStore({ ...gdLoad(), dirty: true });
-  clearTimeout(gdTimer); gdTimer = setTimeout(gdSync, 2500);
-}
-async function gdUpload(body) {
-  let id = await gdFindId();
-  if (id) {
-    try { await gdFetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }); return; }
-    catch (e) { if (!/File not found|notFound|404/.test(e.message)) throw e; gdStore({ ...gdLoad(), fileId: null }); }
-  }
-  const b = "ratdor" + uid();
-  const mp = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: GD_FILE, parents: ["appDataFolder"] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
-  const r = await gdFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: mp });
-  const j = await r.json();
-  if (!j.id) throw new Error("réponse inattendue de Google Drive");
-  gdStore({ ...gdLoad(), fileId: j.id });
-}
-async function gdSync() {
-  const d = gdLoad(); if (!d.connected || gdBusy) return;
-  if (navigator.onLine === false) { gdMsg = "en attente de connexion internet"; renderGdrive(); return; }
-  if (!gdValid()) { gdMsg = "en attente : touchez l'écran pour renouveler la connexion Google"; renderGdrive(); return; }
-  gdBusy = true; gdMsg = "envoi en cours…"; renderGdrive();
-  try { await gdUpload(await serializeBackup(state)); gdStore({ ...gdLoad(), lastSync: Date.now(), error: "", dirty: false }); gdMsg = ""; }
-  catch (e) { gdStore({ ...gdLoad(), error: e.message }); gdMsg = ""; }
-  gdBusy = false; renderGdrive();
-}
-// Premier toucher après l'expiration : on renouvelle la connexion (le geste est exigé par iOS), puis on envoie les modifications en attente
-document.addEventListener("pointerdown", () => {
-  const d = gdLoad();
-  if (!d.connected || gdValid() || gdAsking || !d.dirty || Date.now() - (d.lastAsk || 0) < 120000) return;
-  gdAsking = true; gdStore({ ...d, lastAsk: Date.now() });
-  gdRequest("").then(() => gdSync()).catch(() => {}).then(() => { gdAsking = false; renderGdrive(); });
-}, true);
-async function gdRestore() {
-  if (gdAsking) return toast("Renouvellement de la connexion Google en cours : réessayez");
-  if (!confirm("Remplacer les données actuelles par le fichier Google Drive ?")) return;
-  try {
-    if (!gdValid()) await gdRequest("");
-    const id = await gdFindId(); if (!id) throw new Error("aucun fichier trouvé dans Google Drive");
-    const s = await parseBackup(await (await gdFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).text());
-    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("fichier invalide");
-    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Données restaurées depuis Google Drive");
-  } catch (e) { toast("Restauration impossible : " + e.message); }
-}
-function renderGdrive() {
-  const d = gdLoad(), on = !!d.connected;
-  $("#gd-off").hidden = on; $("#gd-on").hidden = !on;
-  if (!on) { if (!$("#gd-client").value) $("#gd-client").value = d.clientId || GD_PRESET_CLIENT; return; }
-  const when = d.lastSync ? new Date(d.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
-  $("#gd-status").innerHTML = `✅ Google Drive connecté<br><span class="muted">Dernier envoi : ${when}${gdMsg ? " · " + esc(gdMsg) : ""}</span>` +
-    (!gdValid() ? `<br><span class="muted small">Connexion valable 1 h : elle se renouvelle d'un toucher à l'écran.</span>` : "") +
-    (d.error ? `<br><span class="neg small">Dernier essai échoué : ${esc(d.error)}</span>` : "");
-}
-// Bibliothèque Google chargée seulement quand on s'en sert (pas de contact avec Google sinon)
-$("#gd-client").addEventListener("focus", () => gdLoadLib().catch(() => {}));
-$("#gd-connect").onclick = () => gdRequest("consent").then(() => { toast("Google Drive connecté"); renderGdrive(); gdStore({ ...gdLoad(), dirty: true }); gdSync(); }).catch(e => toast(e.message));
-$("#gd-now").onclick = () => {
-  if (gdValid()) { clearTimeout(gdTimer); gdSync(); return; }
-  if (gdAsking) return;   // le toucher vient déjà de lancer le renouvellement
-  gdRequest("").then(() => gdSync()).catch(e => toast(e.message));
-};
-$("#gd-restore").onclick = gdRestore;
-$("#gd-disconnect").onclick = () => {
-  if (!confirm("Déconnecter Google Drive ? Le fichier déjà envoyé reste dans votre Drive.")) return;
-  const d = gdLoad();
-  try { if (d.token && gdReady()) google.accounts.oauth2.revoke(d.token, () => {}); } catch (e) {}
-  gdStore({ clientId: d.clientId }); renderGdrive(); toast("Google Drive déconnecté");
-};
-window.addEventListener("online", () => gdQueue());
-
 /* ===================== Démarrage ===================== */
 const hadStored = lsGet(KEY) !== null;
 state = load();
@@ -1518,10 +1366,8 @@ viewKey = periodKey(state, today());
 render();
 renderBackupInfo();
 dbxQueue();
-renderLock(); renderEnc(); renderShares(); renderDropbox(); renderGdrive();
-if (gdLoad().connected || gdLoad().clientId || GD_PRESET_CLIENT) gdLoadLib().catch(() => {});
+renderLock(); renderEnc(); renderShares(); renderDropbox();
 if (lockCfg()) lockShow(false);
-setTimeout(maybeWelcome, 600);
 shareRefreshAll(false);
 // Le stockage principal est vide (nettoyage par le téléphone ?) mais la copie de secours existe : on la récupère
 if (!hadStored && window.indexedDB) {

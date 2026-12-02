@@ -19,7 +19,6 @@
   <div class="lock-box">
     <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
     <h2>Rat d'Or</h2>
-    <p class="muted" id="lock-info"></p>
     <form id="lock-form" autocomplete="off">
       <p class="muted" id="lock-msg">Saisissez votre code</p>
       <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code">
@@ -116,9 +115,13 @@
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
-    <h2>Où sont enregistrées mes données ?</h2>
-    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet iPhone. Vous pouvez en plus les copier automatiquement dans Dropbox et/ou Google Drive. Les trois options peuvent être utilisées en même temps ; chacune a son aide « Installation » juste en dessous.</p>
-    <h2>Stockage 1 : Dropbox <small class="tag">automatique</small></h2>
+    <h2>Enregistrement</h2>
+    <div class="panel" id="backup-info"></div>
+    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
+      <select id="auto-snaps"></select>
+    </label>
+    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
+    <h2>Sauvegarde automatique Dropbox</h2>
     <div class="panel" id="dbx-panel">
       <div id="dbx-off">
         <p class="muted small" style="margin-top:0">Un fichier « rat-dor.json » est mis à jour tout seul dans votre Dropbox à chaque modification (dossier Applications). Vous ne donnez l'autorisation qu'une fois.</p>
@@ -141,72 +144,14 @@
         </div>
       </div>
     </div>
-    <details class="acc help"><summary>❓ Aide : installer Dropbox</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">La clé de l'application est déjà renseignée : vous n'avez qu'à autoriser l'accès.</p>
-      <ol class="steps">
-        <li>Ayez un compte Dropbox (gratuit). Connectez-vous dans Safari sur dropbox.com si besoin.</li>
-        <li>Touchez <b>« 1. Autoriser dans Dropbox »</b>. Une page Dropbox s'ouvre.</li>
-        <li>Touchez <b>Autoriser</b>. Dropbox affiche un code : copiez-le.</li>
-        <li>Revenez dans Rat d'Or, collez le code dans « Code reçu », puis touchez <b>« 2. Valider le code »</b>.</li>
-        <li>Vous devez lire « ✅ Dropbox connecté ». Touchez « Envoyer maintenant » pour vérifier : un fichier <code>rat-dor.json</code> apparaît dans Dropbox, dossier Applications.</li>
-      </ol>
-      <p class="muted small"><b>Si le bouton ne répond pas :</b> fermez et rouvrez l'appli, puis réessayez. <b>Pour utiliser votre propre application Dropbox</b> (au lieu de la clé fournie) : dropbox.com/developers/apps/create → « Scoped access » → « App folder » → nommez-la → onglet Permissions : cochez files.content.write, files.content.read, sharing.write, sharing.read, puis « Submit » → onglet Settings : copiez la « App key » dans le champ ci-dessus.</p>
-    </div></details>
-    <h2>Stockage 2 : Google Drive <small class="tag">semi-automatique</small></h2>
-    <div class="panel" id="gd-panel">
-      <div id="gd-off">
-        <p class="muted small" style="margin-top:0">Le fichier « rat-dor.json » est mis à jour dans un dossier caché de votre Google Drive à chaque modification. Google n'autorise la connexion qu'une heure : elle se renouvelle d'un toucher à l'ouverture de l'appli.</p>
-        <label class="field">Identifiant client Google (Client ID)
-          <input id="gd-client" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com">
-        </label>
-        <button class="btn" id="gd-connect" type="button" style="margin-top:10px">Connecter Google Drive</button>
-      </div>
-      <div id="gd-on" hidden>
-        <div id="gd-status"></div>
-        <div class="stack" style="margin-top:12px">
-          <button class="btn" id="gd-now" type="button">Envoyer maintenant</button>
-          <button class="btn ghost" id="gd-restore" type="button">Restaurer depuis Google Drive</button>
-          <button class="btn danger" id="gd-disconnect" type="button">Déconnecter Google Drive</button>
-        </div>
-      </div>
-    </div>
-    <details class="acc help"><summary>❓ Aide : installer Google Drive</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Une seule fois, environ 15 minutes. Il faut créer un « ID client » chez Google (c'est gratuit, et il ne donne accès qu'à un dossier caché de votre Drive).</p>
-      <ol class="steps">
-        <li>Dans Safari, ouvrez <b>console.cloud.google.com</b> et connectez-vous. Créez un projet (ex. « Rat d'Or »).</li>
-        <li>Menu <b>API et services → Bibliothèque</b> : cherchez <b>Google Drive API</b> et touchez « Activer ».</li>
-        <li><b>Écran de consentement OAuth</b> : type « Externe », renseignez le nom de l'appli et votre e-mail. Ajoutez le champ d'application <code>…/auth/drive.appdata</code>, puis « Publier l'application » (passage en production).</li>
-        <li><b>Identifiants → Créer des identifiants → ID client OAuth</b> : type « Application Web ». Dans « Origines JavaScript autorisées », saisissez <code>https://tr8m8v4jg2-svg.github.io</code>.</li>
-        <li>Copiez l'<b>ID client</b> (il se termine par <code>.apps.googleusercontent.com</code>), collez-le dans le champ ci-dessus, puis touchez <b>« Connecter Google Drive »</b>.</li>
-        <li>Acceptez dans la fenêtre Google. Vous devez lire « ✅ Google Drive connecté ».</li>
-      </ol>
-      <p class="muted small"><b>À savoir :</b> Google n'accorde la connexion qu'une heure. Ensuite, un simple toucher sur l'écran à l'ouverture de l'appli la renouvelle et envoie les modifications en attente.</p>
-    </div></details>
-    <h2>Stockage 3 : Sur cet appareil <small class="tag">toujours actif</small></h2>
-    <div class="panel" id="backup-info"></div>
-    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
-      <select id="auto-snaps"></select>
-    </label>
-    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
-    <button class="btn" id="btn-export-json" style="margin-top:12px">Enregistrer une sauvegarde dans Fichiers</button>
-    <label class="btn ghost file" style="margin-top:8px">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
-    <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
-      <ol class="steps">
-        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (Safari → Partager → « Sur l'écran d'accueil »).</li>
-        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
-        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
-      </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde dans Fichiers, Dropbox ou Google Drive.</p>
-    </div></details>
     <h2>Sécurité &amp; partage</h2>
     <details class="acc">
       <summary>🔒 Verrouillage de l'appli</summary>
       <div class="accbody">
         <p id="lock-status" class="muted" style="margin-top:0"></p>
         <div class="stack">
-          <button class="btn" id="lock-set-pin" type="button">Verrouiller avec un code propre à l'appli</button>
-          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID ou le code de l'iPhone</button>
+          <button class="btn" id="lock-set-pin" type="button">Verrouiller par code</button>
+          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID</button>
           <div id="lock-extra" class="stack" hidden>
             <label class="field">Reverrouiller après
               <select id="lock-delay"><option value="0">Immédiatement</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select>
@@ -215,7 +160,7 @@
             <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
           </div>
         </div>
-        <p class="muted small">« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage de l'iPhone si le visage n'est pas reconnu. Le verrou masque l'appli ; pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
+        <p class="muted small">Face ID reste vérifié par votre iPhone ; un code de secours est toujours demandé au cas où. Le verrou masque l'appli : pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
       </div>
     </details>
     <details class="acc">
@@ -241,9 +186,11 @@
         <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
       </div>
     </details>
-    <h2>Import, export &amp; effacement</h2>
-    
+    <h2>Sauvegarde &amp; import</h2>
+    <p class="muted">Vos données restent dans ce navigateur (aucun serveur). Pensez à exporter régulièrement.</p>
     <div class="stack">
+      <button class="btn" id="btn-export-json">Exporter une sauvegarde (Fichiers, iCloud, Mail…)</button>
+      <label class="btn ghost file">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
       <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
       <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger" id="btn-reset">Tout effacer</button>
@@ -256,10 +203,10 @@
 <button class="fab" id="fab" aria-label="Ajouter une transaction">+</button>
 
 <nav class="tabs">
-  <button data-view="dashboard" class="active" style="--c:#00836a"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8v8H3Z" fill="#00836a"/><path d="M12 4 3 12h3l6-5.3L18 12h3Z" fill="#e69a1a"/><rect x="10" y="14" width="4" height="6" fill="#fff"/></svg></span><span class="lb">Accueil</span></button>
-  <button data-view="transactions" style="--c:#2f8fd8"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2f8fd8"/><path d="M6 9h10M13 6l3 3-3 3M18 15H8M11 12l-3 3 3 3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Opérations</span></button>
-  <button data-view="recurring" style="--c:#e69a1a"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3" fill="#e69a1a"/><rect x="3" y="4.5" width="18" height="5" rx="2.5" fill="#c97d0b"/><path d="M8.5 13a3.8 3.8 0 0 1 6.6-1.4M15.5 16a3.8 3.8 0 0 1-6.6 1.4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M15.4 9.8v2.2h-2.2M8.6 19.2V17h2.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Récurrents</span></button>
-  <button data-view="budgets" style="--c:#8a5cf6"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v9.5h9.5A9.5 9.5 0 1 1 12 2.5Z" fill="#8a5cf6"/><path d="M14.5 2.8a9.5 9.5 0 0 1 6.7 6.7h-6.7Z" fill="#e69a1a"/><circle cx="9" cy="14" r="2.3" fill="#fff" opacity=".9"/></svg></span><span class="lb">Budgets</span></button>
+  <button data-view="dashboard" class="active">Accueil</button>
+  <button data-view="transactions">Opérations</button>
+  <button data-view="recurring">Récurrents</button>
+  <button data-view="budgets">Budgets</button>
 </nav>
 
 <!-- Modale transaction -->
@@ -349,19 +296,6 @@
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>
-</div>
-
-<!-- Première ouverture : protéger l'appli ? -->
-<div class="modal" id="dlg-welcome" hidden>
-  <div class="sheet">
-    <h3>🔒 Protéger l'ouverture de l'appli ?</h3>
-    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander Face ID ou le code de votre iPhone à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
-    <div class="stack">
-      <button class="btn" id="wl-bio" type="button">Face ID ou code de l'iPhone</button>
-      <button class="btn ghost" id="wl-pin" type="button">Un code propre à l'appli</button>
-      <button class="btn danger" id="wl-later" type="button">Plus tard</button>
-    </div>
-  </div>
 </div>
 
 <!-- Saisie générique (code, mot de passe) -->
