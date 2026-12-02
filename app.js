@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "16";
+const APP_VERSION = "17";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -923,15 +923,24 @@ async function dbxToken(params) {
   if (!r.ok) throw new Error(j.error_description || j.error || ("Erreur " + r.status));
   return j;
 }
-async function dbxOpenAuth() {
-  const key = $("#dbx-key").value.trim() || DBX_PRESET_KEY;
-  if (!key) return toast("Saisissez d'abord la clé d'application Dropbox");
+// Le défi PKCE est préparé à l'avance : l'ouverture de Dropbox doit se faire tout de suite au toucher (sinon iOS bloque la fenêtre)
+let dbxPrep = null;
+async function dbxPrepare() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  dbxPrep = { verifier, challenge };
+}
+function dbxOpenAuth() {
+  const key = $("#dbx-key").value.trim() || DBX_PRESET_KEY;
+  if (!key) return toast("Saisissez d'abord la clé d'application Dropbox");
+  if (!dbxPrep) { dbxPrepare().then(() => toast("Prêt : touchez de nouveau le bouton")); return; }
+  const { verifier, challenge } = dbxPrep; dbxPrep = null;
   dbxStore({ ...dbxLoad(), appKey: key, verifier });
   const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: key, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", token_access_type: "offline" });
-  window.open(url, "_blank");
+  dbxPrepare().catch(() => {});
+  if (!window.open(url, "_blank")) location.href = url;
 }
+dbxPrepare().catch(() => {});
 async function dbxFinish() {
   const code = $("#dbx-code").value.trim(), d = dbxLoad();
   if (!code || !d.verifier) return toast("Ouvrez d'abord Dropbox (étape 1), puis collez le code");
