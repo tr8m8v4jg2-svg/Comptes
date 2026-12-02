@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.16";
+const APP_VERSION = "0.17";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -390,6 +390,20 @@ function renderPeriodBar() {
   $("#p-now").hidden = viewKey === periodKey(state, today());
 }
 
+/* Objectif d'épargne au 31/12 : mensualité = (objectif − solde actuel) / nombre de mois restants (mois en cours inclus) */
+function goalInfo(a, bal, d = new Date()) {
+  const goal = a.goal || 0; if (a.kind !== "epargne" || goal <= 0) return null;
+  const months = 12 - d.getMonth(), left = round2(goal - bal);
+  return { goal, left, months, monthly: left > 0 ? Math.ceil((left / months) * 100) / 100 : 0, pct: Math.max(0, Math.min(100, bal / goal * 100)), year: d.getFullYear() };
+}
+function goalHtml(a, bal) {
+  const g = goalInfo(a, bal); if (!g) return "";
+  const txt = g.left <= 0 ? "Objectif atteint, bravo !" : `Pour atteindre ${eur(g.goal)} au 31/12/${g.year}, il reste ${eur(g.left)} à épargner : <b>${eur(g.monthly)} par mois</b> pendant ${g.months} mois (mois en cours inclus).`;
+  return `<div class="goal"><div class="fc-line"><span>Objectif au 31/12 <button type="button" class="qm" data-goalhelp aria-label="Mensualité à mettre de côté">?</button></span><span>${eur(g.goal)}</span></div>
+    <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
+    <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
+    <div class="goalhelp" hidden>${txt}</div></div>`;
+}
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
@@ -409,6 +423,7 @@ function renderForecast() {
       <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
       <div class="fc-line sub"><span>Solde actuel</span><span class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</span></div>
       <div class="fc-line"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
+      ${goalHtml(a, f.balanceNow)}
     </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
     <div class="fc fc-total">
@@ -637,21 +652,26 @@ $("#tx-delete").onclick = () => {
 /* ===================== Comptes ===================== */
 const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
+const syncGoalRow = () => { $("#row-goal").hidden = formAcc.kind.value !== "epargne"; };
+formAcc.kind.addEventListener("change", syncGoalRow);
 function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
   formAcc.carry.checked = true;
-  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.carry.checked = !!acc.carry; }
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.carry.checked = !!acc.carry; formAcc.goal.value = acc.goal || ""; }
+  syncGoalRow();
   openDlg(dlgAcc);
 }
 $("#btn-add-account").onclick = () => openAcc();
+$("#forecast").addEventListener("click", e => { const q = e.target.closest("[data-goalhelp]"); if (!q) return; const h = q.closest(".goal").querySelector(".goalhelp"); h.hidden = !h.hidden; });
 $("#btn-transfer").onclick = () => state.accounts.length > 1 ? openTx(null, "transfer") : toast("Créez d'abord un second compte pour faire un virement");
 $("#acc-cancel").onclick = () => dlgAcc.close();
 $("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
 formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0), carry: formAcc.carry.checked };
+  v.goal = v.kind === "epargne" ? round2(Math.max(0, parseFloat(formAcc.goal.value) || 0)) : 0;
   if (!v.name) return;
   if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
   save(); render(); dlgAcc.close();
