@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.10";
+const APP_VERSION = "0.11";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1541,15 +1541,27 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } shareRefreshAll(false); }
 });
 
-/* ===================== Barre de période : cachée, elle apparaît quand on tire le haut de la page vers le bas ===================== */
+/* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
 {
-  const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null;
-  const setOpen = o => { bar.classList.toggle("open", o); grab.hidden = o; };
+  const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
+  const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)
+  const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
   setOpen(false);
   grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-  document.addEventListener("touchmove", e => { if (y0 !== null && e.touches[0].clientY - y0 > 50) { setOpen(true); y0 = null; } }, { passive: true });
-  window.addEventListener("scroll", () => { if (window.scrollY > 40) setOpen(false); }, { passive: true });   // elle se referme dès qu'on descend
+  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !bar.classList.contains("open") ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 4) { if (drag) { bar.style.transform = ""; } return; }
+    drag = true; bar.classList.add("drag");                                     // la barre descend en suivant le doigt (sans saut)
+    const base = hiddenPos();
+    bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
+  }, { passive: true });
+  const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
+  document.addEventListener("touchend", release, { passive: true });
+  document.addEventListener("touchcancel", release, { passive: true });
+  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); }, { passive: true });
+  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target)) setOpen(false); });   // un toucher ailleurs la referme
   window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
 }
 
