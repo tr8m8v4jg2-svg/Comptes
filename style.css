@@ -146,6 +146,7 @@ html.locked body>*:not(#lock):not(script){display:none!important}
 #lock-pin{text-align:center;font-size:24px;letter-spacing:.4em;background:#fff;color:#16302a}
 .linkbtn.dark{color:#bfe6dc}
 #lock.cover .lock-box>:not(img):not(h2){display:none}
+#lock-info:empty{display:none}
 
 /* Sections repliables et partage */
 .acc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow)}

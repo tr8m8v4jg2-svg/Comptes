@@ -19,6 +19,7 @@
   <div class="lock-box">
     <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
     <h2>Rat d'Or</h2>
+    <p class="muted" id="lock-info"></p>
     <form id="lock-form" autocomplete="off">
       <p class="muted" id="lock-msg">Saisissez votre code</p>
       <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code">
@@ -150,8 +151,8 @@
       <div class="accbody">
         <p id="lock-status" class="muted" style="margin-top:0"></p>
         <div class="stack">
-          <button class="btn" id="lock-set-pin" type="button">Verrouiller par code</button>
-          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID</button>
+          <button class="btn" id="lock-set-pin" type="button">Verrouiller avec un code propre à l'appli</button>
+          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID ou le code de l'iPhone</button>
           <div id="lock-extra" class="stack" hidden>
             <label class="field">Reverrouiller après
               <select id="lock-delay"><option value="0">Immédiatement</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select>
@@ -160,7 +161,7 @@
             <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
           </div>
         </div>
-        <p class="muted small">Face ID reste vérifié par votre iPhone ; un code de secours est toujours demandé au cas où. Le verrou masque l'appli : pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
+        <p class="muted small">« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage de l'iPhone si le visage n'est pas reconnu. Le verrou masque l'appli ; pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
       </div>
     </details>
     <details class="acc">

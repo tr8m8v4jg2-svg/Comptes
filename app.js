@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "17";
+const APP_VERSION = "18";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1054,8 +1054,9 @@ function lockShow(cover) {
   document.documentElement.classList.add("locked");
   lockEl.hidden = false; lockEl.classList.toggle("cover", !!cover);
   if (cover) return;
+  $("#lock-info").textContent = "";
   const bio = c.mode === "bio";
-  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !bio; $("#lock-form").hidden = bio;
+  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !(bio && c.hash); $("#lock-form").hidden = bio;
   $("#lock-msg").textContent = "Saisissez votre code"; $("#lock-pin").value = "";
   if (!bio) setTimeout(() => $("#lock-pin").focus(), 80);
 }
@@ -1075,7 +1076,7 @@ async function bioAuth() {
 }
 $("#lock-bio").onclick = async () => {
   try { await bioAuth(); lockSave({ ...lockCfg(), fails: 0, until: 0 }); lockHide(); }
-  catch (e) { $("#lock-msg").textContent = "Face ID non reconnu ou annulé : réessayez ou utilisez le code."; $("#lock-form").hidden = false; }
+  catch (e) { const c = lockCfg(); $("#lock-info").textContent = "Non reconnu ou annulé : réessayez." + (c && c.hash ? " Vous pouvez aussi utiliser le code de secours." : ""); if (c && c.hash) $("#lock-form").hidden = false; }
 };
 $("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
 $("#lock-forgot").onclick = () => {
@@ -1094,7 +1095,9 @@ async function askNewPin() {
 }
 async function lockSetPin(mode) {
   const old = lockCfg();
-  const pin = await askNewPin(); if (!pin) return;
+  // Mode « appareil » : Face ID / Touch ID, ou le code de l'iPhone si la biométrie n'est pas reconnue, sans second code à retenir
+  const pin = mode === "pin" ? await askNewPin() : null;
+  if (mode === "pin" && !pin) return;
   let credId = null;
   if (mode === "bio") {
     try {
@@ -1104,15 +1107,15 @@ async function lockSetPin(mode) {
       credId = b64e(new Uint8Array(cred.rawId));
     } catch (e) { return toast("Face ID / Touch ID indisponible ou refusé sur cet appareil. Utilisez un code."); }
   }
-  const salt = b64e(rand(16));
-  lockSave({ mode, salt, hash: await hashSecret(pin, salt), credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
-  renderLock(); toast(mode === "bio" ? "Face ID activé (avec code de secours)" : "Code activé");
+  const salt = pin ? b64e(rand(16)) : null;
+  lockSave({ mode, salt, hash: pin ? await hashSecret(pin, salt) : null, credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
+  renderLock(); toast(mode === "bio" ? "Verrouillage par l'appareil activé" : "Code activé");
 }
 function renderLock() {
   const c = lockCfg();
-  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, avec un code de secours." : "🔒 Actif : code.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
-  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller par code";
-  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID" : "Verrouiller avec Face ID";
+  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, ou code de l'iPhone." : "🔒 Actif : code propre à l'appli.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
+  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller avec un code propre à l'appli";
+  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID / code iPhone" : "Verrouiller avec Face ID ou le code de l'iPhone";
   $("#lock-extra").hidden = !c;
   if (c) $("#lock-delay").value = String(c.delay || 0);
 }
