@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.18";
+const APP_VERSION = "0.19";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -605,10 +605,17 @@ function openTx(tx, preset) {
     formTx.type.value = t;
     formTx.amount.value = Math.abs(tx.amount);
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
+    if (tx.transferId) {                                                         // virement : compte débité -> compte crédité (non modifiables)
+      const pair = state.transactions.filter(x => x.transferId === tx.transferId);
+      const from = pair.find(x => x.amount < 0), to = pair.find(x => x.amount > 0);
+      if (from) formTx.account.value = from.account; if (to) formTx.to.value = to.account;
+    }
+    formTx.account.disabled = formTx.to.disabled = !!tx.transferId;
     if (!tx.transferId) formTx.category.value = tx.category;
     formTx.querySelectorAll("[name=type]").forEach(r => r.disabled = tx.transferId ? r.value !== "transfer" : r.value === "transfer");
   } else {
     formTx.querySelectorAll("[name=type]").forEach(r => r.disabled = false);
+    formTx.account.disabled = formTx.to.disabled = false;
     formTx.date.value = today();
     if (state.accounts[1]) formTx.to.value = state.accounts[1].id;
     if (preset === "transfer") { formTx.type.value = "transfer"; $("#tx-title").textContent = "Virement entre comptes"; formTx.label.value = "Virement"; }
@@ -1588,7 +1595,7 @@ document.addEventListener("visibilitychange", () => {
   const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
   document.addEventListener("touchend", release, { passive: true });
   document.addEventListener("touchcancel", release, { passive: true });
-  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); }, { passive: true });
+  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); grab.classList.toggle("away", window.scrollY > 8); }, { passive: true });
   document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target)) setOpen(false); });   // un toucher ailleurs la referme
   window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
 }
