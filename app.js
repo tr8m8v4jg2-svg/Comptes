@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.05";
+const APP_VERSION = "0.06";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -854,7 +854,7 @@ async function mirrorSave() {
   while (snaps.length > 7) await idb.del(snaps.shift());
   renderBackupInfo();
 }
-window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); };
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); gdQueue(); };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -1194,7 +1194,7 @@ $("#enc-on").onclick = async () => {
     const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
     if (!r) return;
     await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
-    renderEnc(); clearTimeout(dbxTimer); dbxSync(); return;
+    renderEnc(); clearTimeout(dbxTimer); dbxSync(); gdQueue(); return;
   }
   const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
     fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
@@ -1204,12 +1204,12 @@ $("#enc-on").onclick = async () => {
   const salt = rand(16);
   await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
   lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
-  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync();
+  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync(); gdQueue();
 };
 $("#enc-off").onclick = async () => {
   if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
   lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
-  renderEnc(); clearTimeout(dbxTimer); dbxSync();
+  renderEnc(); clearTimeout(dbxTimer); dbxSync(); gdQueue();
 };
 
 /* ===================== Partage entre personnes (avec accord) =====================
@@ -1391,6 +1391,125 @@ function shareViewHtml(p, o) {
 }
 $("#sv-close").onclick = () => dlgShV.close();
 
+/* ===================== Google Drive (semi-automatique) =====================
+   Google n'accorde qu'une heure à une appli web : la connexion se renouvelle d'un simple toucher à l'ouverture.
+   Le fichier « rat-dor.json » est rangé dans le dossier caché de l'appli (portée drive.appdata), invisible dans « Mon Drive ». */
+const GD_LS = "rat-gdrive", GD_PRESET_CLIENT = "", GD_FILE = "rat-dor.json", GD_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+const gdLoad = () => { try { return JSON.parse(lsGet(GD_LS)) || {}; } catch (e) { return {}; } };
+const gdStore = o => lsSet(GD_LS, JSON.stringify(o));
+const gdValid = () => { const d = gdLoad(); return !!(d.token && Date.now() < d.expiresAt); };
+const gdReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
+let gdTimer = null, gdBusy = false, gdAsking = false, gdMsg = "";
+function gdLoadLib() {
+  return new Promise((res, rej) => {
+    if (gdReady()) return res();
+    const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+    s.onload = () => res(); s.onerror = () => rej(new Error("Bibliothèque Google inaccessible (hors ligne ?)"));
+    document.head.appendChild(s);
+  });
+}
+// À appeler directement dans un geste (toucher) : sinon iOS bloque la fenêtre Google
+function gdRequest(prompt) {
+  return new Promise((res, rej) => {
+    const cid = ($("#gd-client").value || "").trim() || gdLoad().clientId || GD_PRESET_CLIENT;
+    if (!cid) return rej(new Error("Saisissez d'abord l'identifiant client Google"));
+    if (!gdReady()) { gdLoadLib().catch(() => {}); return rej(new Error("Chargement de Google en cours : touchez de nouveau")); }
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: cid, scope: GD_SCOPE,
+      callback: r => {
+        if (r.error) return rej(new Error(r.error_description || r.error));
+        gdStore({ ...gdLoad(), clientId: cid, token: r.access_token, expiresAt: Date.now() + (+r.expires_in || 3600) * 1000 - 60000, connected: true });
+        res();
+      },
+      error_callback: e => rej(new Error("connexion annulée" + (e && e.type ? " (" + e.type + ")" : ""))),
+    });
+    client.requestAccessToken({ prompt });
+  });
+}
+async function gdFetch(url, opts = {}) {
+  const r = await fetch(url, { ...opts, headers: { Authorization: "Bearer " + gdLoad().token, ...(opts.headers || {}) } });
+  if (r.status === 401) { gdStore({ ...gdLoad(), expiresAt: 0 }); throw new Error("connexion expirée : touchez l'écran pour la renouveler"); }
+  if (!r.ok) throw new Error((await r.text()).slice(0, 160) || ("Erreur " + r.status));
+  return r;
+}
+async function gdFindId() {
+  const d = gdLoad(); if (d.fileId) return d.fileId;
+  const r = await gdFetch("https://www.googleapis.com/drive/v3/files?" + new URLSearchParams({ spaces: "appDataFolder", q: `name='${GD_FILE}'`, fields: "files(id)" }));
+  const j = await r.json(), id = j.files && j.files[0] && j.files[0].id;
+  if (id) gdStore({ ...gdLoad(), fileId: id });
+  return id || null;
+}
+function gdQueue() {
+  if (!gdLoad().connected) return;
+  gdStore({ ...gdLoad(), dirty: true });
+  clearTimeout(gdTimer); gdTimer = setTimeout(gdSync, 2500);
+}
+async function gdUpload(body) {
+  let id = await gdFindId();
+  if (id) {
+    try { await gdFetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }); return; }
+    catch (e) { if (!/File not found|notFound|404/.test(e.message)) throw e; gdStore({ ...gdLoad(), fileId: null }); }
+  }
+  const b = "ratdor" + uid();
+  const mp = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: GD_FILE, parents: ["appDataFolder"] })}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+  const r = await gdFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + b }, body: mp });
+  const j = await r.json();
+  if (!j.id) throw new Error("réponse inattendue de Google Drive");
+  gdStore({ ...gdLoad(), fileId: j.id });
+}
+async function gdSync() {
+  const d = gdLoad(); if (!d.connected || gdBusy) return;
+  if (navigator.onLine === false) { gdMsg = "en attente de connexion internet"; renderGdrive(); return; }
+  if (!gdValid()) { gdMsg = "en attente : touchez l'écran pour renouveler la connexion Google"; renderGdrive(); return; }
+  gdBusy = true; gdMsg = "envoi en cours…"; renderGdrive();
+  try { await gdUpload(await serializeBackup(state)); gdStore({ ...gdLoad(), lastSync: Date.now(), error: "", dirty: false }); gdMsg = ""; }
+  catch (e) { gdStore({ ...gdLoad(), error: e.message }); gdMsg = ""; }
+  gdBusy = false; renderGdrive();
+}
+// Premier toucher après l'expiration : on renouvelle la connexion (le geste est exigé par iOS), puis on envoie les modifications en attente
+document.addEventListener("pointerdown", () => {
+  const d = gdLoad();
+  if (!d.connected || gdValid() || gdAsking || !d.dirty || Date.now() - (d.lastAsk || 0) < 120000) return;
+  gdAsking = true; gdStore({ ...d, lastAsk: Date.now() });
+  gdRequest("").then(() => gdSync()).catch(() => {}).then(() => { gdAsking = false; renderGdrive(); });
+}, true);
+async function gdRestore() {
+  if (gdAsking) return toast("Renouvellement de la connexion Google en cours : réessayez");
+  if (!confirm("Remplacer les données actuelles par le fichier Google Drive ?")) return;
+  try {
+    if (!gdValid()) await gdRequest("");
+    const id = await gdFindId(); if (!id) throw new Error("aucun fichier trouvé dans Google Drive");
+    const s = await parseBackup(await (await gdFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).text());
+    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("fichier invalide");
+    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Données restaurées depuis Google Drive");
+  } catch (e) { toast("Restauration impossible : " + e.message); }
+}
+function renderGdrive() {
+  const d = gdLoad(), on = !!d.connected;
+  $("#gd-off").hidden = on; $("#gd-on").hidden = !on;
+  if (!on) { if (!$("#gd-client").value) $("#gd-client").value = d.clientId || GD_PRESET_CLIENT; return; }
+  const when = d.lastSync ? new Date(d.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  $("#gd-status").innerHTML = `✅ Google Drive connecté<br><span class="muted">Dernier envoi : ${when}${gdMsg ? " · " + esc(gdMsg) : ""}</span>` +
+    (!gdValid() ? `<br><span class="muted small">Connexion valable 1 h : elle se renouvelle d'un toucher à l'écran.</span>` : "") +
+    (d.error ? `<br><span class="neg small">Dernier essai échoué : ${esc(d.error)}</span>` : "");
+}
+// Bibliothèque Google chargée seulement quand on s'en sert (pas de contact avec Google sinon)
+$("#gd-client").addEventListener("focus", () => gdLoadLib().catch(() => {}));
+$("#gd-connect").onclick = () => gdRequest("consent").then(() => { toast("Google Drive connecté"); renderGdrive(); gdStore({ ...gdLoad(), dirty: true }); gdSync(); }).catch(e => toast(e.message));
+$("#gd-now").onclick = () => {
+  if (gdValid()) { clearTimeout(gdTimer); gdSync(); return; }
+  if (gdAsking) return;   // le toucher vient déjà de lancer le renouvellement
+  gdRequest("").then(() => gdSync()).catch(e => toast(e.message));
+};
+$("#gd-restore").onclick = gdRestore;
+$("#gd-disconnect").onclick = () => {
+  if (!confirm("Déconnecter Google Drive ? Le fichier déjà envoyé reste dans votre Drive.")) return;
+  const d = gdLoad();
+  try { if (d.token && gdReady()) google.accounts.oauth2.revoke(d.token, () => {}); } catch (e) {}
+  gdStore({ clientId: d.clientId }); renderGdrive(); toast("Google Drive déconnecté");
+};
+window.addEventListener("online", () => gdQueue());
+
 /* ===================== Démarrage ===================== */
 const hadStored = lsGet(KEY) !== null;
 state = load();
@@ -1399,7 +1518,8 @@ viewKey = periodKey(state, today());
 render();
 renderBackupInfo();
 dbxQueue();
-renderLock(); renderEnc(); renderShares(); renderDropbox();
+renderLock(); renderEnc(); renderShares(); renderDropbox(); renderGdrive();
+if (gdLoad().connected || gdLoad().clientId || GD_PRESET_CLIENT) gdLoadLib().catch(() => {});
 if (lockCfg()) lockShow(false);
 setTimeout(maybeWelcome, 600);
 shareRefreshAll(false);

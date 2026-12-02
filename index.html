@@ -187,7 +187,25 @@
         <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
       </div>
     </details>
-    <h2>Stockage 2 : Google Drive (manuel) &amp; import</h2>
+    <h2>Stockage 2 : Google Drive (semi-automatique)</h2>
+    <div class="panel" id="gd-panel">
+      <div id="gd-off">
+        <p class="muted small" style="margin-top:0">Le fichier « rat-dor.json » est mis à jour dans un dossier caché de votre Google Drive à chaque modification. Google n'autorise la connexion qu'une heure : elle se renouvelle d'un toucher à l'ouverture de l'appli.</p>
+        <label class="field">Identifiant client Google (Client ID)
+          <input id="gd-client" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com">
+        </label>
+        <button class="btn" id="gd-connect" type="button" style="margin-top:10px">Connecter Google Drive</button>
+      </div>
+      <div id="gd-on" hidden>
+        <div id="gd-status"></div>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="gd-now" type="button">Envoyer maintenant</button>
+          <button class="btn ghost" id="gd-restore" type="button">Restaurer depuis Google Drive</button>
+          <button class="btn danger" id="gd-disconnect" type="button">Déconnecter Google Drive</button>
+        </div>
+      </div>
+    </div>
+    <h2>Export manuel &amp; import</h2>
     <p class="muted">Vos données restent dans ce navigateur (aucun serveur). Pensez à exporter régulièrement.</p>
     <div class="stack">
       <button class="btn" id="btn-export-json">Exporter une sauvegarde (Google Drive, Fichiers, iCloud…)</button>
