@@ -7,7 +7,7 @@
   :root{--bg:#0f1a17;--card:#17262a;--ink:#e6f1ee;--muted:#8fa9a2;--line:#243a36;--accent:#2fbf9f;--accent-dark:#0b3b31;--accent-soft:#183a33;--pos:#3fd0a8;--neg:#f2706c;--warn:#f0b34a;--shadow:none}
 }
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;overscroll-behavior-y:none}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px;-webkit-tap-highlight-color:transparent}
 .topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--accent-dark);color:#fff}
 .topbar h1{font-size:18px;margin:0}

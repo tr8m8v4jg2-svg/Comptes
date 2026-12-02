@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.14";
+const APP_VERSION = "0.15";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1552,15 +1552,17 @@ document.addEventListener("visibilitychange", () => {
   const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
   setOpen(false);
   grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !bar.classList.contains("open") ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (y0 === null) return;
     dy = e.touches[0].clientY - y0;
+    if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
+    if (bar.classList.contains("open")) return;
     if (dy <= 4) { if (drag) { bar.style.transform = ""; } return; }
     drag = true; bar.classList.add("drag");                                     // la barre descend en suivant le doigt (sans saut)
     const base = hiddenPos();
     bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
-  }, { passive: true });
+  }, { passive: false });
   const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
   document.addEventListener("touchend", release, { passive: true });
   document.addEventListener("touchcancel", release, { passive: true });
