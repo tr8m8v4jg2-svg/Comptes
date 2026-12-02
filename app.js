@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "15";
+const APP_VERSION = "16";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -911,7 +911,7 @@ if (navigator.storage && navigator.storage.persisted) navigator.storage.persiste
 /* ===================== Sauvegarde automatique Dropbox =====================
    Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller), puis le fichier
    « rat-dor.json » du dossier d'application Dropbox est réécrit après chaque modification. */
-const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "";   // clé d'application : peut être pré-remplie ici
+const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "vx3n7wqx6hphr33";   // clé d'application : peut être pré-remplie ici
 const dbxLoad = () => { try { return JSON.parse(lsGet(DBX_LS)) || {}; } catch (e) { return {}; } };
 const dbxStore = o => lsSet(DBX_LS, JSON.stringify(o));
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
