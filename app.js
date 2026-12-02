@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "19";
+const APP_VERSION = "20";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1058,7 +1058,7 @@ function lockShow(cover) {
   const bio = c.mode === "bio";
   $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !(bio && c.hash); $("#lock-form").hidden = bio;
   $("#lock-msg").textContent = "Saisissez votre code"; $("#lock-pin").value = "";
-  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80);
+  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80); else setTimeout(autoBio, 350);
 }
 $("#lock-form").onsubmit = async e => {
   e.preventDefault();
@@ -1074,9 +1074,18 @@ async function bioAuth() {
   const c = lockCfg();
   await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: b64d(c.credId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
 }
+let bioBusy = false;
+// Tentative automatique à l'affichage du verrou (si iOS l'exige, le bouton reste disponible)
+function autoBio() {
+  const c = lockCfg();
+  if (!c || c.mode !== "bio" || bioBusy || !lockIsFull() || document.visibilityState !== "visible") return;
+  $("#lock-bio").click();
+}
 $("#lock-bio").onclick = async () => {
+  if (bioBusy) return; bioBusy = true;
   try { await bioAuth(); lockSave({ ...lockCfg(), fails: 0, until: 0 }); lockHide(); }
   catch (e) { const c = lockCfg(); $("#lock-info").textContent = "Non reconnu ou annulé : réessayez." + (c && c.hash ? " Vous pouvez aussi utiliser le code de secours." : ""); if (c && c.hash) $("#lock-form").hidden = false; }
+  bioBusy = false;
 };
 $("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
 $("#lock-forgot").onclick = () => {
@@ -1132,7 +1141,7 @@ document.addEventListener("visibilitychange", () => {
     hiddenAt = Date.now(); lockShow(!!(c.delay > 0));
   } else if (!lockEl.hidden && lockEl.classList.contains("cover")) {
     if (Date.now() - hiddenAt >= (c.delay || 0) * 1000) lockShow(false); else lockHide();
-  }
+  } else if (lockIsFull()) setTimeout(autoBio, 350);
 });
 
 // Première ouverture : proposer de protéger l'appli (une seule fois)
