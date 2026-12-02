@@ -8,7 +8,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;overscroll-behavior-y:none}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(172px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 .topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--accent-dark);color:#fff}
 .topbar h1{font-size:18px;margin:0}
 .total{text-align:right;display:flex;flex-direction:column;line-height:1.2}
@@ -195,7 +195,7 @@ code{background:var(--card);border:1px solid var(--line);border-radius:6px;paddi
 .pgrab{position:sticky;top:var(--tb,57px);z-index:3;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pgrab i{display:block;width:44px;height:4px;border-radius:2px;background:var(--line)}
 body.in-settings .pgrab{display:none}
-.acc-actions{flex-wrap:wrap;gap:8px}
+.acc-actions{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 6px}
 .goal{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .qm{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;line-height:1;padding:0;margin-left:4px;cursor:pointer;vertical-align:middle}
 .goalhelp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px;line-height:1.4}
