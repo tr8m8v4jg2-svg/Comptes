@@ -427,7 +427,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.27";
+const APP_VERSION = "0.28";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -612,7 +612,7 @@ function budgetAlerts() {
   let over = 0, warn = 0;
   for (const acc of state.accounts) {
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
-    for (const c of Object.keys(bud)) { const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; }
+    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; }
   }
   const tab = document.querySelector('.tabs button[data-view=budgets]');
   tab.classList.toggle("alert-over", over > 0); tab.classList.toggle("alert-warn", over === 0 && warn > 0);
@@ -628,6 +628,7 @@ function renderBudgets() {
   const accId = sel.value;
   if (!accId) { $("#budgets").innerHTML = ""; return; }
   const bud = state.budgets[accId] || {}, spent = spentByCat(state, accId, viewKey);
+  for (const k of INCOME_CATS) if (k in bud) delete bud[k];                       // pas de budget sur les revenus
   const cats = state.categories.filter(c => !INCOME_CATS.includes(c));
   const budgeted = cats.filter(c => bud[c] > 0);
   const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
@@ -639,7 +640,7 @@ function renderBudgets() {
     const cls = !limit ? "" : s > limit ? "over" : pct >= 80 ? "warn" : "";
     return `<div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-budget="${esc(c)}" value="${limit || ""}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)}${limit ? ` · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}` : ""}</div></div>`;
   }).join("");
-  $("#cat-manage").innerHTML = state.categories.map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
+  $("#cat-manage").innerHTML = state.categories.filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
 }
 
 /* ===================== Navigation ===================== */
