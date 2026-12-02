@@ -426,7 +426,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.33";
+const APP_VERSION = "0.34";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -457,6 +457,7 @@ function render() {
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
   $("#in-period-start").value = startDay(state);
+  $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderDropbox();
 }
 
@@ -1061,7 +1062,13 @@ const dlgImp = $("#dlg-imp");
 let impRes = null;
 function askImport(s, i, n, used) {
   return new Promise(res => {
-    const accs = state.accounts, ref = accs.find(a => a.bankRef === s.ref) || accs.find(a => !used.has(a.id));
+    const accs = state.accounts;
+    const nrm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const toks = t => nrm(t).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !["compte", "carte", "depot"].includes(w));
+    const kind = /livret|ldd|epargne|pel\b/i.test(nrm(s.title)) ? "epargne" : "courant";
+    // compte déjà lié à ce numéro ; sinon un compte libre du même type (pour l'épargne : au nom voisin) ; sinon « Nouveau compte »
+    const ref = accs.find(a => a.bankRef === s.ref) ||
+      accs.find(a => !used.has(a.id) && !a.bankRef && a.kind === kind && (kind === "courant" || toks(a.name).some(w => toks(s.title).includes(w))));
     $("#imp-title").textContent = n > 1 ? `Compte ${i + 1} sur ${n}` : "Importer le compte";
     $("#imp-info").textContent = `${s.title} …${s.ref.slice(-3)} · ${s.rows.length} opération${s.rows.length > 1 ? "s" : ""}${s.solde !== null ? " · solde " + eur(s.solde) : ""}`;
     const sel = $("#imp-target");
@@ -1073,6 +1080,12 @@ function askImport(s, i, n, used) {
       $("#imp-name").value = a ? a.name : v === "__new" ? s.title : "";
       $("#imp-keep").textContent = v === "__skip" ? "Passer ce compte" : "Importer";           // Importer : garde le nom actuel
       $("#imp-ok").hidden = v === "__skip"; upd();
+      const chk = $("#imp-check");                                              // contrôle : solde de l'appli / solde de la banque
+      if (a && s.solde !== null) {
+        const mine = accountBalance(state, a.id, today()), after = round2(mine + s.rows.reduce((t, r) => t + r.amount, 0));
+        chk.hidden = false; chk.textContent = `Solde actuel de « ${a.name} » : ${eur(mine)} · solde de la banque : ${eur(s.solde)}`;
+        chk.className = "small " + (Math.abs(mine - s.solde) < 0.01 ? "pos" : "muted");
+      } else chk.hidden = true;
     };
     const cur = () => { const a = accs.find(x => x.id === sel.value); return a ? a.name : sel.value === "__new" ? s.title : ""; };
     const upd = () => { const ch = $("#imp-name").value.trim() !== cur() && $("#imp-name").value.trim() !== ""; $("#imp-ok").disabled = !ch; };
@@ -1100,22 +1113,26 @@ $("#in-csv").onchange = async e => {
   const kindOf = t => /livret|ldd|epargne|épargne|pel\b/i.test(t) ? "epargne" : "courant";
   const names = () => state.accounts.map(a => "• " + a.name).join("\n");
   const ask = (msg, def) => prompt(msg, def);
+  const log = { tx: [], acc: {}, at: Date.now() };                             // journal : permet d'annuler cet import
+  const remember = (acc, created) => { if (!log.acc[acc.id]) log.acc[acc.id] = { name: acc.name, opening: acc.opening, bankRef: acc.bankRef, created: !!created }; };
+  const accSnap = JSON.stringify(state.accounts);
   if (secs.length && secs.every(s => s.ref)) {                                  // export bancaire : un bloc par compte
     const used = new Set();
     for (let i = 0; i < secs.length; i++) {
       const s = secs[i];
       const r = await askImport(s, i, secs.length, used);
-      if (r.cancel) return toast("Import annulé");
+      if (r.cancel) { state.accounts = JSON.parse(accSnap); return toast("Import annulé"); }
       if (r.target === "__skip") continue;
       let acc;
       if (r.target === "__new") {
         const name = (r.name || s.title).trim(), k = kindOf(s.title + " " + name);
         acc = { id: uid(), name, kind: k, opening: 0, inTotal: true };
-        state.accounts.push(acc);
+        state.accounts.push(acc); remember(acc, true);
         if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, x) => t + x.amount, 0));   // le solde de l'appli rejoint celui de la banque
       } else {
         acc = state.accounts.find(a => a.id === r.target);
-        if (!acc) return toast("Compte introuvable, import annulé");
+        if (!acc) { state.accounts = JSON.parse(accSnap); return toast("Compte introuvable, import annulé"); }
+        remember(acc, false);
         if (!r.keep && r.name && r.name !== acc.name) acc.name = r.name;        // renommage
       }
       acc.bankRef = s.ref; used.add(acc.id);
@@ -1140,7 +1157,7 @@ $("#in-csv").onchange = async e => {
     let category = guessCategory(r.label, r.amount, state.categories);
     if (!state.categories.includes(category)) category = "Autre";
     const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount };
-    state.transactions.push(tx); fresh.push(tx); added++;
+    state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
   }
   // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour
   let pairs = 0;
@@ -1158,9 +1175,21 @@ $("#in-csv").onchange = async e => {
     if (acc && Math.abs(diff) >= 0.01) fixes.push({ acc, diff, solde: t.solde });
   }
   for (const f of fixes) {
-    if (confirm(`« ${f.acc.name} » : la banque indique ${eur(f.solde)}, l'appli ${eur(round2(f.solde - f.diff))}.\nAjuster le solde de départ du compte de ${eur(f.diff)} pour qu'ils correspondent ?`)) f.acc.opening = round2((f.acc.opening || 0) + f.diff);
+    if (confirm(`« ${f.acc.name} » : la banque indique ${eur(f.solde)}, l'appli ${eur(round2(f.solde - f.diff))}.\nAjuster le solde de départ du compte de ${eur(f.diff)} pour qu'ils correspondent ?`)) { remember(f.acc, false); f.acc.opening = round2((f.acc.opening || 0) + f.diff); }
   }
+  if (log.tx.length || Object.keys(log.acc).length) state.settings.lastImport = log;
   save(); render(); toast(`${added} opération(s) importée(s), ${total - added} doublon(s) ignoré(s)${pairs ? `, ${pairs} virement(s) entre vos comptes` : ""}`);
+};
+$("#btn-undo-import").onclick = () => {
+  const li = state.settings && state.settings.lastImport; if (!li) return;
+  if (!confirm(`Annuler le dernier import ?\n${li.tx.length} opération(s) ajoutée(s) seront retirées, et les comptes créés, renommés ou recalés par cet import reviendront à leur état d'avant.`)) return;
+  const ids = new Set(li.tx); state.transactions = state.transactions.filter(t => !ids.has(t.id));
+  for (const [id, o] of Object.entries(li.acc || {})) {
+    const acc = state.accounts.find(x => x.id === id); if (!acc) continue;
+    if (o.created) { if (!state.transactions.some(t => t.account === id)) { state.accounts = state.accounts.filter(x => x.id !== id); delete state.budgets[id]; } }
+    else { acc.name = o.name; acc.opening = o.opening; if (o.bankRef === undefined) delete acc.bankRef; else acc.bankRef = o.bankRef; }
+  }
+  delete state.settings.lastImport; save(); render(); toast("Import annulé");
 };
 $("#btn-reset").onclick = () => {
   if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }

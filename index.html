@@ -251,6 +251,7 @@
     <div class="stack">
       <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
       <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
+      <button class="btn ghost" id="btn-undo-import" hidden>Annuler le dernier import</button>
       <button class="btn danger" id="btn-reset">Tout effacer</button>
     </div>
     <p class="muted small" id="app-version"></p>
@@ -375,6 +376,7 @@
   <form class="sheet" id="form-imp">
     <h3 id="imp-title">Importer un compte</h3>
     <p class="muted small" id="imp-info"></p>
+    <p class="small" id="imp-check" hidden></p>
     <label>Importer dans
       <select id="imp-target"></select>
     </label>
