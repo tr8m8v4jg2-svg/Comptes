@@ -116,3 +116,9 @@ svg text{fill:var(--muted);font-size:11px}
 
 .topbar h1{display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* Pas de zoom : ni double-tap, ni agrandissement automatique des champs sur iPhone (police >= 16 px) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+input,select,textarea,button{font-size:16px;touch-action:manipulation}
+.tabs button,.linkbtn{font-size:12px}
+.budget-row .bar-head input{font-size:16px}

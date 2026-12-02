@@ -272,7 +272,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "6";
+const APP_VERSION = "7";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -685,6 +685,10 @@ render();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && materialize(state, today())) { save(); render(); }
 });
+
+/* ===================== Pas de zoom ===================== */
+// Safari ignore parfois user-scalable=no : on bloque aussi le pincement (le double-tap l'est par touch-action: manipulation en CSS)
+["gesturestart", "gesturechange", "gestureend"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 
 /* ===================== Diagnostic ===================== */
 let storageOk = true;
