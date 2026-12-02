@@ -83,6 +83,7 @@
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
     </div>
     <div id="tx-summary" class="muted"></div>
+    <div class="tx-tools"><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><span id="tx-checked" class="muted small"></span></div>
     <ul id="tx-list" class="tx-list"></ul>
   </section>
 
@@ -100,6 +101,7 @@
     <h2>Budget de la période</h2>
     <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations : plus besoin d'effacer les anciennes valeurs.</p>
     <select id="b-account"></select>
+    <div id="budget-alert" class="alert" hidden></div>
     <div id="budget-total" class="panel btotal"></div>
     <div id="budgets"></div>
     <h2>Catégories</h2>
@@ -271,6 +273,7 @@
 <div class="modal" id="dlg-tx" hidden>
   <form class="sheet" id="form-tx">
     <h3 id="tx-title">Nouvelle opération</h3>
+    <div class="quick" id="tx-quick" hidden></div>
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
       <label><input type="radio" name="type" value="in"><span>Revenu</span></label>

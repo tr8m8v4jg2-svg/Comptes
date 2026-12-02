@@ -201,3 +201,20 @@ body.in-settings .pgrab{display:none}
 .goalhelp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px;line-height:1.4}
 .goalbar i{background:var(--warn)}
 .pgrab{transition:opacity .2s}.pgrab.away{opacity:0;pointer-events:none}
+/* pointage, modèles, alertes budget */
+.tx-list li{align-items:center}
+.tx-list .l{flex:1}
+.ck{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);background:none;padding:0;margin-right:2px;position:relative;cursor:pointer}
+.ck.on{background:var(--accent);border-color:var(--accent)}
+.ck.on::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tx-tools{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.quick .pill{white-space:nowrap}
+.alert{border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px;font-weight:600}
+.alert.warn{background:#fdf1dc;color:#8a5a00}.alert.over{background:#fbe3e1;color:#a3231d}
+.tabs button{position:relative}
+.tabs button.alert-warn::after,.tabs button.alert-over::after{content:"";position:absolute;left:calc(50% + 8px);top:6px;width:10px;height:10px;border-radius:50%;border:2px solid var(--card);background:var(--warn)}
+.tabs button.alert-over::after{background:var(--neg)}
+@media (prefers-color-scheme:dark){.alert.warn{background:#3a2f12;color:#f0b34a}.alert.over{background:#3d1f1d;color:#f2706c}}

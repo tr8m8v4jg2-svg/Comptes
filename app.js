@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.19";
+const APP_VERSION = "0.20";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -375,7 +375,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 
 /* ===================== Rendu ===================== */
 function render() {
-  renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); renderRecurring();
+  renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring();
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
@@ -512,20 +512,37 @@ function renderFilters() {
   fa.value = va; fc.value = vc;
 }
 
+let onlyOpen = false;
 function renderTransactions() {
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
-    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey))
+    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey) && (!onlyOpen || !t.cleared))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
   const sum = round2(list.filter(t => !isTransfer(t)).reduce((s, t) => s + t.amount, 0));
   $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
+  const acc = fa && state.accounts.find(a => a.id === fa);
+  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
+  $("#f-open").setAttribute("aria-pressed", onlyOpen);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"><div class="l"><b>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"><button type="button" class="ck${t.cleared ? " on" : ""}" data-ck="${t.id}" aria-label="${t.cleared ? "Pointée" : "Pointer"}"></button><div class="l"><b>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
 }
 
+function budgetAlerts() {
+  let over = 0, warn = 0;
+  for (const acc of state.accounts) {
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+    for (const c of Object.keys(bud)) { const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; }
+  }
+  const tab = document.querySelector('.tabs button[data-view=budgets]');
+  tab.classList.toggle("alert-over", over > 0); tab.classList.toggle("alert-warn", over === 0 && warn > 0);
+  const box = $("#budget-alert");
+  box.hidden = !(over || warn);
+  box.className = "alert " + (over ? "over" : "warn");
+  box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
+}
 function renderBudgets() {
   const sel = $("#b-account"), prev = sel.value;
   sel.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
@@ -594,6 +611,25 @@ function syncType() {
 }
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncType));
 
+function renderQuick() {
+  const seen = new Set(), items = [];
+  for (const t of [...state.transactions].sort((x, y) => y.date.localeCompare(x.date))) {
+    if (isTransfer(t) || t.recurId || t.date > today()) continue;
+    const k = t.label + "|" + t.account + "|" + t.category;
+    if (seen.has(k)) continue; seen.add(k); items.push(t);
+    if (items.length === 5) break;
+  }
+  const box = $("#tx-quick");
+  box.hidden = !items.length || !!editingTx;
+  box.innerHTML = items.map(t => `<button type="button" class="pill" data-q="${t.id}">${esc(t.label)}</button>`).join("");
+}
+$("#tx-quick").onclick = e => {
+  const b = e.target.closest("[data-q]"); if (!b) return;
+  const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
+  formTx.type.value = t.amount >= 0 ? "in" : "out"; syncType();
+  formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; formTx.category.value = t.category;
+  formTx.amount.focus(); formTx.amount.select();
+};
 function openTx(tx, preset) {
   editingTx = tx || null;
   fillSelects();
@@ -620,12 +656,15 @@ function openTx(tx, preset) {
     if (state.accounts[1]) formTx.to.value = state.accounts[1].id;
     if (preset === "transfer") { formTx.type.value = "transfer"; $("#tx-title").textContent = "Virement entre comptes"; formTx.label.value = "Virement"; }
   }
-  syncType();
+  syncType(); renderQuick();
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
 $("#tx-cancel").onclick = () => dlgTx.close();
+$("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
 $("#tx-list").onclick = e => {
+  const ck = e.target.closest("[data-ck]");
+  if (ck) { const t = state.transactions.find(x => x.id === ck.dataset.ck); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } return; }
   const li = e.target.closest("[data-tx]"); if (!li) return;
   openTx(state.transactions.find(t => t.id === li.dataset.tx));
 };
