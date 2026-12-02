@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes Comptes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>Mes Comptes</h1>
+  <div class="total"><span>Patrimoine</span><strong id="total">0,00 €</strong></div>
+</header>
+
+<main>
+  <!-- Tableau de bord -->
+  <section id="view-dashboard" class="view active">
+    <h2>Comptes</h2>
+    <div id="accounts" class="cards"></div>
+    <button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button>
+
+    <h2>Ce mois-ci</h2>
+    <div class="kpis">
+      <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
+      <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
+      <div class="kpi"><span>Solde</span><strong id="kpi-net">0 €</strong></div>
+    </div>
+
+    <h2>Dépenses par catégorie</h2>
+    <div id="cat-chart" class="panel"></div>
+
+    <h2>Évolution (6 mois)</h2>
+    <div id="trend-chart" class="panel"></div>
+  </section>
+
+  <!-- Transactions -->
+  <section id="view-transactions" class="view">
+    <div class="filters">
+      <input type="search" id="f-search" placeholder="Rechercher…">
+      <select id="f-account"></select>
+      <select id="f-category"></select>
+      <input type="month" id="f-month">
+    </div>
+    <div id="tx-summary" class="muted"></div>
+    <ul id="tx-list" class="tx-list"></ul>
+  </section>
+
+  <!-- Budgets -->
+  <section id="view-budgets" class="view">
+    <h2>Budgets mensuels</h2>
+    <p class="muted">Définissez un plafond par catégorie. Le suivi porte sur le mois en cours.</p>
+    <div id="budgets"></div>
+    <h2>Catégories</h2>
+    <div id="cat-manage" class="chips"></div>
+    <form id="form-cat" class="inline-form">
+      <input name="name" placeholder="Nouvelle catégorie" required>
+      <button class="btn">Ajouter</button>
+    </form>
+  </section>
+
+  <!-- Données -->
+  <section id="view-data" class="view">
+    <h2>Sauvegarde &amp; import</h2>
+    <p class="muted">Vos données restent dans ce navigateur (aucun serveur). Pensez à exporter régulièrement.</p>
+    <div class="stack">
+      <button class="btn" id="btn-export-json">Exporter une sauvegarde (JSON)</button>
+      <label class="btn ghost file">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
+      <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
+      <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
+      <button class="btn danger" id="btn-reset">Tout effacer</button>
+    </div>
+    <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="Ajouter une transaction">+</button>
+
+<nav class="tabs">
+  <button data-view="dashboard" class="active">Accueil</button>
+  <button data-view="transactions">Opérations</button>
+  <button data-view="budgets">Budgets</button>
+  <button data-view="data">Données</button>
+</nav>
+
+<!-- Modale transaction -->
+<dialog id="dlg-tx">
+  <form method="dialog" id="form-tx">
+    <h3 id="tx-title">Nouvelle opération</h3>
+    <div class="seg">
+      <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
+      <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
+      <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
+    </div>
+    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required></label>
+    <label>Date<input name="date" type="date" required></label>
+    <label>Compte<select name="account"></select></label>
+    <label id="row-to" hidden>Vers le compte<select name="to"></select></label>
+    <label id="row-cat">Catégorie<select name="category"></select></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="tx-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="tx-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modale compte -->
+<dialog id="dlg-acc">
+  <form method="dialog" id="form-acc">
+    <h3 id="acc-title">Nouveau compte</h3>
+    <label>Nom<input name="name" required placeholder="Compte courant"></label>
+    <label>Type
+      <select name="kind">
+        <option value="courant">Compte courant</option>
+        <option value="epargne">Épargne</option>
+        <option value="carte">Carte</option>
+        <option value="especes">Espèces</option>
+        <option value="invest">Investissement</option>
+      </select>
+    </label>
+    <label>Solde initial (€)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
