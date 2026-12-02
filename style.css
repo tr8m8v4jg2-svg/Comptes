@@ -188,10 +188,10 @@ code{background:var(--card);border:1px solid var(--line);border-radius:6px;paddi
 .acc.store>summary{font-size:16px}
 
 /* Barre de période : panneau flottant, animé par transform (fluide, sans recalcul de la page) */
-.period{position:fixed;top:57px;left:0;right:0;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.18);
+.period{position:fixed;top:var(--tb,57px);left:0;right:0;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.18);
   transform:translateY(-110%);transition:transform .32s cubic-bezier(.22,.9,.28,1);will-change:transform}
 .period.open{transform:translateY(0)}
 .period.drag{transition:none}
-.pgrab{position:sticky;top:57px;z-index:3;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pgrab{position:sticky;top:var(--tb,57px);z-index:3;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pgrab i{display:block;width:44px;height:4px;border-radius:2px;background:var(--line)}
 body.in-settings .pgrab{display:none}

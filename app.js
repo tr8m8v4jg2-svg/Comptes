@@ -349,7 +349,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.13";
+const APP_VERSION = "0.14";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1544,6 +1544,10 @@ document.addEventListener("visibilitychange", () => {
 /* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
 {
   const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
+  const topbar = document.querySelector(".topbar");
+  const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
+  syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
+  if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
   const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)
   const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
   setOpen(false);
