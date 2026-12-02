@@ -272,6 +272,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+const APP_VERSION = "5";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -279,6 +280,12 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600);
 }
 window.toast = toast;
+// Fenêtres modales maison : mêmes méthodes que <dialog> (showModal / close), sans dépendre du navigateur
+document.querySelectorAll(".modal").forEach(m => {
+  m.showModal = () => { m.hidden = false; document.body.style.overflow = "hidden"; };
+  m.close = () => { m.hidden = true; document.body.style.overflow = ""; };
+  m.addEventListener("click", e => { if (e.target === m) m.close(); });
+});
 // Ouvre une fenêtre modale même si showModal() est absent ou échoue
 function openDlg(d) {
   try { if (typeof d.showModal === "function") { d.showModal(); return; } } catch (e) { if (d.open) return; }
@@ -678,6 +685,12 @@ render();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && materialize(state, today())) { save(); render(); }
 });
+
+/* ===================== Diagnostic ===================== */
+let storageOk = true;
+try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); } catch (e) { storageOk = false; }
+$("#app-version").textContent = "Version " + APP_VERSION + (storageOk ? " · stockage OK" : " · STOCKAGE BLOQUÉ");
+if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne seront pas conservées. Ouvrez l'appli depuis l'icône de l'écran d'accueil, hors navigation privée.");
 
 /* ===================== Hors ligne ===================== */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

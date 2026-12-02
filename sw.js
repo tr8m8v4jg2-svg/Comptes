@@ -1,5 +1,5 @@
-// Cache d'abord : l'appli démarre sans réseau. Incrémentez CACHE à chaque modification des fichiers.
-const CACHE = "comptes-v4";
+// Réseau d'abord (les mises à jour s'appliquent dès l'ouverture avec du réseau), cache en secours hors ligne.
+const CACHE = "comptes-v5";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -13,13 +13,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit => {
-      if (hit) {
-        // met à jour le cache en arrière-plan quand le réseau est là
-        fetch(e.request).then(r => r.ok && caches.open(CACHE).then(c => c.put(e.request, r))).catch(() => {});
-        return hit;
-      }
-      return fetch(e.request).catch(() => caches.match("index.html"));
-    })
+    fetch(e.request, { cache: "no-cache" })
+      .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match("index.html")))
   );
 });

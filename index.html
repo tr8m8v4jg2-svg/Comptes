@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mes Comptes</title>
+<meta name="theme-color" content="#2f6df6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes Comptes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,6 +19,12 @@
   <div class="total"><span>Patrimoine</span><strong id="total">0,00 €</strong></div>
 </header>
 
+<div class="period" id="period-bar">
+  <button id="p-prev" aria-label="Période précédente">‹</button>
+  <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button></div>
+  <button id="p-next" aria-label="Période suivante">›</button>
+</div>
+
 <main>
   <!-- Tableau de bord -->
   <section id="view-dashboard" class="view active">
@@ -19,7 +32,11 @@
     <div id="accounts" class="cards"></div>
     <button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button>
 
-    <h2>Ce mois-ci</h2>
+    <h2>Reste en fin de mois</h2>
+    <p class="muted small">Reste du mois précédent + revenus − dépenses (déjà payées + reste à dépenser selon vos budgets). C'est ce que vous pouvez encore épargner.</p>
+    <div id="forecast"></div>
+
+    <h2>Sur la période</h2>
     <div class="kpis">
       <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
       <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
@@ -39,16 +56,27 @@
       <input type="search" id="f-search" placeholder="Rechercher…">
       <select id="f-account"></select>
       <select id="f-category"></select>
-      <input type="month" id="f-month">
+      <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
     </div>
     <div id="tx-summary" class="muted"></div>
     <ul id="tx-list" class="tx-list"></ul>
   </section>
 
+  <!-- Récurrents -->
+  <section id="view-recurring" class="view">
+    <h2>Opérations récurrentes</h2>
+    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
+    <button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button>
+    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
+    <ul id="rec-list" class="tx-list"></ul>
+  </section>
+
   <!-- Budgets -->
   <section id="view-budgets" class="view">
-    <h2>Budgets mensuels</h2>
-    <p class="muted">Définissez un plafond par catégorie. Le suivi porte sur le mois en cours.</p>
+    <h2>Budget de la période</h2>
+    <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations : plus besoin d'effacer les anciennes valeurs.</p>
+    <select id="b-account"></select>
+    <div id="budget-total" class="panel btotal"></div>
     <div id="budgets"></div>
     <h2>Catégories</h2>
     <div id="cat-manage" class="chips"></div>
@@ -60,6 +88,11 @@
 
   <!-- Données -->
   <section id="view-data" class="view">
+    <h2>Période</h2>
+    <label class="field">Jour de début de période
+      <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
+    </label>
+    <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <h2>Sauvegarde &amp; import</h2>
     <p class="muted">Vos données restent dans ce navigateur (aucun serveur). Pensez à exporter régulièrement.</p>
     <div class="stack">
@@ -69,6 +102,7 @@
       <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
       <button class="btn danger" id="btn-reset">Tout effacer</button>
     </div>
+    <p class="muted small" id="app-version"></p>
     <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
   </section>
 </main>
@@ -78,13 +112,14 @@
 <nav class="tabs">
   <button data-view="dashboard" class="active">Accueil</button>
   <button data-view="transactions">Opérations</button>
+  <button data-view="recurring">Récurrents</button>
   <button data-view="budgets">Budgets</button>
   <button data-view="data">Données</button>
 </nav>
 
 <!-- Modale transaction -->
-<dialog id="dlg-tx">
-  <form method="dialog" id="form-tx">
+<div class="modal" id="dlg-tx" hidden>
+  <form class="sheet" id="form-tx">
     <h3 id="tx-title">Nouvelle opération</h3>
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
@@ -103,11 +138,11 @@
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>
-</dialog>
+</div>
 
 <!-- Modale compte -->
-<dialog id="dlg-acc">
-  <form method="dialog" id="form-acc">
+<div class="modal" id="dlg-acc" hidden>
+  <form class="sheet" id="form-acc">
     <h3 id="acc-title">Nouveau compte</h3>
     <label>Nom<input name="name" required placeholder="Compte courant"></label>
     <label>Type
@@ -120,13 +155,45 @@
       </select>
     </label>
     <label>Solde initial (€)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
+    <label class="chk"><input type="checkbox" name="carry"> Reporter le reste du mois précédent (solde de la veille de la période)</label>
     <div class="actions">
       <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
       <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>
-</dialog>
+</div>
+
+<!-- Modale récurrent -->
+<div class="modal" id="dlg-rec" hidden>
+  <form class="sheet" id="form-rec">
+    <h3 id="rec-title">Nouvelle opération récurrente</h3>
+    <div class="seg">
+      <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
+      <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
+    </div>
+    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required placeholder="Loyer, Salaire…"></label>
+    <label>Compte<select name="account"></select></label>
+    <label>Catégorie<select name="category"></select></label>
+    <label>Fréquence
+      <select name="freq">
+        <option value="monthly">Chaque mois</option>
+        <option value="weekly">Chaque semaine</option>
+        <option value="yearly">Chaque année</option>
+      </select>
+    </label>
+    <label id="row-rec-day">Jour du mois<input name="day" type="number" min="1" max="31" inputmode="numeric"></label>
+    <label>À partir du<input name="start" type="date" required></label>
+    <label>Jusqu'au (facultatif)<input name="end" type="date"></label>
+    <p class="muted small">Les échéances déjà passées depuis la date de début sont créées tout de suite (par défaut : le 1er du mois, pour compter le salaire déjà reçu). Choisissez une date plus tardive pour ne rien ajouter au passé. Le jour 31 devient le dernier jour des mois plus courts.</p>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="rec-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="rec-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
 
 <div id="toast" class="toast" hidden></div>
 <script src="app.js"></script>

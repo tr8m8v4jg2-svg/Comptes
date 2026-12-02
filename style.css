@@ -67,11 +67,10 @@ input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 .tabs button.active{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
 .fab{position:fixed;right:18px;bottom:78px;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:6}
 
-dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,420px);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-dialog h3{margin:0 0 12px}
-dialog label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
-dialog label input,dialog label select{margin-top:4px;color:var(--ink)}
+
+.sheet h3{margin:0 0 12px}
+.sheet label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+.sheet label input,.sheet label select{margin-top:4px;color:var(--ink)}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg label{flex:1;margin:0}
@@ -106,3 +105,11 @@ svg text{fill:var(--muted);font-size:11px}
 .chk input{width:auto;margin-top:3px}
 .btotal{margin:12px 0;font-size:14px;line-height:1.7}
 #b-account{margin-top:10px}
+
+/* Fenêtres (remplacent <dialog>, mal géré par certains Safari) */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(100%,420px);margin:auto}
+
+[hidden]{display:none!important}
+.sheet .actions{margin-top:18px}
