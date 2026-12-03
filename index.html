@@ -118,13 +118,18 @@
   <!-- Données -->
   <section id="view-data" class="view">
     <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b>Réglages</b></div>
+    <h2>Affichage</h2>
+    <label class="field rowfield">Appareil
+      <select id="in-device"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select>
+    </label>
+    <p class="muted small"><span id="device-now"></span> Adapte la mise en page à l'écran : téléphone (une colonne) ou tablette en paysage (page plus large, comptes et budgets en plusieurs colonnes).</p>
     <h2>Période</h2>
     <label class="field rowfield">Jour de début de période
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <h2>Où sont enregistrées mes données ?</h2>
-    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet iPhone. Vous pouvez en plus les copier automatiquement dans Dropbox et/ou Google Drive. Les trois options peuvent être utilisées en même temps ; chacune a son aide « Installation » juste en dessous.</p>
+    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox et/ou Google Drive. Les trois options peuvent être utilisées en même temps ; chacune a son aide « Installation » juste en dessous.</p>
     <details class="acc store"><summary>☁️ Stockage Dropbox <small class="tag">automatique</small><span class="state" id="dbx-state"></span></summary><div class="accbody">
     <div class="panel" id="dbx-panel">
       <div id="dbx-off">

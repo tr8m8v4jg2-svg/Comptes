@@ -337,3 +337,19 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .topbar .logo-btn .gear{font-size:18px}
 .topbar .logo-btn{left:6px;bottom:0}
 .topbar .mascot{pointer-events:none}.topbar .mascot .m img{pointer-events:auto;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* Android : pas de zone Face ID / barre iOS, barre du bas simple */
+body.dev-android .tabs{padding-bottom:6px}
+/* Tablette (paysage) : page large, plusieurs colonnes */
+body.dev-tablet{--wide:1180px;--padx:max(28px,calc((100vw - var(--wide)) / 2 + 28px))}
+body.dev-tablet main{max-width:var(--wide);padding:0 28px}
+body.dev-tablet .topbar{padding-right:var(--padx);min-height:128px}
+body.dev-tablet .mascot{height:124px}
+body.dev-tablet .total strong{font-size:28px}
+body.dev-tablet .total span,body.dev-tablet .total small{font-size:13px}
+body.dev-tablet .period{padding-left:var(--padx);padding-right:var(--padx)}
+body.dev-tablet .tabs{justify-content:center;gap:24px}
+body.dev-tablet .tabs button{flex:0 1 190px}
+body.dev-tablet .fab{right:var(--padx)}
+body.dev-tablet .cards{grid-template-columns:repeat(4,1fr)}
+body.dev-tablet #rec-list,body.dev-tablet #budgets{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}

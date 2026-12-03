@@ -423,6 +423,29 @@ function shareSubset(st, ids) {
 /* ===================== Interface ===================== */
 if (typeof document !== "undefined") {
 const $ = s => document.querySelector(s);
+
+// --- Appareil : iPhone / iPad / Android (téléphone ou tablette) ---
+const DEVICES = { auto: "Automatique", iphone: "iPhone", ipad: "iPad", "android-phone": "Téléphone Android", "android-tablet": "Tablette Android (paysage)" };
+function detectDevice() {
+  const ua = navigator.userAgent || "", minSide = Math.min(screen.width, screen.height);
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ipad";
+  if (/iPhone|iPod/.test(ua)) return "iphone";
+  if (/Android/.test(ua)) return (/Mobile/.test(ua) || minSide < 600) ? "android-phone" : "android-tablet";
+  return window.innerWidth >= 900 ? "android-tablet" : "iphone";
+}
+function applyDevice() {
+  let pref = "auto"; try { pref = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
+  if (!DEVICES[pref]) pref = "auto";
+  const d = pref === "auto" ? detectDevice() : pref;
+  const c = document.body.classList;
+  c.remove("dev-ios", "dev-android", "dev-phone", "dev-tablet");
+  c.add(d.startsWith("android") ? "dev-android" : "dev-ios", (d === "ipad" || d.endsWith("tablet")) ? "dev-tablet" : "dev-phone");
+  const sel = document.getElementById("in-device"); if (sel) sel.value = pref;
+  const lab = document.getElementById("device-now"); if (lab) lab.textContent = pref === "auto" ? "Détecté : " + DEVICES[d] + ". " : "";
+  window.dispatchEvent(new Event("resize"));
+}
+applyDevice();
+window.addEventListener("DOMContentLoaded", applyDevice);
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
 const eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
@@ -438,7 +461,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.67";
+const APP_VERSION = "0.68";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -722,6 +745,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 $("#settings-back").onclick = () => openSettings(false);
+$("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 const goPeriod = k => { viewKey = k; render(); };
 $("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
