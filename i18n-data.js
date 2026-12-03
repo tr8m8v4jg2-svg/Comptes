@@ -4011,12 +4011,30 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"{} opérations",
+[
+"{1} transactions",
+"{1} Buchungen",
+"{1} operazioni",
+"{1} operaciones"
+]
+],
+[
 "{} dépassées",
 [
 "{1} exceeded",
 "{1} überschritten",
 "{1} superati",
 "{1} superados"
+]
+],
+[
+"{} opération",
+[
+"{1} transaction",
+"{1} Buchung",
+"{1} operazione",
+"{1} operación"
 ]
 ],
 [

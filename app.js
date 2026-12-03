@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.22";
+const APP_VERSION = "0.26.12.03.23";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -870,13 +870,21 @@ function renderTransactions() {
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
 
+const openCatDet = new Set();                                                     // « compte|catégorie » dont les opérations sont affichées
+const catKey = (acc, c) => acc + "|" + c;
+function catTxHtml(accId, cat) {
+  const rows = state.transactions.filter(t => t.account === accId && t.category === cat && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date));
+  if (!rows.length) return `<div class="catdet muted small">Aucune opération</div>`;
+  const tot = round2(rows.reduce((s, t) => s - t.amount, 0)), t0 = today();
+  return `<ul class="catdet">${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+}
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
   let over = 0, warn = 0; const items = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
-    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, acc: acc.name, c, s, l, over: s > l }); }
+    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, accId: acc.id, acc: acc.name, c, s, l, over: s > l }); }
   }
   const tab = document.querySelector('.tabs button[data-view=budgets]');
   // pastille : seulement si quelque chose de nouveau (ou d'aggravé) depuis la dernière visite de l'onglet Budgets
@@ -891,13 +899,23 @@ function budgetAlerts() {
   const box = $("#budget-alert");
   box.hidden = !(over || warn);
   box.className = "alert " + (over ? "over" : "warn");
-  box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ") + (alertOpen ? "  ▴" : "  ▾");
+  box.innerHTML = `<span>${[over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ")}</span> ${alertOpen ? "▴" : "▾"}`;
   items.sort((a, b) => b.over - a.over || b.s / b.l - a.s / a.l);
   const list = $("#budget-alert-list");
   list.hidden = !(alertOpen && items.length);
-  list.innerHTML = items.map(i => `<li class="${i.over ? "over" : "warn"}"><span><b>${esc(i.c)}</b><small data-notr>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} %</small></span></li>`).join("");
+  list.innerHTML = items.map(i => { const k = catKey(i.accId, i.c), o = openCatDet.has(k); return `<li class="${i.over ? "over" : "warn"} cat-li${o ? " open" : ""}" data-catk="${esc(k)}"><div class="al-head"><span><b>${esc(i.c)}</b><small data-notr>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} % ${o ? "▴" : "▾"}</small></span></div>${o ? catTxHtml(i.accId, i.c) : ""}</li>`; }).join("");
 }
 $("#budget-alert").onclick = () => { alertOpen = !alertOpen; budgetAlerts(); };
+function catDetClick(e) {
+  const ed = e.target.closest("[data-edit-tx]");
+  if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return true; }
+  if (e.target.closest("input,button")) return false;
+  const h = e.target.closest("[data-catk]"); if (!h || e.target.closest(".catdet")) return false;
+  const k = h.dataset.catk; openCatDet.has(k) ? openCatDet.delete(k) : openCatDet.add(k);
+  renderBudgets(); budgetAlerts(); return true;
+}
+$("#budget-alert-list").addEventListener("click", catDetClick);
+$("#budgets").addEventListener("click", e => { if (e.target.closest(".catdet,.cat-name")) catDetClick(e); });
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
 const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
 function renderBudgets() {
@@ -914,7 +932,7 @@ function renderBudgets() {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div></div></div>`;
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
@@ -931,7 +949,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.querySelectorAll("#mascot .m").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
   document.body.classList.remove("in-settings");
-  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
+  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); openCatDet.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
   window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
