@@ -399,3 +399,6 @@ html.i18n-pending body{visibility:hidden}
 #rec-list li.empty{display:block}
 #sj-code{font-size:14px;letter-spacing:0;font-family:ui-monospace,Menlo,monospace}
 #sj-code::placeholder{font-size:11.5px}
+
+.chips-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips-row .btn{padding:8px 12px;font-size:14px;min-height:0}

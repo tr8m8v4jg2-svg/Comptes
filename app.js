@@ -632,7 +632,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.82";
+const APP_VERSION = "0.83";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1219,6 +1219,7 @@ function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
+  { const b = $("#acc-share"); b.hidden = !acc; if (acc) b.textContent = isShared(acc.id) ? "👥 Compte partagé : gérer" : "👥 Partager ce compte"; }
   if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; }
   syncGoalRow();
   openDlg(dlgAcc);
@@ -1943,7 +1944,7 @@ $("#acct-out").onclick = async () => {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion).")) return;
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await syncNow(false); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 };
@@ -2342,6 +2343,7 @@ async function shareJoin(codeRaw, confirmFn) {
   const key = await dekKey(sk), rem = await fsRead(m, "shares/" + sid, key);
   const ak = rem.payload && Object.keys(rem.payload.ents || {}).find(k => k[0] === "a");
   if (!ak) throw new Error("Le compte partagé est introuvable : demandez à l'autre personne de l'ouvrir une fois dans son appli.");
+  ctAdd(d.ownerEmail);
   const rec = { sid, role: "guest", acc: ak.slice(2), label: d.label || "Compte partagé", email: d.ownerEmail, kw: await sealBytes(sk, dek), joined: true };
   await shCommit(m, [shMemWrite(m, rec)]);
   shPersist([...shGet(), rec]);
@@ -2430,12 +2432,28 @@ function renderShares() {
 }
 const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
 const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Compte & synchronisation)"); return false; };
-$("#share-new").onclick = () => {
+const ctGet = () => { try { const a = JSON.parse(lsGet("rat-contacts")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function ctAdd(email) {
+  email = String(email || "").trim().toLowerCase(); if (!email) return;
+  lsSet("rat-contacts", JSON.stringify([email, ...ctGet().filter(x => x !== email)].slice(0, 12)));
+}
+function openShareNew(preId) {
   if (!needAcct()) return;
   const free = state.accounts.filter(a => !isShared(a.id));
   if (!free.length) return toast("Tous vos comptes sont déjà partagés");
   $("#sn-acc").innerHTML = free.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  if (preId && free.some(a => a.id === preId)) $("#sn-acc").value = preId;
+  const me = String((syncMetaLoad() || {}).email || "").toLowerCase();
+  const cts = [...new Set([...ctGet(), ...shGet().map(r => String(r.email || "").toLowerCase())])].filter(x => x && x !== me);
+  $("#sn-contacts-box").hidden = !cts.length;
+  $("#sn-contacts").innerHTML = cts.map(x => `<button type="button" class="btn ghost" data-ct="${esc(x)}" data-notr>${esc(x)}</button>`).join("");
   $("#sn-email").value = ""; $("#sn-msg").textContent = ""; openDlg(dlgShN);
+}
+$("#share-new").onclick = () => openShareNew();
+$("#sn-contacts").addEventListener("click", e => { const b = e.target.closest("[data-ct]"); if (b) $("#sn-email").value = b.dataset.ct; });
+$("#acc-share").onclick = () => {
+  if (!editingAcc) return; const id = editingAcc.id; dlgAcc.close();
+  if (isShared(id)) { openSettings(true); showPane("partage"); } else openShareNew(id);
 };
 $("#sn-cancel").onclick = () => dlgShN.close();
 function showInvite(code, who, acc) {
@@ -2447,7 +2465,7 @@ $("#form-share-new").onsubmit = async e => {
   const btn = $("#sn-ok"), msg = $("#sn-msg"); btn.disabled = true; msg.textContent = "";
   try {
     const accId = $("#sn-acc").value, email = $("#sn-email").value, acc = accName(accId);
-    const code = await shareCreate(accId, email);
+    const code = await shareCreate(accId, email); ctAdd(email);
     dlgShN.close(); renderShares(); render(); showInvite(code, email.trim().toLowerCase(), acc);
   } catch (err) { msg.textContent = window.ratTr(err.message); }
   btn.disabled = false;

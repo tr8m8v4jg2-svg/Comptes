@@ -2861,6 +2861,24 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Das geteilte Konto wurde nicht gefunden: Bitten Sie die andere Person, es einmal in ihrer App zu öffnen.",
 "Il conto condiviso non è stato trovato: chiedi all'altra persona di aprirlo una volta nella sua app.",
 "No se encontró la cuenta compartida: pide a la otra persona que la abra una vez en su app."
+],
+"👥 Partager ce compte": [
+"👥 Share this account",
+"👥 Dieses Konto teilen",
+"👥 Condividi questo conto",
+"👥 Compartir esta cuenta"
+],
+"👥 Compte partagé : gérer": [
+"👥 Shared account: manage",
+"👥 Geteiltes Konto: verwalten",
+"👥 Conto condiviso: gestisci",
+"👥 Cuenta compartida: gestionar"
+],
+"Déjà partagé avec :": [
+"Already shared with:",
+"Bereits geteilt mit:",
+"Già condiviso con:",
+"Ya compartido con:"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

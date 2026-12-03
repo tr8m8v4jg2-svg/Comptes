@@ -362,6 +362,7 @@
     </label>
     <label>Solde initial (<span class="cur">€</span>)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
     <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
+    <button type="button" class="btn ghost" id="acc-share" hidden style="width:100%;margin-top:14px">👥 Partager ce compte</button>
     <div class="actions">
       <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
       <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
@@ -505,6 +506,7 @@
     <h3>Partager un compte</h3>
     <label>Compte à partager<select id="sn-acc"></select></label>
     <label>Adresse e-mail de l'autre personne<input id="sn-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+    <div id="sn-contacts-box" hidden><p class="muted small" style="margin-bottom:6px">Déjà partagé avec :</p><div id="sn-contacts" class="chips-row"></div></div>
     <p class="muted small">Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.</p>
     <p class="neg small" id="sn-msg"></p>
     <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer l'invitation</button></div>
