@@ -474,6 +474,7 @@ function isPristine(st) {
   return !st.transactions.length && !st.recurring.length && st.accounts.length <= 1 && st.accounts.every(a => !a.opening) && !Object.keys(st.budgets || {}).length;
 }
 function syncMetaLoad() { try { return JSON.parse(localStorage.getItem(SYNC_LS)) || null; } catch (e) { return null; } }
+const meId = () => { const m = syncMetaLoad(); return m && m.email ? String(m.email).toLowerCase() : ""; };   // identité affichée aux personnes avec qui un compte est partagé
 function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)); } catch (e) {} }
 function stampLocal() {                // appelé à chaque enregistrement quand un compte est connecté
   if (typeof localStorage === "undefined") return;
@@ -639,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.12";
+const APP_VERSION = "0.26.12.03.13";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -841,7 +842,10 @@ function renderFilters() {
 }
 
 let onlyOpen = false, onlyHidden = false, selMode = false; const selIds = new Set();
+const byBadge = t => (t.by && me0 && t.by !== me0 && isShared(t.account)) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
+let me0 = "";
 function renderTransactions() {
+  me0 = meId();
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
@@ -856,7 +860,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -1278,7 +1282,7 @@ formTx.onsubmit = e => {
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
-  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt });
+  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ...(meId() ? { by: meId() } : {}) });
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
@@ -1353,7 +1357,7 @@ formVir.onsubmit = e => {
   if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
-  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId };
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId() } : {}) };
   state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
   save(); render(); dlgVir.close(); toast("Enregistré");
 };
@@ -1780,7 +1784,7 @@ $("#in-csv").onchange = async e => {
     if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
     let category = guessCategory(r.label, r.amount, state.categories);
     if (!state.categories.includes(category)) category = "Autre";
-    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount };
+    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ...(meId() ? { by: meId() } : {}) };
     state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
   }
   // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour

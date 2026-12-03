@@ -77,7 +77,7 @@ window.RAT_CONTENT.es = {
       "<b>1.</b> Toca «Compartir una cuenta», elige la cuenta e introduce el <b>correo electrónico</b> de la persona: debe tener su propia cuenta de Rat d'Or.",
       "<b>2.</b> Se muestra un <b>código de invitación</b>. Dáselo por un medio distinto del correo (SMS, en persona): es lo que permite descifrar la cuenta.",
       "<b>3.</b> La persona toca «Unirse a un recurso compartido», introduce el código y la cuenta aparece en su dispositivo.",
-      "Ambos podéis añadir, editar y eliminar operaciones: los cambios se sincronizan entre vosotros. Lo compartido sigue cifrado de extremo a extremo.",
+      "Ambos podéis añadir, editar y eliminar operaciones: los cambios se sincronizan entre vosotros. Lo compartido sigue cifrado de extremo a extremo. Una operación añadida por la otra persona lleva la insignia 👥 (solo las creadas desde esta versión).",
       "Para dejar de compartir, toca «Dejar de compartir» (o «Salir de lo compartido» en el lado del invitado): la cuenta se queda contigo, la otra persona pierde el acceso y conserva una copia congelada. Una cuenta compartida no se puede eliminar mientras esté compartida."] },
     { i: "⚙️", t: "Preferencias y pantalla", p: [
       "<b>Inicio del período</b>: el día del mes en que empieza tu período.",
