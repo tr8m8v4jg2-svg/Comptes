@@ -276,7 +276,7 @@ function parseCSV(text) {
       label = c.slice(1, c.length - 1).join(" ").trim();
       if (!date || amount === null) {                                          // repli : une date quelque part, un seul montant sur la ligne
         const di = c.findIndex(x => parseDate(x));
-        const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*€?$/.test(String(x).trim()));
+        const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*[€$£]?$/.test(String(x).trim()));
         if (di < 0 || nums.length !== 1) continue;
         date = parseDate(c[di]); amount = parseAmount(nums[0][1]);
         label = c.filter((x, i) => i !== di && i !== nums[0][0]).join(" ").replace(/\s+/g, " ").trim();
@@ -549,7 +549,11 @@ function applyDevice() {
 applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
-const eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+const CURS = { EUR: "€", USD: "$", GBP: "£" };
+const curCode = () => { const c = state && state.settings && state.settings.currency; return CURS[c] ? c : "EUR"; };
+const numLocale = () => "fr-FR";
+const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: curCode(), currencyDisplay: "narrowSymbol" });
+const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const today = () => ymd(new Date()); // date locale (et non UTC)
@@ -563,7 +567,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.79";
+const APP_VERSION = "0.80";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -593,7 +597,7 @@ function render() {
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
-  $("#in-period-start").value = startDay(state);
+  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderDropbox();
 }
@@ -838,6 +842,7 @@ let beforeSettings = "dashboard";
 function openSettings(open) {
   const cur = document.querySelector(".view.active");
   if (open) { if (cur && cur.id !== "view-data") beforeSettings = cur.id.slice(5); }
+  if (open) showPane("home");
   const target = open ? "data" : beforeSettings;
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
@@ -846,7 +851,40 @@ function openSettings(open) {
 }
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
-$("#settings-back").onclick = () => openSettings(false);
+/* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
+const PANES = { compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+let curPane = "home";
+const curLang = () => "fr";
+function renderHome() {
+  const m = syncMetaLoad();
+  $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
+  $("#home-about-sub").textContent = "Version " + APP_VERSION;
+}
+function renderTuto() {
+  const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
+  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">Touchez une rubrique pour la déplier.</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+}
+function renderAbout() {
+  const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
+  $("#about-body").innerHTML = `<p class="about-intro">${c.intro}</p>
+    <div class="about-why">${c.why.map(w => `<div><b>${w[0]}</b><span>${w[1]}</span></div>`).join("")}</div>
+    <h3 class="sgrp">${c.secTitle}</h3>
+    <div class="scard about-sec">${c.sec.map(s => `<div class="about-item"><b>${s[0]}</b><p>${s[1]}</p></div>`).join("")}</div>
+    <p class="about-note">${c.secNote}</p>
+    <p class="muted small">${c.host}</p>`;
+  $("#app-version-n").textContent = APP_VERSION;
+}
+function showPane(p) {
+  curPane = PANES[p] || p === "home" ? p : "home";
+  document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
+  $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
+  $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
+  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout();
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
+$("#in-cur").onchange = e => { state.settings.currency = e.target.value; save(); render(); toast("Devise : " + CURS[curCode()]); };
+$("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 const goPeriod = k => { viewKey = k; render(); };
@@ -1685,6 +1723,7 @@ async function syncNow(first) {
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
 function renderAcct() {
   const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
+  const sa = $("#sec-acct"); if (sa) sa.hidden = !on; if (typeof renderHome === "function") renderHome();
   $("#acct-off").hidden = on; $("#acct-on").hidden = !on;
   $("#acct-state").textContent = on ? "✅" : "";
   $("#acct-stay").checked = stayOn();

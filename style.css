@@ -370,3 +370,21 @@ html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),
 .pw input{width:100%;box-sizing:border-box;padding-right:46px}
 .pw-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#6b7c76;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .pw-eye:active{color:var(--accent,#00836a)}
+
+/* Réglages par rubriques */
+.spane[hidden]{display:none}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:6px;box-shadow:var(--shadow)}
+.srow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.srow:last-child{border-bottom:0}.srow:active{background:var(--accent-soft)}
+.srow:after{content:"›";margin-left:auto;font-size:24px;line-height:1;color:var(--muted)}
+.srow>span{flex:1;min-width:0}.srow b{display:block;font-weight:600}.srow small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.sic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;font-style:normal;flex:none}
+.sgrp{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:18px 6px 8px;font-weight:600}
+.spane>.sgrp:first-child{margin-top:12px}
+.about-hero{display:flex;flex-direction:column;align-items:center;gap:4px;margin:14px 0 6px;text-align:center}.about-hero img{border-radius:18px}.about-hero b{font-size:22px}
+.about-intro{margin:10px 2px;line-height:1.5}
+.about-why{display:grid;gap:8px;margin:10px 0}.about-why div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.about-why b{display:block}.about-why span{color:var(--muted);font-size:14px}
+.about-item{padding:12px 14px;border-bottom:1px solid var(--line)}.about-item:last-child{border:0}.about-item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.about-note{background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin:10px 0}
+.acc.tuto .accbody p{margin:0 0 10px;line-height:1.5;font-size:15px}
+body.dev-tablet #view-data .spane{max-width:720px;margin-left:auto;margin-right:auto}

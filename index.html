@@ -133,18 +133,28 @@
 
   <!-- Données -->
   <section id="view-data" class="view">
-    <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b>Réglages</b></div>
-    <h2>Affichage</h2>
-    <label class="field rowfield">Appareil
-      <select id="in-device"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select>
-    </label>
-    <p class="muted small"><span id="device-now"></span> Adapte la mise en page à l'écran : téléphone (une colonne) ou tablette en paysage (page plus large, comptes et budgets en plusieurs colonnes).</p>
-    <h2>Période</h2>
-    <label class="field rowfield">Jour de début de période
-      <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
-    </label>
-    <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
-    <h2>Compte &amp; synchronisation <span class="state" id="acct-state"></span></h2>
+    <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
+    <div class="spane" data-pane="home">
+      <div class="scard"><button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b>Compte &amp; synchronisation</b><small id="home-acct-sub"></small></span></button></div>
+      <h3 class="sgrp">Application</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois, devise</small></span></button>
+        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>iPhone, iPad, Android</small></span></button>
+      </div>
+      <h3 class="sgrp">Données &amp; sécurité</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Sécurité</b><small>Verrouillage, mot de passe, chiffrement</small></span></button>
+        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Confidentialité &amp; partage</b><small>Qui voit quoi</small></span></button>
+        <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Stockage &amp; sauvegardes</b><small>Copies, import / export, effacement</small></span></button>
+      </div>
+      <h3 class="sgrp">Aide</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel</b><small>Comment utiliser chaque fonction</small></span></button>
+        <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
+      </div>
+    </div>
+    <div class="spane" data-pane="compte" hidden>
+<span class="state" id="acct-state" hidden></span>
     <div id="acct-off">
       <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (iPhone, iPad…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
@@ -158,29 +168,33 @@
       <p id="acct-status" style="margin-top:0"></p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="acct-stay" style="margin-top:3px;width:20px;height:20px;flex:none"><span>Rester connecté sur cet appareil<br><small class="muted">Décoché : le mot de passe est demandé à chaque ouverture de l'appli.</small></span></label>
       <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
-      <div class="rec-actions" style="margin-top:8px"><button class="btn ghost" id="acct-pw" type="button">Changer le mot de passe</button><button class="btn ghost" id="acct-newrec" type="button">Nouveau code de récupération</button></div>
     </div>
-    <h2>Où sont enregistrées mes données ?</h2>
-    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (section ci-dessus).</p>
-    <details class="acc store"><summary>📱 Stockage appareil <small class="tag">actif</small><span class="state">✅</span></summary><div class="accbody">
-    <div class="panel" id="backup-info"></div>
-    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
-      <select id="auto-snaps"></select>
+    </div>
+    <div class="spane" data-pane="prefs" hidden>
+      <h3 class="sgrp">Période</h3>
+    <label class="field rowfield">Jour de début de période
+      <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
-    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
-    <button class="btn" id="btn-export-json" style="margin-top:12px">Enregistrer une sauvegarde dans Fichiers</button>
-    <label class="btn ghost file" style="margin-top:8px">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
-    <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
-      <ol class="steps">
-        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (Safari → Partager → « Sur l'écran d'accueil »).</li>
-        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
-        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
-      </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte ou Fichiers).</p>
-    </div></details>
-    </div></details>
-    <h2>Sécurité &amp; partage</h2>
+    <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+      <h3 class="sgrp">Devise</h3>
+      <label class="field rowfield">Affichage des montants
+        <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
+      </label>
+      <p class="muted small">Change uniquement le symbole affiché : aucun montant n'est converti.</p>
+    </div>
+    <div class="spane" data-pane="affichage" hidden>
+    <label class="field rowfield">Appareil
+      <select id="in-device"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select>
+    </label>
+    <p class="muted small"><span id="device-now"></span> Adapte la mise en page à l'écran : téléphone (une colonne) ou tablette en paysage (page plus large, comptes et budgets en plusieurs colonnes).</p>
+    </div>
+    <div class="spane" data-pane="securite" hidden>
+      <div id="sec-acct" hidden>
+        <h3 class="sgrp">Mon compte</h3>
+        <div class="rec-actions"><button class="btn ghost" id="acct-pw" type="button">Changer le mot de passe</button><button class="btn ghost" id="acct-newrec" type="button">Nouveau code de récupération</button></div>
+        <p class="muted small">Le mot de passe protège l'accès à votre compte. Le code de récupération permet de retrouver vos données chiffrées si vous l'oubliez.</p>
+      </div>
+      <h3 class="sgrp">Protection de l'appli</h3>
     <details class="acc">
       <summary>🔒 Verrouillage de l'appli</summary>
       <div class="accbody">
@@ -199,6 +213,7 @@
         <p class="muted small">« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage de l'iPhone si le visage n'est pas reconnu. Le verrou masque l'appli ; pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
       </div>
     </details>
+      <h3 class="sgrp">Sauvegardes</h3>
     <details class="acc">
       <summary>🔐 Chiffrer les sauvegardes</summary>
       <div class="accbody">
@@ -210,6 +225,15 @@
         <p class="muted small">Les exports de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
       </div>
     </details>
+      <p class="muted small"><a href="#" data-go="apropos">Comment mes données sont-elles protégées ?</a></p>
+    </div>
+    <div class="spane" data-pane="partage" hidden>
+      <div class="scard about-sec">
+        <div class="about-item"><b>🔐 Vos données sont privées</b><p>Elles sont chiffrées sur votre appareil avant d'être envoyées : personne d'autre que vous ne peut les lire, pas même le serveur.</p></div>
+        <div class="about-item"><b>📵 Aucun pistage</b><p>Pas de publicité, pas de statistiques d'usage, pas de revente de données.</p></div>
+        <div class="about-item"><b>👥 Vous décidez de ce qui est partagé</b><p>Rien n'est visible par quelqu'un d'autre sans une action de votre part. Vous pouvez arrêter un partage à tout moment.</p></div>
+      </div>
+      <h3 class="sgrp">Partager des comptes</h3>
     <details class="acc">
       <summary>👥 Partage entre personnes</summary>
       <div class="accbody">
@@ -241,16 +265,44 @@
         <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
       </div>
     </details>
-    <h2>Import, export &amp; effacement</h2>
-    
+    </div>
+    <div class="spane" data-pane="stockage" hidden>
+    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (rubrique « Compte &amp; synchronisation »).</p>
+    <details class="acc store"><summary>📱 Stockage appareil <small class="tag">actif</small><span class="state">✅</span></summary><div class="accbody">
+    <div class="panel" id="backup-info"></div>
+    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
+      <select id="auto-snaps"></select>
+    </label>
+    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
+    <button class="btn" id="btn-export-json" style="margin-top:12px">Enregistrer une sauvegarde dans Fichiers</button>
+    <label class="btn ghost file" style="margin-top:8px">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
+    <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
+      <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
+      <ol class="steps">
+        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (Safari → Partager → « Sur l'écran d'accueil »).</li>
+        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
+        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
+      </ol>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte ou Fichiers).</p>
+    </div></details>
+    </div></details>
+      <h3 class="sgrp">Import, export &amp; effacement</h3>
     <div class="stack">
       <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
       <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
       <button class="btn ghost" id="btn-undo-import" hidden>Annuler le dernier import</button>
       <button class="btn danger" id="btn-reset">Tout effacer</button>
     </div>
-    <p class="muted small" id="app-version"></p>
     <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
+    </div>
+    <div class="spane" data-pane="tuto" hidden>
+      <div id="tuto-body"></div>
+    </div>
+    <div class="spane" data-pane="apropos" hidden>
+      <div class="about-hero"><img src="icon-192.png" alt="" width="72" height="72"><b>Rat d'Or</b><span class="muted">Version <span id="app-version-n"></span></span></div>
+      <div id="about-body"></div>
+      <p class="muted small" id="app-version"></p>
+    </div>
   </section>
 </main>
 
@@ -273,7 +325,7 @@
       <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
       <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
     </div>
-    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
     <label>Libellé<input name="label" required></label>
     <label>Date<input name="date" type="date" required></label>
     <label>Compte<select name="account"></select></label>
@@ -294,7 +346,7 @@
 <div class="modal" id="dlg-vir" hidden>
   <form class="sheet" id="form-vir">
     <h3 id="vir-title">Virement entre comptes</h3>
-    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
     <label>Libellé<input name="label" required></label>
     <label>Du compte<select name="from"></select></label>
     <label>Vers le compte<select name="to"></select></label>
@@ -326,8 +378,8 @@
         <option value="invest">Investissement</option>
       </select>
     </label>
-    <label>Solde initial (€)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
-    <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (€)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
+    <label>Solde initial (<span class="cur">€</span>)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
+    <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
     <div class="actions">
       <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
       <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
@@ -355,7 +407,7 @@
       <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
       <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
     </div>
-    <label>Montant (€)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
     <label>Libellé<input name="label" required placeholder="Loyer, Salaire…"></label>
     <label>Compte<select name="account"></select></label>
     <label>Catégorie<select name="category"></select></label>
@@ -418,7 +470,7 @@
     <p class="muted small" id="bud-acc"></p>
     <label>Catégorie<select id="bud-cat"></select></label>
     <label id="bud-new-row" hidden>Nom du nouveau budget<input id="bud-new" maxlength="40" placeholder="Ex. Sport"></label>
-    <label>Montant prévu (€)<input id="bud-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <label>Montant prévu (<span class="cur">€</span>)<input id="bud-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
     <div class="actions"><button type="button" class="btn ghost" id="bud-cancel">Annuler</button><button type="submit" class="btn">Ajouter</button></div>
   </form>
 </div>
@@ -512,6 +564,7 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
+<script src="content.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
