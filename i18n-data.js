@@ -3221,6 +3221,66 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Konten",
 "conti",
 "cuentas"
+],
+"Choisir des dates libres…": [
+"Choose custom dates…",
+"Eigene Daten wählen …",
+"Scegli date libere…",
+"Elegir fechas libres…"
+],
+"📅 Choisir des dates libres…": [
+"📅 Choose custom dates…",
+"📅 Eigene Daten wählen …",
+"📅 Scegli date libere…",
+"📅 Elegir fechas libres…"
+],
+"Pour une période ponctuelle (ex. du 5 janvier au 20 février). Les flèches de la barre de période avancent ensuite d'autant de jours.": [
+"For a one-off period (e.g. 5 January to 20 February). The period bar arrows then move by the same number of days.",
+"Für einen einmaligen Zeitraum (z. B. 5. Januar bis 20. Februar). Die Pfeile der Zeitraumleiste springen dann um dieselbe Anzahl Tage.",
+"Per un periodo occasionale (es. dal 5 gennaio al 20 febbraio). Le frecce della barra del periodo avanzano poi dello stesso numero di giorni.",
+"Para un período puntual (p. ej. del 5 de enero al 20 de febrero). Las flechas de la barra de período avanzan después ese mismo número de días."
+],
+"Période personnalisée": [
+"Custom period",
+"Eigener Zeitraum",
+"Periodo personalizzato",
+"Período personalizado"
+],
+"Choisissez la première et la dernière date de la période à afficher.": [
+"Choose the first and last date of the period to display.",
+"Wählen Sie das erste und letzte Datum des anzuzeigenden Zeitraums.",
+"Scegli la prima e l'ultima data del periodo da mostrare.",
+"Elige la primera y la última fecha del período que se mostrará."
+],
+"Du": [
+"From",
+"Von",
+"Dal",
+"Del"
+],
+"Au": [
+"To",
+"Bis",
+"Al",
+"Al"
+],
+"Appliquer": [
+"Apply",
+"Anwenden",
+"Applica",
+"Aplicar"
+],
+"Revenir au mois": [
+"Back to the month",
+"Zurück zum Monat",
+"Torna al mese",
+"Volver al mes"
+],
+"La date de fin doit être après la date de début.": [
+"The end date must be after the start date.",
+"Das Enddatum muss nach dem Startdatum liegen.",
+"La data di fine deve essere successiva a quella di inizio.",
+"La fecha de fin debe ser posterior a la de inicio."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

@@ -56,7 +56,7 @@
 
 <div class="period" id="period-bar">
   <button id="p-prev" aria-label="Période précédente">‹</button>
-  <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button></div>
+  <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button><button id="p-custom" class="linkbtn" type="button">Choisir des dates libres…</button></div>
   <button id="p-next" aria-label="Période suivante">›</button>
 </div>
 
@@ -188,6 +188,8 @@
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+    <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
+    <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Les flèches de la barre de période avancent ensuite d'autant de jours.</p>
       <h3 class="sgrp">Langue</h3>
       <label class="field rowfield">Langue de l'appli
         <select id="in-lang" data-notr><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="es">Español</option></select>
@@ -415,6 +417,17 @@
     <p class="muted small">Choisissez les comptes pris en compte dans la carte verte de l'accueil : un seul compte (courant, commun…) ou plusieurs.</p>
     <div id="hero-list"></div>
     <div class="actions"><button type="button" class="btn" id="hero-close">Terminé</button></div>
+  </form>
+</div>
+
+<div class="modal" id="dlg-range" hidden>
+  <form class="sheet" onsubmit="return false">
+    <h3>Période personnalisée</h3>
+    <p class="muted small">Choisissez la première et la dernière date de la période à afficher.</p>
+    <label class="field">Du <input type="date" id="rg-from"></label>
+    <label class="field">Au <input type="date" id="rg-to"></label>
+    <p class="neg small" id="rg-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="rg-cancel">Annuler</button><button type="button" class="btn ghost" id="rg-reset" hidden>Revenir au mois</button><button type="button" class="btn" id="rg-apply">Appliquer</button></div>
   </form>
 </div>
 

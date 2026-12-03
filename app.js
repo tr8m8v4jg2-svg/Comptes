@@ -21,13 +21,18 @@ function periodKey(state, date) {
   if (D > 1 && d >= D) return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
   return `${y}-${pad(m)}`;
 }
+/* Période libre : clé « c:AAAA-MM-JJ:AAAA-MM-JJ » (du … au … inclus) */
+const isCustom = k => typeof k === "string" && k.startsWith("c:");
+const inPeriod = (state, date, key) => { if (isCustom(key)) { const [, a, b] = key.split(":"); return date >= a && date <= b; } return periodKey(state, date) === key; };
 function periodRange(state, key) {
+  if (isCustom(key)) { const [, a, b] = key.split(":"); return [a, b]; }
   const D = startDay(state), [y, m] = key.split("-").map(Number);
   if (D === 1) return [`${key}-01`, `${key}-${pad(daysIn(y, m))}`];
   const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
   return [`${py}-${pad(pm)}-${pad(D)}`, `${key}-${pad(D - 1)}`];
 }
 function shiftPeriod(key, n) {
+  if (isCustom(key)) { const [, a, b] = key.split(":"), len = Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5) + 1; return `c:${addDays(a, n * len)}:${addDays(b, n * len)}`; }
   let [y, m] = key.split("-").map(Number);
   m += n;
   while (m > 12) { m -= 12; y++; }
@@ -57,7 +62,7 @@ function monthStats(state, key, accId) {
   let inc = 0, out = 0;
   const byCat = {};
   for (const t of state.transactions) {
-    if ((accId && t.account !== accId) || (isTransfer(t) && !budgetedOut(t)) || periodKey(state, t.date) !== key) continue;
+    if ((accId && t.account !== accId) || (isTransfer(t) && !budgetedOut(t)) || !inPeriod(state, t.date, key)) continue;
     if (t.amount >= 0) inc += t.amount;
     else { out += -t.amount; byCat[t.category] = round2((byCat[t.category] || 0) - t.amount); }
   }
@@ -66,7 +71,7 @@ function monthStats(state, key, accId) {
 function spentByCat(state, accId, key) {
   const res = {};
   for (const t of state.transactions) {
-    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || t.amount >= 0 || periodKey(state, t.date) !== key) continue;
+    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || t.amount >= 0 || !inPeriod(state, t.date, key)) continue;
     res[t.category] = round2((res[t.category] || 0) - t.amount);
   }
   return res;
@@ -626,13 +631,15 @@ const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.rev
 const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
 const MONTHS = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const PALETTE = ["#00836a","#2f8fd8","#e69a1a","#d9433f","#8a5cf6","#12a5b8","#c2549b","#7a8699","#5f9e2f"];
+const baseKey = k => isCustom(k) ? periodKey(state, periodRange(state, k)[1]) : k;      // mois « de référence » d'une période libre
 const periodLabel = key => {
+  if (isCustom(key)) { const [a, b] = periodRange(state, key); return a.slice(0, 4) === b.slice(0, 4) ? `${fmtDate(a).slice(0, 5)} – ${fmtDate(b)}` : `${fmtDate(a)} – ${fmtDate(b)}`; }
   const [y, m] = key.split("-").map(Number);
   const s = new Date(y, m - 1, 1).toLocaleDateString(numLocale(), { month: "long", year: "numeric" });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.6";
+const APP_VERSION = "0.26.12.03.7";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -672,6 +679,7 @@ function renderPeriodBar() {
   $("#p-label").textContent = periodLabel(viewKey);
   $("#p-range").textContent = `du ${fmtDate(s)} au ${fmtDate(e)}`;
   $("#p-now").hidden = viewKey === periodKey(state, today());
+  $("#p-now").textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours";
 }
 
 /* Objectif d'épargne au 31/12 : mensualité = (objectif − solde actuel) / nombre de mois restants (mois en cours inclus) */
@@ -763,9 +771,9 @@ function suiviOptions() {
 }
 function suiviKeys(v) {
   if (v.startsWith("p:")) return [v.slice(2)];
-  if (/^m\d+$/.test(v)) return recentPeriods(viewKey, parseInt(v.slice(1), 10));
+  if (/^m\d+$/.test(v)) return recentPeriods(baseKey(viewKey), parseInt(v.slice(1), 10));
   if (v === "all") {
-    const ks = state.transactions.map(t => periodKey(state, t.date)).concat(viewKey).sort();
+    const ks = state.transactions.map(t => periodKey(state, t.date)).concat(baseKey(viewKey)).sort();
     const out = [];
     for (let k = ks[0]; k <= ks[ks.length - 1] && out.length < 60; k = shiftPeriod(k, 1)) out.push(k);
     return out;
@@ -797,7 +805,7 @@ function renderSuivi() {
 
   // Évolution : « Année » = 12 dernières périodes, « Mois » = jour par jour sur la période
   document.querySelectorAll("#trend-mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === trendMode));
-  const last = keys[keys.length - 1], W = 320, H = 150;
+  const last = keys[keys.length - 1], lastB = baseKey(last), W = 320, H = 150;
   const bars = [];                                                              // { label, inc, out }
   if (trendMode === "month") {
     const [ps, pe] = periodRange(state, last), byDay = {};
@@ -808,7 +816,7 @@ function renderSuivi() {
     }
     for (let d = ps; d <= pe; d = addDays(d, 1)) { const o = byDay[d] || { inc: 0, out: 0 }; bars.push({ label: String(parseInt(d.slice(8), 10)), inc: o.inc, out: o.out, first: d === ps }); }
   } else {
-    recentPeriods(last, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), inc: x.inc, out: x.out }); });
+    recentPeriods(lastB, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), inc: x.inc, out: x.out }); });
   }
   const n = bars.length, max = Math.max(1, ...bars.flatMap(x => [x.inc, x.out]));
   const bw = Math.max(2.5, Math.min(16, (W / (n + 1)) / (trendMode === "month" ? 2.3 : 2.6))), gap = (W - n * bw * 2) / (n + 1);
@@ -838,7 +846,7 @@ function renderTransactions() {
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
-    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || periodKey(state, t.date) === viewKey) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
   const sum = round2(list.reduce((s, t) => s + t.amount, 0));                   // somme exacte des lignes affichées (virements compris)
   $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
@@ -1028,6 +1036,21 @@ const goPeriod = k => { viewKey = k; render(); };
 $("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
 $("#p-next").onclick = () => goPeriod(shiftPeriod(viewKey, 1));
 $("#p-now").onclick = () => goPeriod(periodKey(state, today()));
+const dlgRange = $("#dlg-range");
+function openRange() {
+  const [a, b] = periodRange(state, viewKey);
+  $("#rg-from").value = a; $("#rg-to").value = b; $("#rg-msg").textContent = "";
+  $("#rg-reset").hidden = !isCustom(viewKey); openDlg(dlgRange);
+}
+$("#rg-apply").onclick = () => {
+  const a = $("#rg-from").value, b = $("#rg-to").value;
+  if (!a || !b || b < a) { $("#rg-msg").textContent = "La date de fin doit être après la date de début."; return; }
+  dlgRange.close(); $("#period-bar").classList.remove("open"); goPeriod(`c:${a}:${b}`);
+};
+$("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
+$("#rg-cancel").onclick = () => dlgRange.close();
+$("#p-custom").onclick = openRange;
+$("#btn-range").onclick = openRange;
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
