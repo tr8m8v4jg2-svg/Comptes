@@ -362,4 +362,6 @@ html.gated body>*:not(#gate):not(script){display:none!important}
 #gate .btn{width:100%}
 
 /* Les fenêtres de saisie restent utilisables au-dessus de l'écran de connexion */
-html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]){display:flex!important;z-index:120}
+html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),html.gated body>#dlg-signup:not([hidden]){display:flex!important;z-index:120}
+
+#sup-verify[hidden],#sup-form[hidden]{display:none!important}

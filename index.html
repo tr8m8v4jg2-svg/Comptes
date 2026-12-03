@@ -439,6 +439,28 @@
   </form>
 </div>
 
+<!-- Création de compte : formulaire puis validation de l'e-mail -->
+<div class="modal" id="dlg-signup" hidden>
+  <div class="sheet">
+    <form id="sup-form" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Créer un compte</h3>
+      <input id="sup-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="sup-pass" type="password" autocomplete="new-password" aria-label="Mot de passe" placeholder="Mot de passe (6 caractères minimum)">
+      <input id="sup-pass2" type="password" autocomplete="new-password" aria-label="Confirmer le mot de passe" placeholder="Retapez le mot de passe">
+      <p class="muted small" id="sup-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" id="sup-cancel">Annuler</button><button type="submit" class="btn">Continuer</button></div>
+    </form>
+    <div id="sup-verify" hidden style="display:flex;flex-direction:column;gap:10px">
+      <h3>Validez votre e-mail</h3>
+      <p class="muted small">Un e-mail de validation vient d'être envoyé à <b id="sup-to"></b> (voir aussi les courriers indésirables). Ouvrez-le et touchez le lien de confirmation, puis revenez ici.</p>
+      <p class="muted small" id="sup-vmsg" style="margin:0"></p>
+      <button type="button" class="btn" id="sup-check">J'ai validé mon e-mail</button>
+      <button type="button" class="btn ghost" id="sup-resend">Renvoyer l'e-mail</button>
+      <button type="button" class="linkbtn dark" id="sup-back">Modifier l'adresse / annuler</button>
+    </div>
+  </div>
+</div>
+
 <!-- Code de récupération (chiffrement de bout en bout) -->
 <div class="modal" id="dlg-rcode" hidden>
   <form class="sheet" id="form-rcode">

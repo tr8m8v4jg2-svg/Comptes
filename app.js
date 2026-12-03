@@ -563,7 +563,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.76";
+const APP_VERSION = "0.77";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1693,24 +1693,75 @@ function renderAcct() {
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
 // Connexion ou création : renvoie true si le compte est rattaché (la synchro est lancée par l'appelant avec first = true)
+async function completeSign(j, email, pw, msg) {
+  // données d'un autre compte encore présentes sur cet appareil : on ne les mélange jamais
+  let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
+  if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
+  syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
+  msg.textContent = "Chiffrement…";
+  await ensureKey(m, pw);
+  msg.textContent = "";
+  const rem = await fsRead(m);
+  if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
+  return true;
+}
 async function doSign(create, email, pw, msg) {
+  if (create) return createAccount(email, msg);      // création : fenêtre dédiée + validation de l'e-mail
   if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return false; }
   if (syncBusy) return false;
-  msg.textContent = create ? "Création du compte…" : "Connexion…";
-  try {
-    const j = await idt(create ? "signUp" : "signInWithPassword", { email, password: pw, returnSecureToken: true });
-    // données d'un autre compte encore présentes sur cet appareil : on ne les mélange jamais
-    let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
-    if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-    const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
-    syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
-    msg.textContent = "Chiffrement…";
-    await ensureKey(m, pw);
-    msg.textContent = "";
-    const rem = await fsRead(m);
-    if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
-    return true;
-  } catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
+  msg.textContent = "Connexion…";
+  try { return await completeSign(await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }), email, pw, msg); }
+  catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
+}
+// Fenêtre « Créer un compte » : e-mail + mot de passe x2, puis validation de l'adresse par e-mail (lien envoyé par Firebase)
+function signupFlow(pref) {
+  return new Promise(resolve => {
+    const dlg = $("#dlg-signup"), form = $("#sup-form"), ver = $("#sup-verify"), msg = $("#sup-msg"), vmsg = $("#sup-vmsg");
+    let tok = null, email = "", pw = "", done = false;
+    const finish = v => { if (done) return; done = true; dlg.hidden = true; document.body.style.overflow = ""; $("#sup-pass").value = $("#sup-pass2").value = ""; resolve(v); };
+    form.hidden = false; ver.hidden = true; msg.textContent = vmsg.textContent = "";
+    $("#sup-email").value = pref || ""; $("#sup-pass").value = $("#sup-pass2").value = "";
+    dlg.close = () => { if (!done) { done = true; resolve(null); } dlg.hidden = true; document.body.style.overflow = ""; };
+    const sendMail = async () => { await idt("sendOobCode", { requestType: "VERIFY_EMAIL", idToken: tok.idToken }); };
+    form.onsubmit = async e => {
+      e.preventDefault(); email = $("#sup-email").value.trim(); pw = $("#sup-pass").value;
+      if (!email) return msg.textContent = "Saisissez votre adresse e-mail.";
+      if (pw.length < 6) return msg.textContent = "Mot de passe trop court (6 caractères minimum).";
+      if (pw !== $("#sup-pass2").value) return msg.textContent = "Les deux mots de passe sont différents.";
+      msg.textContent = "Création du compte…";
+      try {
+        let j;
+        try { j = await idt("signUp", { email, password: pw, returnSecureToken: true }); }
+        catch (err) {      // adresse déjà utilisée : si c'est un compte jamais validé, on reprend la validation
+          if (!/déjà un compte/.test(err.message)) throw err;
+          j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }).catch(() => { throw new Error(err.message); });
+          const l = await idt("lookup", { idToken: j.idToken });
+          if (l.users && l.users[0] && l.users[0].emailVerified) throw new Error(err.message);
+        }
+        tok = tokenFrom(j, {}); await sendMail();
+        $("#sup-to").textContent = email; form.hidden = true; ver.hidden = false; msg.textContent = "";
+      } catch (err) { msg.textContent = err.message; }
+    };
+    $("#sup-check").onclick = async () => {
+      vmsg.textContent = "Vérification…";
+      try {
+        tok = await fbToken({ ...tok }); const l = await idt("lookup", { idToken: tok.idToken });
+        if (!(l.users && l.users[0] && l.users[0].emailVerified)) return vmsg.textContent = "Adresse pas encore validée : ouvrez l'e-mail reçu et touchez le lien, puis réessayez.";
+        finish({ j: { localId: tok.uid, email, idToken: tok.idToken, refreshToken: tok.refresh, expiresIn: "3600" }, email, pw });
+      } catch (err) { vmsg.textContent = err.message; }
+    };
+    $("#sup-resend").onclick = async () => { vmsg.textContent = "Envoi…"; try { await sendMail(); vmsg.textContent = "E-mail renvoyé."; } catch (err) { vmsg.textContent = err.message; } };
+    $("#sup-back").onclick = () => dlg.close();
+    $("#sup-cancel").onclick = () => dlg.close();
+    openDlg(dlg); setTimeout(() => $("#sup-email").focus(), 60);
+  });
+}
+async function createAccount(pref, msg) {
+  if (syncBusy) return false;
+  const r = await signupFlow(pref); if (!r) { msg.textContent = ""; return false; }
+  try { return await completeSign(r.j, r.email, r.pw, msg); }
+  catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
 }
 async function acctSign(create) {
   const ok = await doSign(create, $("#acct-email").value.trim(), $("#acct-pass").value, $("#acct-msg"));
