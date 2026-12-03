@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.46";
+const APP_VERSION = "0.47";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -726,8 +726,8 @@ $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
   formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
-  formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; fillTxCats(t.category);
-  formTx.amount.focus(); formTx.amount.select();
+  formTx.label.value = t.label; formTx.amount.value = ""; formTx.account.value = t.account; fillTxCats(t.category);
+  formTx.amount.focus();
 };
 function openTx(tx) {
   if (tx && tx.transferId) return openVir(tx);                                  // un virement s'ouvre dans sa propre fenêtre
