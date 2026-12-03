@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.25";
+const APP_VERSION = "0.26.12.03.27";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -972,6 +972,7 @@ let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
+  $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
   $("#home-about-sub").textContent = "Version " + APP_VERSION;
 }
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
@@ -2191,14 +2192,18 @@ $("#gate-forgot").onclick = async () => {
 };
 gateInit();
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
-$("#acct-out").onclick = async () => {
-  if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion).")) return;
+async function doLogout() {
+  if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;
   const m0 = syncMetaLoad();
-  if (m0 && m0.uid) { await syncNow(false); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  if (m0 && m0.uid) { await Promise.race([syncNow(false), new Promise(r => setTimeout(r, 8000))]); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
+  // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
-};
+}
+$("#acct-out").onclick = doLogout;
+$("#home-logout").onclick = doLogout;
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
 // Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose

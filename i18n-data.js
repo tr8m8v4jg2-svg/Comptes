@@ -3455,6 +3455,12 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "E-Mail wird gesendet …",
 "Invio dell'e-mail…",
 "Enviando el correo…"
+],
+"Se déconnecter ? Vos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.": [
+"Sign out?\n\nYour data is removed from this device (it stays in your account and will come back when you sign in again). Someone else can then sign in with their own account.",
+"Abmelden?\n\nIhre Daten werden von diesem Gerät entfernt (sie bleiben in Ihrem Konto und kehren bei der nächsten Anmeldung zurück). Danach kann sich eine andere Person mit ihrem eigenen Konto anmelden.",
+"Disconnettersi?\n\nI tuoi dati vengono rimossi da questo dispositivo (restano nel tuo account e torneranno al prossimo accesso). Un'altra persona potrà quindi accedere con il proprio account.",
+"¿Cerrar sesión?\n\nTus datos se eliminan de este dispositivo (siguen en tu cuenta y volverán al iniciar sesión de nuevo). Otra persona podrá entonces iniciar sesión con su propia cuenta."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
