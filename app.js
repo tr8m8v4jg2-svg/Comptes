@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.44";
+const APP_VERSION = "0.45";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -714,7 +714,7 @@ function renderQuick() {
 $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
-  formTx.type.value = t.amount >= 0 ? "in" : "out";
+  formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
   formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; formTx.category.value = t.category;
   formTx.amount.focus(); formTx.amount.select();
 };
@@ -731,11 +731,15 @@ function openTx(tx) {
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
     formTx.category.value = tx.category;
   } else formTx.date.value = today();
+  syncTxType();
   $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
   renderQuick();
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
+const txCat = (f, type) => type !== "in" ? f.category.value : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
+const syncTxType = () => { $("#row-cat").hidden = formTx.type.value === "in"; };
+formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
 $("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
@@ -812,13 +816,13 @@ formTx.onsubmit = e => {
   const f = formTx, type = f.type.value;
   const amt = round2(Math.abs(parseFloat(f.amount.value)));
   if (!amt) return;
-  if (editingTx) Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
+  if (editingTx) Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt });
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
-    state.recurring.push({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: f.category.value,
+    state.recurring.push({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
-  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: f.category.value, amount: type === "in" ? amt : -amt });
+  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt });
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
