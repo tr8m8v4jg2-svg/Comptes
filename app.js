@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.45";
+const APP_VERSION = "0.46";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -696,8 +696,19 @@ let editingTx = null;
 function fillSelects() {
   const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   formTx.account.innerHTML = opts;
-  formTx.category.innerHTML = sortedCats().map(c => `<option>${esc(c)}</option>`).join("");
+  fillTxCats();
 }
+// Catégories proposées : uniquement les budgets du compte choisi (toutes si ce compte n'en a pas, ex. épargne)
+function fillTxCats(keep) {
+  const bud = state.budgets[formTx.account.value] || {};
+  let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
+  if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
+  const cur = keep || formTx.category.value;
+  formTx.category.innerHTML = list.map(c => `<option>${esc(c)}</option>`).join("");
+  if (list.includes(cur)) formTx.category.value = cur;
+}
+formTx.account.addEventListener("change", () => fillTxCats());
 
 function renderQuick() {
   const seen = new Set(), items = [];
@@ -715,7 +726,7 @@ $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
   formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
-  formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; formTx.category.value = t.category;
+  formTx.label.value = t.label; formTx.amount.value = Math.abs(t.amount); formTx.account.value = t.account; fillTxCats(t.category);
   formTx.amount.focus(); formTx.amount.select();
 };
 function openTx(tx) {
@@ -729,7 +740,7 @@ function openTx(tx) {
     formTx.type.value = tx.amount >= 0 ? "in" : "out";
     formTx.amount.value = Math.abs(tx.amount);
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
-    formTx.category.value = tx.category;
+    fillTxCats(tx.category);
   } else formTx.date.value = today();
   syncTxType();
   $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
