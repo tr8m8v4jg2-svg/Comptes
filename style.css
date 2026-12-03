@@ -479,3 +479,7 @@ body.sel-mode #tx-list li.sel-on{background:var(--accent-soft)}
 .remind .linkbtn{color:var(--accent)!important}.remind .rm-ok{color:var(--muted)!important}
 
 img.emo{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.38em;margin:0 .05em;object-fit:contain;-webkit-user-drag:none;user-select:none}
+
+img.emo{width:2.3em;height:2.3em;vertical-align:-.75em;margin:-.5em .15em -.5em 0}
+.fold>summary,.tuto-sum,summary{align-items:center}
+button img.emo,.btn img.emo,h3 img.emo{margin-top:-.7em;margin-bottom:-.7em}
