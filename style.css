@@ -493,7 +493,7 @@ img.emo{width:2em;height:2em;vertical-align:middle;margin:-.5em .25em -.5em 0}
 
 /* Accueil : l'icône « compte partagé » est centrée verticalement, à droite de la carte */
 .card{position:relative}
-.card.shr{padding-right:46px}
+.card.shr{padding-right:40px}
 .card-sh{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;line-height:1;display:flex;align-items:center}
-.card-sh img.emo{width:2em;height:2em;margin:0}
+.card-sh img.emo{width:1.8em;height:1.8em;margin:0}
 .by-ago{color:var(--accent);font-weight:600}
