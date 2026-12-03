@@ -284,6 +284,10 @@
     <label>Date<input name="date" type="date" required></label>
     <label>Compte<select name="account"></select></label>
     <label id="row-cat">Catégorie<select name="category"></select></label>
+    <label class="check" id="row-tx-rec"><input type="checkbox" name="rec"> Opération récurrente</label>
+    <label id="row-tx-freq" hidden>Répéter
+      <select name="freq"><option value="monthly">Tous les mois</option><option value="weekly">Toutes les semaines</option><option value="yearly">Tous les ans</option></select>
+    </label>
     <div class="actions">
       <button type="button" class="btn ghost" id="tx-cancel">Annuler</button>
       <button type="button" class="btn danger" id="tx-delete" hidden>Supprimer</button>
