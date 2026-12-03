@@ -12,6 +12,7 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>try{var _l=localStorage.getItem("rat-lang");if(_l&&_l!=="fr"){document.documentElement.classList.add("i18n-pending");setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},3000)}}catch(e){}</script>
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
@@ -176,6 +177,10 @@
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+      <h3 class="sgrp">Langue</h3>
+      <label class="field rowfield">Langue de l'appli
+        <select id="in-lang" data-notr><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="es">Español</option></select>
+      </label>
       <h3 class="sgrp">Devise</h3>
       <label class="field rowfield">Affichage des montants
         <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
@@ -296,11 +301,11 @@
     <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
     </div>
     <div class="spane" data-pane="tuto" hidden>
-      <div id="tuto-body"></div>
+      <div id="tuto-body" data-notr></div>
     </div>
     <div class="spane" data-pane="apropos" hidden>
       <div class="about-hero"><img src="icon-192.png" alt="" width="72" height="72"><b>Rat d'Or</b><span class="muted">Version <span id="app-version-n"></span></span></div>
-      <div id="about-body"></div>
+      <div id="about-body" data-notr></div>
       <p class="muted small" id="app-version"></p>
     </div>
   </section>
@@ -368,7 +373,7 @@
 <div class="modal" id="dlg-acc" hidden>
   <form class="sheet" id="form-acc">
     <h3 id="acc-title">Nouveau compte</h3>
-    <label>Nom<input name="name" required placeholder="Compte courant"></label>
+    <label>Nom<input name="name" required placeholder="Ex. Compte courant"></label>
     <label>Type
       <select name="kind">
         <option value="courant">Compte courant</option>
@@ -564,7 +569,13 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
+<script src="i18n-data.js"></script>
+<script src="i18n.js"></script>
 <script src="content.js"></script>
+<script src="content-en.js"></script>
+<script src="content-de.js"></script>
+<script src="content-it.js"></script>
+<script src="content-es.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

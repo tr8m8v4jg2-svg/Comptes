@@ -548,26 +548,27 @@ function applyDevice() {
 }
 applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
-const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
+const curLang = () => window.ratLang || "fr";
+const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
 const CURS = { EUR: "€", USD: "$", GBP: "£" };
 const curCode = () => { const c = state && state.settings && state.settings.currency; return CURS[c] ? c : "EUR"; };
-const numLocale = () => "fr-FR";
+const numLocale = () => window.ratLocale ? window.ratLocale() : "fr-FR";
 const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: curCode(), currencyDisplay: "narrowSymbol" });
 const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const today = () => ymd(new Date()); // date locale (et non UTC)
-const fmtDate = d => d.split("-").reverse().join("/");
+const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
 const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
 const MONTHS = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const PALETTE = ["#00836a","#2f8fd8","#e69a1a","#d9433f","#8a5cf6","#12a5b8","#c2549b","#7a8699","#5f9e2f"];
 const periodLabel = key => {
   const [y, m] = key.split("-").map(Number);
-  const s = new Date(y, m - 1, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const s = new Date(y, m - 1, 1).toLocaleDateString(numLocale(), { month: "long", year: "numeric" });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.80";
+const APP_VERSION = "0.81";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -597,7 +598,7 @@ function render() {
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
-  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); $("#in-lang").value = curLang(); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderDropbox();
 }
@@ -636,7 +637,7 @@ function renderForecast() {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
-      <div class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
+      <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -658,7 +659,7 @@ function renderDashboard() {
   const t0 = today();
   $("#accounts").innerHTML = state.accounts.map(a => {
     const b = accountBalance(state, a.id, t0);
-    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small>${esc(a.name)}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span><strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
   }).join("");
   renderForecast();
   // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
@@ -750,7 +751,7 @@ function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
   const va = fa.value, vc = fc.value;
   fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option>${esc(c)}</option>`).join("");
+  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   fa.value = va; fc.value = vc;
 }
 
@@ -770,7 +771,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " (à venir)" : ""} · ${esc(accName(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
 }
 
@@ -799,7 +800,7 @@ function budgetAlerts() {
   items.sort((a, b) => b.over - a.over || b.s / b.l - a.s / a.l);
   const list = $("#budget-alert-list");
   list.hidden = !(alertOpen && items.length);
-  list.innerHTML = items.map(i => `<li class="${i.over ? "over" : "warn"}"><span><b>${esc(i.c)}</b><small>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} %</small></span></li>`).join("");
+  list.innerHTML = items.map(i => `<li class="${i.over ? "over" : "warn"}"><span><b>${esc(i.c)}</b><small data-notr>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} %</small></span></li>`).join("");
 }
 $("#budget-alert").onclick = () => { alertOpen = !alertOpen; budgetAlerts(); };
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
@@ -818,13 +819,13 @@ function renderBudgets() {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div></div></div>`;
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div></div></div>`;
     }).join("");
-    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary>${esc(acc.name)}${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
+    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
-  $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
+  $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
   $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
 }
 
@@ -854,7 +855,6 @@ $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.prev
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
 const PANES = { compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
-const curLang = () => "fr";
 function renderHome() {
   const m = syncMetaLoad();
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
@@ -862,7 +862,7 @@ function renderHome() {
 }
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
-  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">Touchez une rubrique pour la déplier.</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
 }
 function renderAbout() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
@@ -883,6 +883,7 @@ function showPane(p) {
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
+$("#in-lang").onchange = e => { window.ratSetLang(e.target.value); location.reload(); };
 $("#in-cur").onchange = e => { state.settings.currency = e.target.value; save(); render(); toast("Devise : " + CURS[curCode()]); };
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
@@ -912,7 +913,7 @@ function fillTxCats(keep) {
   if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
   if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
   const cur = keep || formTx.category.value;
-  formTx.category.innerHTML = list.map(c => `<option>${esc(c)}</option>`).join("");
+  formTx.category.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   if (list.includes(cur)) formTx.category.value = cur;
 }
 formTx.account.addEventListener("change", () => fillTxCats());
@@ -1072,7 +1073,7 @@ function fillVirCat(keep) {                                                     
   const bud = state.budgets[formVir.from.value] || {};
   const list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
   const cur = keep !== undefined ? keep : formVir.cat.value;
-  formVir.cat.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option>${esc(c)}</option>`).join("");
+  formVir.cat.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   formVir.cat.value = list.includes(cur) ? cur : "";
 }
 formVir.from.addEventListener("change", () => fillVirCat());
@@ -1229,7 +1230,7 @@ function renderRecurring() {
     ? list.map(r => {
         const nx = nextOccurrence(r, t);
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
-        return `<li data-rec="${r.id}"><div class="l"><b>${esc(r.label)}</b><small>${FREQ[r.freq]}${when} · ${r.to ? esc(accName(r.account)) + " → " + esc(accName(r.to)) : esc(accName(r.account)) + " · " + esc(r.category)}<br>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
+        return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
       }).join("")
     : `<li class="empty">Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…</li>`;
 }
@@ -1239,7 +1240,7 @@ function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formRec.category.innerHTML = sortedCats().map(c => `<option>${esc(c)}</option>`).join("");
+  formRec.category.innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
@@ -1406,7 +1407,7 @@ function decodeBytes(buf) {
 function csvPreview(text) {
   return text.split(/\r?\n/).filter(l => l.trim()).slice(0, 4).map(l => l.replace(/\d{4,}/g, m => "#".repeat(m.length)).replace(/\d+[.,]\d{2}/g, "0,00").slice(0, 120)).join("\n");
 }
-function showCsvHelp(msg) { alert(msg); }
+function showCsvHelp(msg, extra) { alert(window.ratTr(msg) + (extra ? "\n\n" + extra : "")); }
 /* Import bancaire : une fenêtre par compte (choix du compte cible, renommage possible, ou garder le nom actuel) */
 const dlgImp = $("#dlg-imp");
 let impRes = null;
@@ -1457,7 +1458,7 @@ $("#in-csv").onchange = async e => {
   if (buf[0] === 0x50 && buf[1] === 0x4b) return showCsvHelp("Ce fichier est un classeur Excel (.xlsx), pas un CSV. Sur le site de la banque, retéléchargez l'historique en choisissant le format CSV.");
   const text = decodeBytes(buf);
   const rows = parseCSV(text);
-  if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.\n\n" + csvPreview(text));
+  if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.", csvPreview(text));
   const secs = rows.sections.filter(s => s.rows.length);
   const targets = [];                                                           // { rows, accId }
   const kindOf = t => /livret|ldd|epargne|épargne|pel\b/i.test(t) ? "epargne" : "courant";
@@ -1728,7 +1729,7 @@ function renderAcct() {
   $("#acct-state").textContent = on ? "✅" : "";
   $("#acct-stay").checked = stayOn();
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
-  const when = m.lastSync ? new Date(m.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  const when = m.lastSync ? new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
 // Connexion ou création : renvoie true si le compte est rattaché (la synchro est lancée par l'appelant avec first = true)
@@ -1883,7 +1884,7 @@ window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirro
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const hhmm = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const hhmm = t => new Date(t).toLocaleTimeString(numLocale(), { hour: "2-digit", minute: "2-digit" });
 
 async function renderBackupInfo() {
   const last = +lsGet("rat-last-backup") || 0;
@@ -1891,7 +1892,7 @@ async function renderBackupInfo() {
   $("#backup-info").innerHTML =
     `<div>✅ Enregistrement automatique actif${lastSaved ? ` <span class="muted">(dernière modification enregistrée à ${hhmm(lastSaved)})</span>` : ""}</div>` +
     `<div class="muted small" style="margin-top:6px">Stockage protégé par le téléphone : <b>${protectedStorage === null ? "inconnu" : protectedStorage ? "oui" : "non"}</b></div>` +
-    `<div style="margin-top:8px">Dernière sauvegarde exportée : <b>${last ? new Date(last).toLocaleDateString("fr-FR") + (days ? ` (il y a ${days} j)` : " (aujourd'hui)") : "jamais"}</b></div>`;
+    `<div style="margin-top:8px">Dernière sauvegarde exportée : <b>${last ? new Date(last).toLocaleDateString(numLocale()) + (days ? ` (il y a ${days} j)` : " (aujourd'hui)") : "jamais"}</b></div>`;
   // copies automatiques
   try {
     const sel = $("#auto-snaps"), prev = sel.value;
@@ -2242,7 +2243,7 @@ $("#enc-off").onclick = async () => {
 const SH_LS = "rat-shares";
 const shLoad = () => { try { const o = JSON.parse(lsGet(SH_LS)) || {}; return { out: o.out || [], in: o.in || [] }; } catch (e) { return { out: [], in: [] }; } };
 const shStore = o => lsSet(SH_LS, JSON.stringify(o));
-const fmtWhen = t => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const fmtWhen = t => new Date(t).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const shPath = id => "/partage-" + id + ".json";
 const shErr = e => /missing_scope|not_permitted|insufficient/i.test(e.message)
   ? "Autorisations Dropbox manquantes : activez sharing.write et sharing.read dans la console Dropbox (onglet Permissions), puis déconnectez et reconnectez Dropbox ici."

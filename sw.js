@@ -1,6 +1,6 @@
 // Réseau d'abord (les mises à jour s'appliquent dès l'ouverture avec du réseau), cache en secours hors ligne.
-const CACHE = "comptes-0.80";
-const FILES = ["./", "index.html", "style.css", "app.js", "content.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png", "mascot-accueil.png", "mascot-operations.png", "mascot-recurrents.png", "mascot-budgets.png"];
+const CACHE = "comptes-0.81";
+const FILES = ["./", "index.html", "style.css", "app.js", "i18n.js", "i18n-data.js", "content.js", "content-en.js", "content-de.js", "content-it.js", "content-es.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png", "mascot-accueil.png", "mascot-operations.png", "mascot-recurrents.png", "mascot-budgets.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

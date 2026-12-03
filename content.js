@@ -73,8 +73,12 @@ window.RAT_CONTENT.fr = {
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Sécurité › Mon compte."] },
     { i: "👥", t: "Partager un compte", p: [
-      "Un compte commun (avec votre conjoint, par exemple) peut être partagé : Réglages › Confidentialité & partage.",
-      "Vos autres comptes restent privés."] },
+      "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Confidentialité & partage</b>. Vos autres comptes restent privés.",
+      "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
+      "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
+      "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",
+      "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout.",
+      "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès."] },
     { i: "⚙️", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Devise</b> : € / $ / £ (change le symbole, ne convertit pas les montants).",
