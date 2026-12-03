@@ -325,4 +325,4 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .mascot .eye{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
 .mascot .m.on .eye{animation:wink 10s infinite}
 @keyframes wink{0%,94%{opacity:0}95.5%,98%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.mascot .m.on .eye{animation:none}}}
+@media (prefers-reduced-motion:reduce){.mascot .m.on .eye{animation:none}}
