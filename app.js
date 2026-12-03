@@ -433,7 +433,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.40";
+const APP_VERSION = "0.41";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -654,6 +654,7 @@ function renderBudgets() {
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = state.categories.filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
+  $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
 }
 
 /* ===================== Navigation ===================== */

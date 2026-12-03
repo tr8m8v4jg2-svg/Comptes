@@ -103,12 +103,13 @@
     <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</p>
     <div id="budget-alert" class="alert" hidden></div>
     <div id="budgets"></div>
-    <h2>Catégories</h2>
-    <div id="cat-manage" class="chips"></div>
-    <form id="form-cat" class="inline-form">
-      <input name="name" placeholder="Nouvelle catégorie" required>
-      <button class="btn">Ajouter</button>
-    </form>
+    <details class="acc store" id="cat-menu"><summary>🏷️ Catégories <span class="state" id="cat-count"></span></summary><div class="accbody">
+      <div id="cat-manage" class="chips"></div>
+      <form id="form-cat" class="inline-form">
+        <input name="name" placeholder="Nouvelle catégorie" required>
+        <button class="btn">Ajouter</button>
+      </form>
+    </div></details>
   </section>
 
   <!-- Données -->
