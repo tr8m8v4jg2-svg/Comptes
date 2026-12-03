@@ -3461,6 +3461,48 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Abmelden?\n\nIhre Daten werden von diesem Gerät entfernt (sie bleiben in Ihrem Konto und kehren bei der nächsten Anmeldung zurück). Danach kann sich eine andere Person mit ihrem eigenen Konto anmelden.",
 "Disconnettersi?\n\nI tuoi dati vengono rimossi da questo dispositivo (restano nel tuo account e torneranno al prossimo accesso). Un'altra persona potrà quindi accedere con il proprio account.",
 "¿Cerrar sesión?\n\nTus datos se eliminan de este dispositivo (siguen en tu cuenta y volverán al iniciar sesión de nuevo). Otra persona podrá entonces iniciar sesión con su propia cuenta."
+],
+"Invitation à partager un compte": [
+"Invitation to share an account",
+"Einladung zum Teilen eines Kontos",
+"Invito a condividere un conto",
+"Invitación para compartir una cuenta"
+],
+"vous invite à partager le compte": [
+"invites you to share the account",
+"lädt Sie ein, das Konto zu teilen",
+"ti invita a condividere il conto",
+"te invita a compartir la cuenta"
+],
+"Pour accepter, saisissez le code d'invitation qu'elle vous a transmis.": [
+"To accept, enter the invitation code they sent you.",
+"Zum Annehmen geben Sie den Einladungscode ein, den Sie erhalten haben.",
+"Per accettare, inserisci il codice d'invito che ti ha inviato.",
+"Para aceptar, introduce el código de invitación que te ha enviado."
+],
+"Répondre": [
+"Reply",
+"Antworten",
+"Rispondi",
+"Responder"
+],
+"Ignorer": [
+"Dismiss",
+"Ignorieren",
+"Ignora",
+"Ignorar"
+],
+"Nouvelle invitation de partage reçue": [
+"New sharing invitation received",
+"Neue Einladung zum Teilen erhalten",
+"Nuovo invito di condivisione ricevuto",
+"Nueva invitación para compartir recibida"
+],
+"Nouvelles invitations de partage reçues": [
+"New sharing invitations received",
+"Neue Einladungen zum Teilen erhalten",
+"Nuovi inviti di condivisione ricevuti",
+"Nuevas invitaciones para compartir recibidas"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -3543,6 +3585,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Letztes Backup vor {1} Tagen exportiert. Denken Sie an ein neues.",
 "Ultimo backup esportato {1} giorni fa. Ricordati di farne uno.",
 "Última copia exportada hace {1} días. Acuérdate de hacer otra."
+]
+],
+[
+"{} a accepté l'invitation : le compte « {} » est maintenant partagé.",
+[
+"{1} accepted the invitation: the account “{2}” is now shared.",
+"{1} hat die Einladung angenommen: Das Konto „{2}“ ist jetzt geteilt.",
+"{1} ha accettato l'invito: il conto « {2} » è ora condiviso.",
+"{1} ha aceptado la invitación: la cuenta « {2} » ya está compartida."
 ]
 ],
 [

@@ -66,6 +66,7 @@
 <main>
   <!-- Tableau de bord -->
   <section id="view-dashboard" class="view active">
+    <div id="invites" class="invite" hidden></div>
     <div id="guide" class="guide" hidden></div>
     <div id="reminders" class="remind" hidden></div>
     <div id="hero" class="hero" hidden></div>
@@ -604,6 +605,7 @@
 <div class="modal" id="dlg-share-join" hidden>
   <form class="sheet" id="form-share-join">
     <h3>Rejoindre un partage</h3>
+    <p class="muted small" id="sj-info" hidden></p>
     <label>Code d'invitation<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
     <p class="muted small">Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.</p>
     <p class="neg small" id="sj-msg"></p>

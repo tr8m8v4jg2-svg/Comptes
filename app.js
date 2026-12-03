@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.27";
+const APP_VERSION = "0.26.12.03.28";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2664,7 +2664,8 @@ async function shareSyncAll(m) {
   const list = shGet(); if (!list.length) return notes;
   for (const rec of list) {
     try {
-      const res = await shareSyncOne(m, rec);
+      const was = !!rec.joined, res = await shareSyncOne(m, rec);
+      if (rec.role === "owner" && !was && rec.joined && res !== "gone") notes.push((rec.email || "L'autre personne") + " a accepté l'invitation : le compte « " + rec.label + " » est maintenant partagé.");
       if (res === "gone") {
         await shareDrop(m, rec);
         notes.push(rec.role === "owner" ? "Partage « " + rec.label + " » supprimé." : "Le partage « " + rec.label + " » a été arrêté. Une copie du compte reste sur cet appareil.");
@@ -2703,6 +2704,42 @@ function renderShares() {
       `<button class="btn danger" type="button" data-sh-stop="${esc(r.sid)}">${owner ? "Arrêter le partage" : "Quitter le partage"}</button></div></div>`;
   }).join("") : `<p class="muted small">Aucun compte partagé pour l'instant.</p>`;
 }
+
+/* ---- Invitations reçues : carte sur l'accueil quand quelqu'un propose de partager un compte avec vous ---- */
+let invites = [];
+const invIgnored = () => { try { return JSON.parse(lsGet("rat-inv-ign") || "[]"); } catch (e) { return []; } };
+async function shPendingInvites() {
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady() || gated || navigator.onLine === false || !m0.email) return [];
+  const m = await fbToken(m0);
+  const r = await fsFetch(m, ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "shares" }], where: { fieldFilter: { field: { fieldPath: "guestEmail" }, op: "EQUAL", value: { stringValue: String(m0.email).toLowerCase() } } }, limit: 20 } }) });
+  if (!r.ok) return [];                                                          // règles pas encore à jour, ou pas de droit : on reste silencieux
+  const mine = new Set(shGet().map(x => x.sid)), ign = invIgnored();
+  return (await r.json()).filter(x => x.document).map(x => {
+    const f = x.document.fields || {}, sv = k => (f[k] || {}).stringValue || "", mem = (((f.members || {}).arrayValue || {}).values || []).map(v => v.stringValue);
+    return { sid: x.document.name.split("/").pop(), ownerEmail: sv("ownerEmail"), label: sv("label"), joined: mem.includes(m0.uid) };
+  }).filter(x => !x.joined && !mine.has(x.sid) && !ign.includes(x.sid));
+}
+function renderInvites() {
+  const box = $("#invites"); if (!box) return;
+  box.hidden = !invites.length;
+  box.innerHTML = invites.map(i => `<div class="inv"><div class="inv-t"><b>👥 <span>Invitation à partager un compte</span></b><br><span data-notr>${esc(i.ownerEmail)}</span> <span>vous invite à partager le compte</span> <b data-notr>« ${esc(i.label)} »</b>.<br><small class="muted">Pour accepter, saisissez le code d'invitation qu'elle vous a transmis.</small></div><div class="inv-b"><button type="button" class="btn" data-inv-go="${esc(i.sid)}">Répondre</button><button type="button" class="linkbtn" data-inv-ign="${esc(i.sid)}">Ignorer</button></div></div>`).join("");
+  const mas = document.getElementById("mascot"); mas.classList.toggle("has-news", invites.length > 0);
+  let dot = mas.querySelector(".news-dot"); if (!dot) { dot = document.createElement("i"); dot.className = "news-dot"; dot.setAttribute("aria-hidden", "true"); mas.appendChild(dot); } dot.hidden = !invites.length;
+}
+let invBusy = false;
+async function checkInvites() {
+  if (invBusy) return; invBusy = true;
+  try { const before = invites.map(i => i.sid).join(); invites = await shPendingInvites(); renderInvites(); if (invites.map(i => i.sid).join() !== before && invites.length && !document.querySelector("dialog[open]")) toast(invites.length > 1 ? "Nouvelles invitations de partage reçues" : "Nouvelle invitation de partage reçue"); }
+  catch (e) { /* silencieux */ } finally { invBusy = false; }
+}
+$("#invites").addEventListener("click", e => {
+  const go = e.target.closest("[data-inv-go]"), ig = e.target.closest("[data-inv-ign]");
+  if (go) { const i = invites.find(x => x.sid === go.dataset.invGo); openSettings(true); showPane("partage"); $("#share-join").click(); const inf = $("#sj-info"); if (inf && i) { inf.hidden = false; inf.textContent = ""; inf.append(i.ownerEmail + " → « " + i.label + " »"); } }
+  else if (ig) { lsSet("rat-inv-ign", JSON.stringify([...invIgnored(), ig.dataset.invIgn])); invites = invites.filter(x => x.sid !== ig.dataset.invIgn); renderInvites(); }
+});
+setInterval(() => { if (document.visibilityState === "visible" && !gated) checkInvites(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gated) checkInvites(); });
+setTimeout(() => { if (!gated) checkInvites(); }, 2500);
 const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
 const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Compte & synchronisation)"); return false; };
 const ctGet = () => { try { const a = JSON.parse(lsGet("rat-contacts")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
@@ -2746,14 +2783,14 @@ $("#form-share-new").onsubmit = async e => {
 $("#si-close").onclick = () => dlgShI.close();
 $("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#si-code").textContent.replace("\n", "-")); toast("Code copié"); } catch (e) { toast("Copiez le code à la main"); } };
 $("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: window.ratTr("Invitation à partager un compte dans Rat d'Or. Code d'invitation :") + " " + $("#si-code").textContent.replace("\n", "-") + "\n" + window.ratTr("Dans l'appli : Réglages › Confidentialité & partage › Rejoindre un partage.") }); } catch (e) {} };
-$("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; openDlg(dlgShJ); };
+$("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; { const inf = $("#sj-info"); if (inf) inf.hidden = true; } openDlg(dlgShJ); };
 $("#sj-cancel").onclick = () => dlgShJ.close();
 $("#form-share-join").onsubmit = async e => {
   e.preventDefault();
   const btn = $("#sj-ok"), msg = $("#sj-msg"); btn.disabled = true; msg.textContent = "";
   try {
     const rec = await shareJoin($("#sj-code").value, d => confirm(`Rejoindre le partage « ${d.label} » proposé par ${d.ownerEmail} ?\n\nVous pourrez tous les deux ajouter, modifier et supprimer des opérations de ce compte.`));
-    if (rec) { dlgShJ.close(); renderShares(); render(); toast("Compte partagé ajouté"); }
+    if (rec) { dlgShJ.close(); renderShares(); render(); toast("Compte partagé ajouté"); checkInvites(); }
   } catch (err) { msg.textContent = window.ratTr(err.message); }
   btn.disabled = false;
 };
