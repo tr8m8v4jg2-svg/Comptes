@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.23";
+const APP_VERSION = "0.26.12.03.24";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1891,6 +1891,12 @@ async function fbPost(url, body) {
   return j;
 }
 const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
+// Mot de passe oublié : l'e-mail renvoie vers la page Firebase ; le lien « Continuer » ramène ensuite dans l'appli (sans lui, la demande part quand même)
+async function resetMail(email) {
+  const cont = location.origin + location.pathname.replace(/[^/]*$/, "");
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: cont }); }
+  catch (e) { if (/connexion internet/.test(e.message)) throw e; await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); }
+}
 function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, idToken: j.idToken || j.id_token, refresh: j.refreshToken || j.refresh_token || m.refresh, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; }
 async function fbToken(m) {
   if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
@@ -2117,7 +2123,7 @@ $("#acct-login").onclick = () => acctSign(false);
 $("#acct-create").onclick = () => acctSign(true);
 $("#acct-forgot").onclick = async () => {
   const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données."; } catch (e) { msg.textContent = e.message; }
+  try { await resetMail(email); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données."; } catch (e) { msg.textContent = e.message; }
 };
 $("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
 const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
@@ -2170,7 +2176,7 @@ $("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
 $("#gate-create").onclick = () => gateSubmit(true);
 $("#gate-forgot").onclick = async () => {
   const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées."; } catch (err) { msg.textContent = err.message; }
+  try { await resetMail(email); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées."; } catch (err) { msg.textContent = err.message; }
 };
 gateInit();
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
