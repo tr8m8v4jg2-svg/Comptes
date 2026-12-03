@@ -312,3 +312,14 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .rec-actions{display:flex;gap:10px}
 .rec-actions .btn{flex:1 1 0;min-width:0;min-height:46px;padding:0 8px;font-size:14px;text-align:center;white-space:nowrap}
 #rec-summary{margin-top:14px}
+
+/* Mascotte dans l'en-tête */
+.topbar{padding:6px 16px 0;min-height:104px;align-items:flex-end;gap:6px;background:radial-gradient(110% 170% at 28% 100%,#0b4a38,#073227 75%)}
+.topbar .logo-btn{align-self:center;width:30px;height:30px;justify-content:center;opacity:.7}
+.topbar .logo-btn .gear{font-size:19px;margin:0;opacity:1}
+.topbar .total{align-self:center}
+.mascot{position:relative;flex:1;height:98px;max-width:168px;margin-left:2px}
+.mascot img{position:absolute;left:0;bottom:0;height:100%;width:auto;opacity:0;transition:opacity .35s;transform-origin:50% 100%}
+.mascot img.on{opacity:1;animation:mbob 3.2s ease-in-out infinite}
+@keyframes mbob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
+@media (prefers-reduced-motion:reduce){.mascot img.on{animation:none}}

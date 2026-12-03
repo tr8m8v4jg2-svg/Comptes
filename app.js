@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.60";
+const APP_VERSION = "0.61";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -703,6 +703,7 @@ function renderBudgets() {
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
+  document.querySelectorAll("#mascot img").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
   window.scrollTo(0, 0);

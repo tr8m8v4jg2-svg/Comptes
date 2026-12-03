@@ -32,7 +32,8 @@
 </div>
 <script>try{if(localStorage.getItem("rat-lock"))document.getElementById("lock").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <h1><button type="button" class="logo-btn" id="logo-btn" aria-label="Ouvrir les réglages"><img class="logo" src="icon-192.png" alt="" width="34" height="34"> Rat d'Or <span class="gear" aria-hidden="true">⚙︎</span></button></h1>
+  <button type="button" class="logo-btn" id="logo-btn" aria-label="Ouvrir les réglages"><span class="gear" aria-hidden="true">⚙︎</span></button>
+  <div class="mascot" id="mascot" aria-hidden="true"><img data-m="dashboard" class="on" src="mascot-accueil.png" alt=""><img data-m="transactions" src="mascot-operations.png" alt=""><img data-m="recurring" src="mascot-recurrents.png" alt=""><img data-m="budgets" src="mascot-budgets.png" alt=""></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
