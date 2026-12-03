@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked")}catch(e){}</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(_s&&_s.uid&&localStorage.getItem("rat-stay")==="0")document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
 <div id="lock" hidden>
@@ -31,6 +31,21 @@
   </div>
 </div>
 <script>try{if(localStorage.getItem("rat-lock"))document.getElementById("lock").hidden=false}catch(e){}</script>
+<div id="gate" hidden>
+  <div class="lock-box">
+    <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
+    <h2>Connexion</h2>
+    <p class="muted">Saisissez votre mot de passe pour ouvrir vos comptes.</p>
+    <form id="gate-form" style="width:100%;display:flex;flex-direction:column;gap:10px">
+      <input id="gate-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="gate-pass" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe">
+      <button class="btn" type="submit">Se connecter</button>
+      <p class="muted small" id="gate-msg" style="margin:0"></p>
+    </form>
+    <button class="linkbtn dark" id="gate-forgot" type="button">Mot de passe oublié ?</button>
+  </div>
+</div>
+<script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
   <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="recurring"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
@@ -140,6 +155,7 @@
     </div>
     <div id="acct-on" hidden>
       <p id="acct-status" style="margin-top:0"></p>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="acct-stay" style="margin-top:3px;width:20px;height:20px;flex:none"><span>Rester connecté sur cet appareil<br><small class="muted">Décoché : le mot de passe est demandé à chaque ouverture de l'appli.</small></span></label>
       <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
     </div>
     <h2>Où sont enregistrées mes données ?</h2>

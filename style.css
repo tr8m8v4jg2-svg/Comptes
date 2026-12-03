@@ -353,3 +353,10 @@ body.dev-tablet .tabs button{flex:0 1 190px}
 body.dev-tablet .fab{right:var(--padx)}
 body.dev-tablet .cards{grid-template-columns:repeat(4,1fr)}
 body.dev-tablet #rec-list,body.dev-tablet #budgets{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}
+
+/* Écran de connexion (si « rester connecté » est décoché) */
+html.gated body>*:not(#gate):not(script){display:none!important}
+#gate{position:fixed;inset:0;z-index:99;background:var(--accent-dark);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+#gate[hidden]{display:none!important}
+#gate input{width:100%;box-sizing:border-box;min-height:46px;padding:0 12px;border-radius:10px;border:0;background:#fff;color:#16302a;font-size:16px}
+#gate .btn{width:100%}

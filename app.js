@@ -548,7 +548,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.71";
+const APP_VERSION = "0.72";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1527,6 +1527,8 @@ const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId
 const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
 const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
 let syncBusy = false, syncTimer = null, syncMsg = "";
+let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
+const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
 const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé." };
 async function fbPost(url, body) {
   let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
@@ -1589,7 +1591,7 @@ const adoptRemote = (payload) => {      // remplace les données locales (vierge
   return { state: normalize(buildFromEntities(ents, fresh())), stamps, dels: payload.dels || {}, snap };
 };
 async function syncNow(first) {
-  let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || !fbReady()) return false;
+  let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
   syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
   try {
@@ -1613,11 +1615,12 @@ async function syncNow(first) {
   } catch (e) { const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = ""; }
   syncBusy = false; renderAcct(); return true;
 }
-function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
 function renderAcct() {
   const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
   $("#acct-off").hidden = on; $("#acct-on").hidden = !on;
   $("#acct-state").textContent = on ? "✅" : "";
+  $("#acct-stay").checked = stayOn();
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
@@ -1643,6 +1646,26 @@ $("#acct-forgot").onclick = async () => {
   const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
   try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "Un e-mail de réinitialisation vient d'être envoyé (pensez aux courriers indésirables)."; } catch (e) { msg.textContent = e.message; }
 };
+$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
+function gateInit() { const m = syncMetaLoad(); $("#gate-email").value = (m && m.email) || ""; }
+function gateOpen() { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(false); }
+$("#gate-form").onsubmit = async e => {
+  e.preventDefault();
+  const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
+  if (!m || !m.uid) return gateOpen();
+  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
+  msg.textContent = "Connexion…";
+  try {
+    const j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true });
+    if ((j.localId || "") !== m.uid) { msg.textContent = "Ce n'est pas le compte de cet appareil."; return; }
+    syncMetaSave(tokenFrom(j, m)); $("#gate-pass").value = ""; msg.textContent = ""; gateOpen();
+  } catch (err) { msg.textContent = err.message; }
+};
+$("#gate-forgot").onclick = async () => {
+  const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail de réinitialisation envoyé."; } catch (err) { msg.textContent = err.message; }
+};
+gateInit();
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
 $("#acct-out").onclick = () => { if (!confirm("Se déconnecter ? Les données restent sur cet appareil, mais ne seront plus synchronisées.")) return; localStorage.removeItem(SYNC_LS); renderAcct(); toast("Déconnecté"); };
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
