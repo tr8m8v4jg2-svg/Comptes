@@ -477,3 +477,5 @@ body.sel-mode #tx-list li.sel-on{background:var(--accent-soft)}
 .rm .linkbtn{flex:none;font-size:14px;padding:2px 4px}
 .rm-ok{display:block;margin:4px 0 0 auto;color:var(--muted)!important}
 .remind .linkbtn{color:var(--accent)!important}.remind .rm-ok{color:var(--muted)!important}
+
+img.emo{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.38em;margin:0 .05em;object-fit:contain;-webkit-user-drag:none;user-select:none}
