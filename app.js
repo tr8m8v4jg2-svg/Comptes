@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.47";
+const APP_VERSION = "0.48";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -618,20 +618,26 @@ function renderTransactions() {
     : `<li class="empty">Aucune opération</li>`;
 }
 
+let alertOpen = false;
 function budgetAlerts() {
-  let over = 0, warn = 0;
+  let over = 0, warn = 0; const items = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
-    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; }
+    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ acc: acc.name, c, s, l, over: s > l }); }
   }
   const tab = document.querySelector('.tabs button[data-view=budgets]');
   tab.classList.toggle("alert-over", over > 0); tab.classList.toggle("alert-warn", over === 0 && warn > 0);
   const box = $("#budget-alert");
   box.hidden = !(over || warn);
   box.className = "alert " + (over ? "over" : "warn");
-  box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
+  box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ") + (alertOpen ? "  ▴" : "  ▾");
+  items.sort((a, b) => b.over - a.over || b.s / b.l - a.s / a.l);
+  const list = $("#budget-alert-list");
+  list.hidden = !(alertOpen && items.length);
+  list.innerHTML = items.map(i => `<li class="${i.over ? "over" : "warn"}"><span><b>${esc(i.c)}</b><small>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} %</small></span></li>`).join("");
 }
+$("#budget-alert").onclick = () => { alertOpen = !alertOpen; budgetAlerts(); };
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
 const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
 function renderBudgets() {
@@ -663,7 +669,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.body.classList.remove("in-settings");
-  if (b.dataset.view === "budgets") { openBud.clear(); $("#cat-menu").open = false; renderBudgets(); }   // onglet Budgets : tout replié à l'arrivée
+  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); $("#cat-menu").open = false; renderBudgets(); }   // onglet Budgets : tout replié à l'arrivée
   window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)

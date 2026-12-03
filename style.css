@@ -238,3 +238,11 @@ body.in-settings .pgrab{display:none}
 
 .bsbar{height:8px;margin:8px 0 4px}
 .sheet label.check{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--text,inherit)}.sheet label.check input{width:22px;height:22px;margin:0;flex:none}
+
+#budget-alert{cursor:pointer}
+.alert-list{list-style:none;margin:-4px 0 12px;padding:4px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line)}
+.alert-list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.alert-list li:first-child{border-top:0}
+.alert-list small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.alert-list li span:last-child{text-align:right}
+.alert-list li.warn span:last-child{color:var(--warn)}.alert-list li.over span:last-child{color:var(--neg)}
