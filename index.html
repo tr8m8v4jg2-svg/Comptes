@@ -143,7 +143,7 @@
       <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
     </div>
     <h2>Où sont enregistrées mes données ?</h2>
-    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox et/ou Google Drive. Les trois options peuvent être utilisées en même temps ; chacune a son aide « Installation » juste en dessous.</p>
+    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox, et les synchroniser entre appareils avec votre compte (section ci-dessus).</p>
     <details class="acc store"><summary>☁️ Stockage Dropbox <small class="tag">automatique</small><span class="state" id="dbx-state"></span></summary><div class="accbody">
     <div class="panel" id="dbx-panel">
       <div id="dbx-off">
@@ -179,37 +179,6 @@
       <p class="muted small"><b>Si le bouton ne répond pas :</b> fermez et rouvrez l'appli, puis réessayez. <b>Pour utiliser votre propre application Dropbox</b> (au lieu de la clé fournie) : dropbox.com/developers/apps/create → « Scoped access » → « App folder » → nommez-la → onglet Permissions : cochez files.content.write, files.content.read, sharing.write, sharing.read, puis « Submit » → onglet Settings : copiez la « App key » dans le champ ci-dessus.</p>
     </div></details>
     </div></details>
-    <details class="acc store"><summary>🗂️ Stockage Google Drive <small class="tag">semi-auto</small><span class="state" id="gd-state"></span></summary><div class="accbody">
-    <div class="panel" id="gd-panel">
-      <div id="gd-off">
-        <p class="muted small" style="margin-top:0">Le fichier « rat-dor.json » est mis à jour dans un dossier caché de votre Google Drive à chaque modification. Google n'autorise la connexion qu'une heure : elle se renouvelle d'un toucher à l'ouverture de l'appli.</p>
-        <label class="field">Identifiant client Google (Client ID)
-          <input id="gd-client" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com">
-        </label>
-        <button class="btn" id="gd-connect" type="button" style="margin-top:10px">Connecter Google Drive</button>
-      </div>
-      <div id="gd-on" hidden>
-        <div id="gd-status"></div>
-        <div class="stack" style="margin-top:12px">
-          <button class="btn" id="gd-now" type="button">Envoyer maintenant</button>
-          <button class="btn ghost" id="gd-restore" type="button">Restaurer depuis Google Drive</button>
-          <button class="btn danger" id="gd-disconnect" type="button">Déconnecter Google Drive</button>
-        </div>
-      </div>
-    </div>
-    <details class="acc help"><summary>❓ Aide : installer Google Drive</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Une seule fois, environ 15 minutes. Il faut créer un « ID client » chez Google (c'est gratuit, et il ne donne accès qu'à un dossier caché de votre Drive).</p>
-      <ol class="steps">
-        <li>Dans Safari, ouvrez <b>console.cloud.google.com</b> et connectez-vous. Créez un projet (ex. « Rat d'Or »).</li>
-        <li>Menu <b>API et services → Bibliothèque</b> : cherchez <b>Google Drive API</b> et touchez « Activer ».</li>
-        <li><b>Écran de consentement OAuth</b> : type « Externe », renseignez le nom de l'appli et votre e-mail. Ajoutez le champ d'application <code>…/auth/drive.appdata</code>, puis « Publier l'application » (passage en production).</li>
-        <li><b>Identifiants → Créer des identifiants → ID client OAuth</b> : type « Application Web ». Dans « Origines JavaScript autorisées », saisissez <code>https://tr8m8v4jg2-svg.github.io</code>.</li>
-        <li>Copiez l'<b>ID client</b> (il se termine par <code>.apps.googleusercontent.com</code>), collez-le dans le champ ci-dessus, puis touchez <b>« Connecter Google Drive »</b>.</li>
-        <li>Acceptez dans la fenêtre Google. Vous devez lire « ✅ Google Drive connecté ».</li>
-      </ol>
-      <p class="muted small"><b>À savoir :</b> Google n'accorde la connexion qu'une heure. Ensuite, un simple toucher sur l'écran à l'ouverture de l'appli la renouvelle et envoie les modifications en attente.</p>
-    </div></details>
-    </div></details>
     <details class="acc store"><summary>📱 Stockage appareil <small class="tag">actif</small><span class="state">✅</span></summary><div class="accbody">
     <div class="panel" id="backup-info"></div>
     <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
@@ -225,7 +194,7 @@
         <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
         <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
       </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde dans Fichiers, Dropbox ou Google Drive.</p>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte, Fichiers ou Dropbox).</p>
     </div></details>
     </div></details>
     <h2>Sécurité &amp; partage</h2>
