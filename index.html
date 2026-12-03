@@ -161,42 +161,7 @@
       <div class="rec-actions" style="margin-top:8px"><button class="btn ghost" id="acct-pw" type="button">Changer le mot de passe</button><button class="btn ghost" id="acct-newrec" type="button">Nouveau code de récupération</button></div>
     </div>
     <h2>Où sont enregistrées mes données ?</h2>
-    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox, et les synchroniser entre appareils avec votre compte (section ci-dessus).</p>
-    <details class="acc store"><summary>☁️ Stockage Dropbox <small class="tag">automatique</small><span class="state" id="dbx-state"></span></summary><div class="accbody">
-    <div class="panel" id="dbx-panel">
-      <div id="dbx-off">
-        <p class="muted small" style="margin-top:0">Un fichier « rat-dor.json » est mis à jour tout seul dans votre Dropbox à chaque modification (dossier Applications). Vous ne donnez l'autorisation qu'une fois.</p>
-        <label class="field">Clé d'application Dropbox
-          <input id="dbx-key" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. a1b2c3d4e5f6g7h">
-        </label>
-        <button class="btn" id="dbx-open" type="button" style="margin-top:10px">1. Autoriser dans Dropbox</button>
-        <p class="muted small">Dropbox s'ouvre et affiche un code : copiez-le, revenez ici et collez-le ci-dessous.</p>
-        <label class="field">Code reçu
-          <input id="dbx-code" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </label>
-        <button class="btn ghost" id="dbx-finish" type="button" style="margin-top:10px">2. Valider le code</button>
-      </div>
-      <div id="dbx-on" hidden>
-        <div id="dbx-status"></div>
-        <div class="stack" style="margin-top:12px">
-          <button class="btn" id="dbx-now" type="button">Envoyer maintenant</button>
-          <button class="btn ghost" id="dbx-restore" type="button">Restaurer depuis Dropbox</button>
-          <button class="btn danger" id="dbx-disconnect" type="button">Déconnecter Dropbox</button>
-        </div>
-      </div>
-    </div>
-    <details class="acc help"><summary>❓ Aide : installer Dropbox</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">La clé de l'application est déjà renseignée : vous n'avez qu'à autoriser l'accès.</p>
-      <ol class="steps">
-        <li>Ayez un compte Dropbox (gratuit). Connectez-vous dans Safari sur dropbox.com si besoin.</li>
-        <li>Touchez <b>« 1. Autoriser dans Dropbox »</b>. Une page Dropbox s'ouvre.</li>
-        <li>Touchez <b>Autoriser</b>. Dropbox affiche un code : copiez-le.</li>
-        <li>Revenez dans Rat d'Or, collez le code dans « Code reçu », puis touchez <b>« 2. Valider le code »</b>.</li>
-        <li>Vous devez lire « ✅ Dropbox connecté ». Touchez « Envoyer maintenant » pour vérifier : un fichier <code>rat-dor.json</code> apparaît dans Dropbox, dossier Applications.</li>
-      </ol>
-      <p class="muted small"><b>Si le bouton ne répond pas :</b> fermez et rouvrez l'appli, puis réessayez. <b>Pour utiliser votre propre application Dropbox</b> (au lieu de la clé fournie) : dropbox.com/developers/apps/create → « Scoped access » → « App folder » → nommez-la → onglet Permissions : cochez files.content.write, files.content.read, sharing.write, sharing.read, puis « Submit » → onglet Settings : copiez la « App key » dans le champ ci-dessus.</p>
-    </div></details>
-    </div></details>
+    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (section ci-dessus).</p>
     <details class="acc store"><summary>📱 Stockage appareil <small class="tag">actif</small><span class="state">✅</span></summary><div class="accbody">
     <div class="panel" id="backup-info"></div>
     <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
@@ -212,7 +177,7 @@
         <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
         <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
       </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte, Fichiers ou Dropbox).</p>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte ou Fichiers).</p>
     </div></details>
     </div></details>
     <h2>Sécurité &amp; partage</h2>
@@ -242,13 +207,32 @@
           <button class="btn" id="enc-on" type="button">Activer le chiffrement</button>
           <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
         </div>
-        <p class="muted small">Le fichier envoyé dans Dropbox et les exports sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
+        <p class="muted small">Les exports de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
       </div>
     </details>
     <details class="acc">
       <summary>👥 Partage entre personnes</summary>
       <div class="accbody">
         <p class="muted small" style="margin-top:0">Vos données ne sont jamais visibles par quelqu'un d'autre, sauf si vous créez un partage et lui remettez le lien <b>et</b> le code secret. Il voit uniquement les comptes cochés, en lecture seule. Vous pouvez arrêter à tout moment. Dropbox doit être connecté chez vous et chez lui.</p>
+        <h3 class="sub">Connexion Dropbox <span class="state" id="dbx-state"></span></h3>
+        <div class="panel" id="dbx-panel">
+          <div id="dbx-off">
+            <p class="muted small" style="margin-top:0">Dropbox ne sert qu'à transmettre un partage en lecture seule à une autre personne (lien + code). Vos sauvegardes et la synchronisation passent par votre compte, pas par Dropbox.</p>
+            <label class="field">Clé d'application Dropbox
+              <input id="dbx-key" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. a1b2c3d4e5f6g7h">
+            </label>
+            <button class="btn" id="dbx-open" type="button" style="margin-top:10px">1. Autoriser dans Dropbox</button>
+            <p class="muted small">Dropbox s'ouvre et affiche un code : copiez-le, revenez ici et collez-le ci-dessous.</p>
+            <label class="field">Code reçu
+              <input id="dbx-code" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false">
+            </label>
+            <button class="btn ghost" id="dbx-finish" type="button" style="margin-top:10px">2. Valider le code</button>
+          </div>
+          <div id="dbx-on" hidden>
+            <div id="dbx-status"></div>
+            <div class="stack" style="margin-top:12px"><button class="btn danger" id="dbx-disconnect" type="button">Déconnecter Dropbox</button></div>
+          </div>
+        </div>
         <h3 class="sub">Ce que je partage</h3>
         <div id="share-out"></div>
         <button class="btn" id="share-new" type="button">+ Partager mes comptes</button>

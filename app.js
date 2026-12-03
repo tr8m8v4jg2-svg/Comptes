@@ -563,7 +563,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.78";
+const APP_VERSION = "0.79";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1840,7 +1840,7 @@ $("#acct-out").onclick = async () => {
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
 
-window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); syncQueue(); };
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); syncQueue(); };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -1863,7 +1863,7 @@ async function renderBackupInfo() {
   } catch (e) {}
   // bandeau de rappel : jamais exporté ou plus de 7 jours, et des données à protéger
   const snoozed = lsGet("rat-snooze") === today();
-  const dlast = dbxLoad().lastSync || 0, anyLast = Math.max(last, dlast), anyDays = anyLast ? Math.floor((Date.now() - anyLast) / 864e5) : null;
+  const anyLast = last, anyDays = anyLast ? Math.floor((Date.now() - anyLast) / 864e5) : null;
   const need = state.transactions.length > 0 && !snoozed && (!anyLast || anyDays >= 7);
   $("#backup-banner").hidden = !need;
   if (need) $("#backup-msg").textContent = last ? `Dernière sauvegarde exportée il y a ${days} jours. Pensez à en faire une.` : "Vous n'avez encore jamais exporté de sauvegarde. Faites-en une pour ne rien perdre.";
@@ -1894,14 +1894,13 @@ $("#btn-restore-snap").onclick = async () => {
 };
 if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 
-/* ===================== Sauvegarde automatique Dropbox =====================
-   Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller), puis le fichier
-   « rat-dor.json » du dossier d'application Dropbox est réécrit après chaque modification. */
+/* ===================== Connexion Dropbox (uniquement pour le partage) =====================
+   Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller). */
 const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "vx3n7wqx6hphr33";   // clé d'application : peut être pré-remplie ici
 const dbxLoad = () => { try { return JSON.parse(lsGet(DBX_LS)) || {}; } catch (e) { return {}; } };
 const dbxStore = o => lsSet(DBX_LS, JSON.stringify(o));
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-let dbxTimer = null, dbxBusy = false, dbxMsg = "";
+
 
 async function dbxToken(params) {
   const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
@@ -1934,7 +1933,7 @@ async function dbxFinish() {
     const j = await dbxToken({ code, grant_type: "authorization_code", client_id: d.appKey, code_verifier: d.verifier });
     dbxStore({ appKey: d.appKey, refresh: j.refresh_token, access: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 - 60000 });
     $("#dbx-code").value = "";
-    toast("Dropbox connecté"); renderDropbox(); dbxSync();
+    toast("Dropbox connecté"); renderDropbox(); dbxCleanup();
   } catch (e) { toast("Code refusé : " + e.message); }
 }
 async function dbxAccess(force) {
@@ -1954,33 +1953,15 @@ async function dbxCall(url, headers, body) {
     return r;
   }
 }
-function dbxQueue() {
-  if (!dbxLoad().refresh) return;
-  clearTimeout(dbxTimer); dbxTimer = setTimeout(dbxSync, 2500);   // regroupe les modifications rapprochées
-}
-async function dbxSync() {
-  if (!dbxLoad().refresh || dbxBusy) return;
-  if (navigator.onLine === false) { dbxMsg = "en attente de connexion"; renderDropbox(); return; }
-  dbxBusy = true; dbxMsg = "envoi en cours…"; renderDropbox();
-  try {
-    await dbxCall("https://content.dropboxapi.com/2/files/upload",
-      { "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE, mode: "overwrite", mute: true }), "Content-Type": "application/octet-stream" }, await serializeBackup(state));
-    dbxStore({ ...dbxLoad(), lastSync: Date.now(), error: "" }); dbxMsg = "";
-  } catch (e) { dbxStore({ ...dbxLoad(), error: e.message }); dbxMsg = ""; }
-  try { await shareSyncAll(); } catch (e) {}
-  dbxBusy = false; renderDropbox(); renderBackupInfo();
-}
-async function dbxRestore() {
-  if (!confirm("Remplacer les données actuelles par le fichier Dropbox ?")) return;
-  try {
-    const r = await dbxCall("https://content.dropboxapi.com/2/files/download", { "Dropbox-API-Arg": JSON.stringify({ path: DBX_FILE }) });
-    const s = await parseBackup(await r.text());
-    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("fichier invalide");
-    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Données restaurées depuis Dropbox");
-  } catch (e) { toast("Restauration impossible : " + e.message); }
+// Nettoyage unique : l'ancienne sauvegarde automatique « rat-dor.json » est supprimée du Dropbox (ce n'est plus utilisé)
+async function dbxCleanup() {
+  const d = dbxLoad(); if (!d.refresh || d.cleaned || navigator.onLine === false) return;
+  try { await dbxCall("https://api.dropboxapi.com/2/files/delete_v2", { "Content-Type": "application/json" }, JSON.stringify({ path: DBX_FILE })); }
+  catch (e) { if (!/not_found/i.test(e.message)) return; }
+  dbxStore({ ...dbxLoad(), cleaned: true });
 }
 function dbxDisconnect() {
-  if (!confirm("Déconnecter Dropbox ? Le fichier déjà envoyé reste dans votre Dropbox.")) return;
+  if (!confirm("Déconnecter Dropbox ? Les partages en cours ne seront plus mis à jour.")) return;
   const d = dbxLoad(); dbxStore({ appKey: d.appKey }); renderDropbox(); renderBackupInfo(); toast("Dropbox déconnecté");
 }
 function renderDropbox() {
@@ -1988,16 +1969,11 @@ function renderDropbox() {
   $("#dbx-state").textContent = on ? "✅" : "";
   $("#dbx-off").hidden = on; $("#dbx-on").hidden = !on;
   if (!on) { if (!$("#dbx-key").value) $("#dbx-key").value = d.appKey || DBX_PRESET_KEY; return; }
-  const when = d.lastSync ? new Date(d.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
-  $("#dbx-status").innerHTML = `✅ Dropbox connecté<br><span class="muted">Dernier envoi : ${when}${dbxMsg ? " · " + esc(dbxMsg) : ""}</span>` +
-    (d.error ? `<br><span class="neg small">Dernier essai échoué : ${esc(d.error)} — nouvel essai à la prochaine modification.</span>` : "");
+  $("#dbx-status").innerHTML = `✅ Dropbox connecté<br><span class="muted small">Utilisé uniquement pour les partages.</span>`;
 }
 $("#dbx-open").onclick = dbxOpenAuth;
 $("#dbx-finish").onclick = dbxFinish;
-$("#dbx-now").onclick = () => { clearTimeout(dbxTimer); dbxSync(); };
-$("#dbx-restore").onclick = dbxRestore;
 $("#dbx-disconnect").onclick = dbxDisconnect;
-window.addEventListener("online", () => dbxQueue());
 
 /* ===================== Saisie sécurisée (code, mot de passe) ===================== */
 const dlgAsk = $("#dlg-ask");
@@ -2097,7 +2073,7 @@ $("#lock-bio").onclick = async () => {
 };
 $("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
 $("#lock-forgot").onclick = () => {
-  if (!confirm("Effacer toutes les données de cet appareil ?\n\nVous pourrez les récupérer depuis une sauvegarde (Dropbox ou fichier), mais pas sans.")) return;
+  if (!confirm("Effacer toutes les données de cet appareil ?\n\nVous pourrez les récupérer depuis votre compte ou une sauvegarde en fichier, mais pas sans.")) return;
   try { localStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   setTimeout(() => location.reload(), 300);
@@ -2190,8 +2166,8 @@ async function parseBackup(text) {
 }
 async function renderEnc() {
   const c = encCfg(), on = !!(c && c.on), k = on ? await encKey() : null;
-  $("#enc-status").textContent = !on ? "Sauvegardes non chiffrées : le fichier Dropbox et les exports sont lisibles par quiconque y accède."
-    : k ? "🔐 Sauvegardes chiffrées (Dropbox et exports)." : "⚠️ Chiffrement actif mais la clé manque sur cet appareil : ressaisissez le mot de passe.";
+  $("#enc-status").textContent = !on ? "Exports non chiffrés : les fichiers de sauvegarde sont lisibles par quiconque y accède."
+    : k ? "🔐 Exports de sauvegarde chiffrés." : "⚠️ Chiffrement actif mais la clé manque sur cet appareil : ressaisissez le mot de passe.";
   $("#enc-on").textContent = !on ? "Activer le chiffrement" : k ? "Changer le mot de passe" : "Ressaisir le mot de passe";
   $("#enc-off").hidden = !on;
 }
@@ -2202,7 +2178,7 @@ $("#enc-on").onclick = async () => {
     const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
     if (!r) return;
     await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
-    renderEnc(); clearTimeout(dbxTimer); dbxSync(); return;
+    renderEnc(); return;
   }
   const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
     fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
@@ -2212,12 +2188,12 @@ $("#enc-on").onclick = async () => {
   const salt = rand(16);
   await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
   lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
-  renderEnc(); toast("Chiffrement activé"); clearTimeout(dbxTimer); dbxSync();
+  renderEnc(); toast("Chiffrement activé");
 };
 $("#enc-off").onclick = async () => {
   if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
   lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
-  renderEnc(); clearTimeout(dbxTimer); dbxSync();
+  renderEnc();
 };
 
 /* ===================== Partage entre personnes (avec accord) =====================
@@ -2406,7 +2382,7 @@ viewKey = periodKey(state, today());
 { const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
 render();
 renderBackupInfo();
-dbxQueue();
+dbxCleanup();
 renderLock(); renderEnc(); renderShares(); renderDropbox(); renderAcct(); syncNow(false);
 if (lockCfg()) lockShow(false);
 setTimeout(maybeWelcome, 600);
