@@ -548,7 +548,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.70";
+const APP_VERSION = "0.71";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1523,7 +1523,7 @@ async function mirrorSave() {
 }
 
 /* ===================== Compte & synchronisation (Firebase : e-mail + mot de passe) ===================== */
-const FB_PRESET = { apiKey: "", projectId: "" };       // renseignés après création du projet Firebase
+const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId: "rat-d-or" };   // projet Firebase « rat-d-or » (valeurs publiques)
 const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
 const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
 let syncBusy = false, syncTimer = null, syncMsg = "";
