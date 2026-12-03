@@ -1059,7 +1059,7 @@ function showPane(p) {
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
-  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
