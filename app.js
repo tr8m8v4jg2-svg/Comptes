@@ -433,7 +433,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.39";
+const APP_VERSION = "0.40";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1016,25 +1016,32 @@ $("#budgets").addEventListener("click", e => {
 /* Ajout d'un budget */
 const dlgBud = $("#dlg-bud"); let budAcc = null;
 function openBudDlg(accId) {
-  const bud = state.budgets[accId] || {}, cats = budCats();
-  if (!cats.length) return toast("Aucune catégorie disponible");
+  const bud = state.budgets[accId] || {}, free = budCats().filter(c => !(bud[c] > 0));
   budAcc = accId;
   $("#bud-acc").textContent = (state.accounts.find(a => a.id === accId) || {}).name || "";
-  // toutes les catégories ; celles qui ont déjà un budget sont signalées (choisir l'une d'elles modifie son montant)
-  $("#bud-cat").innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}${bud[c] > 0 ? " · déjà " + bud[c] + " €" : ""}</option>`).join("");
-  const first = cats.find(c => !(bud[c] > 0)) || cats[0];
-  $("#bud-cat").value = first;
-  const sync = () => { const v = bud[$("#bud-cat").value]; $("#bud-amount").value = v > 0 ? v : ""; };
-  $("#bud-cat").onchange = sync; sync();
-  openDlg(dlgBud); setTimeout(() => $("#bud-amount").focus(), 80);
+  // catégories pas encore budgétées pour ce compte + création d'un nouveau budget
+  $("#bud-cat").innerHTML = free.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__new">+ Nouveau budget…</option>`;
+  const sync = () => { const nw = $("#bud-cat").value === "__new"; $("#bud-new-row").hidden = !nw; $("#bud-new").required = nw; if (nw) setTimeout(() => $("#bud-new").focus(), 50); };
+  $("#bud-cat").onchange = sync;
+  $("#bud-new").value = ""; $("#bud-amount").value = "";
+  sync();
+  openDlg(dlgBud); if (free.length) setTimeout(() => $("#bud-amount").focus(), 80);
 }
 $("#bud-cancel").onclick = () => dlgBud.close();
 $("#form-bud").onsubmit = e => {
   e.preventDefault();
   const v = round2(parseFloat($("#bud-amount").value));
   if (!(v > 0) || !budAcc) return;
+  let cat = $("#bud-cat").value;
+  if (cat === "__new") {
+    const n = $("#bud-new").value.trim();
+    if (!n || n === TRANSFER) return toast("Donnez un nom au budget");
+    cat = state.categories.find(c => c.toLowerCase() === n.toLowerCase()) || n;
+    if (INCOME_CATS.includes(cat)) return toast("Pas de budget sur les revenus");
+    if (!state.categories.includes(cat)) state.categories.push(cat);
+  }
   state.budgets[budAcc] = state.budgets[budAcc] || {};
-  state.budgets[budAcc][$("#bud-cat").value] = v;
+  state.budgets[budAcc][cat] = v;
   dlgBud.close(); save(); render();
 };
 /* Suppression par glissement vers la gauche */
