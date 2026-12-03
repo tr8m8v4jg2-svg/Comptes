@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(_s&&_s.uid&&localStorage.getItem("rat-stay")==="0")document.documentElement.classList.add("gated")}catch(e){}</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0")document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
 <div id="lock" hidden>
@@ -34,12 +34,13 @@
 <div id="gate" hidden>
   <div class="lock-box">
     <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
-    <h2>Connexion</h2>
-    <p class="muted">Saisissez votre mot de passe pour ouvrir vos comptes.</p>
+    <h2 id="gate-title">Connectez-vous</h2>
+    <p class="muted" id="gate-sub">Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.</p>
     <form id="gate-form" style="width:100%;display:flex;flex-direction:column;gap:10px">
       <input id="gate-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
       <input id="gate-pass" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe">
       <button class="btn" type="submit">Se connecter</button>
+      <button class="btn ghost" type="button" id="gate-create">Créer un compte</button>
       <p class="muted small" id="gate-msg" style="margin:0"></p>
     </form>
     <button class="linkbtn dark" id="gate-forgot" type="button">Mot de passe oublié ?</button>

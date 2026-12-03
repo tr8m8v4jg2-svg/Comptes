@@ -548,7 +548,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.72";
+const APP_VERSION = "0.73";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1625,20 +1625,28 @@ function renderAcct() {
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
-async function acctSign(create) {
-  const email = $("#acct-email").value.trim(), pw = $("#acct-pass").value, msg = $("#acct-msg");
-  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
-  if (syncBusy) return;
+// Connexion ou création : renvoie true si le compte est rattaché (la synchro est lancée par l'appelant avec first = true)
+async function doSign(create, email, pw, msg) {
+  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return false; }
+  if (syncBusy) return false;
   msg.textContent = create ? "Création du compte…" : "Connexion…";
   try {
     const j = await idt(create ? "signUp" : "signInWithPassword", { email, password: pw, returnSecureToken: true });
+    // données d'un autre compte encore présentes sur cet appareil : on ne les mélange jamais
+    let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
+    if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
-    syncMetaSave(m); $("#acct-pass").value = ""; msg.textContent = "";
-    // premier rattachement : que contient déjà le compte ?
+    syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
+    msg.textContent = "";
     const rem = await fsRead(m);
-    if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); renderAcct(); return; }
-    renderAcct(); await syncNow(true); toast("Compte connecté");
-  } catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; renderAcct(); }
+    if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
+    return true;
+  } catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
+}
+async function acctSign(create) {
+  const ok = await doSign(create, $("#acct-email").value.trim(), $("#acct-pass").value, $("#acct-msg"));
+  $("#acct-pass").value = ""; renderAcct();
+  if (ok) { await syncNow(true); toast("Compte connecté"); }
 }
 $("#acct-login").onclick = () => acctSign(false);
 $("#acct-create").onclick = () => acctSign(true);
@@ -1647,27 +1655,46 @@ $("#acct-forgot").onclick = async () => {
   try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "Un e-mail de réinitialisation vient d'être envoyé (pensez aux courriers indésirables)."; } catch (e) { msg.textContent = e.message; }
 };
 $("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
-function gateInit() { const m = syncMetaLoad(); $("#gate-email").value = (m && m.email) || ""; }
-function gateOpen() { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(false); }
-$("#gate-form").onsubmit = async e => {
-  e.preventDefault();
+function gateInit() {
+  const m = syncMetaLoad(), linked = !!(m && m.uid);
+  $("#gate-email").value = (m && m.email) || "";
+  $("#gate-title").textContent = linked ? "Connexion" : "Connectez-vous";
+  $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
+  $("#gate-create").hidden = linked;
+}
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(!!first); }
+async function gateSubmit(create) {
   const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
-  if (!m || !m.uid) return gateOpen();
-  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
-  msg.textContent = "Connexion…";
-  try {
-    const j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true });
-    if ((j.localId || "") !== m.uid) { msg.textContent = "Ce n'est pas le compte de cet appareil."; return; }
-    syncMetaSave(tokenFrom(j, m)); $("#gate-pass").value = ""; msg.textContent = ""; gateOpen();
-  } catch (err) { msg.textContent = err.message; }
-};
+  if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe
+    if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
+    msg.textContent = "Connexion…";
+    try {
+      const j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true });
+      if ((j.localId || "") !== m.uid) { msg.textContent = "Ce n'est pas le compte de cet appareil."; return; }
+      syncMetaSave(tokenFrom(j, m)); $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
+    } catch (err) { msg.textContent = err.message; }
+    return;
+  }
+  if (!fbReady()) { msg.textContent = "Connexion indisponible pour le moment."; return; }
+  const ok = await doSign(create, email, pw, msg);
+  $("#gate-pass").value = ""; if (ok) gateOpen(true);
+}
+$("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
+$("#gate-create").onclick = () => gateSubmit(true);
 $("#gate-forgot").onclick = async () => {
   const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
   try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail de réinitialisation envoyé."; } catch (err) { msg.textContent = err.message; }
 };
 gateInit();
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
-$("#acct-out").onclick = () => { if (!confirm("Se déconnecter ? Les données restent sur cet appareil, mais ne seront plus synchronisées.")) return; localStorage.removeItem(SYNC_LS); renderAcct(); toast("Déconnecté"); };
+$("#acct-out").onclick = async () => {
+  if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion).")) return;
+  const m0 = syncMetaLoad();
+  if (m0 && m0.uid) { await syncNow(false); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
+  location.reload();
+};
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
 
