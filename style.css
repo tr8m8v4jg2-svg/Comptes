@@ -319,7 +319,10 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .topbar .logo-btn .gear{font-size:19px;margin:0;opacity:1}
 .topbar .total{align-self:center}
 .mascot{position:relative;flex:1;height:98px;max-width:168px;margin-left:2px}
-.mascot img{position:absolute;left:0;bottom:0;height:100%;width:auto;opacity:0;transition:opacity .35s;transform-origin:50% 100%}
-.mascot img.on{opacity:1;animation:mbob 3.2s ease-in-out infinite}
-@keyframes mbob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1deg)}}
-@media (prefers-reduced-motion:reduce){.mascot img.on{animation:none}}
+.mascot .m{position:absolute;left:0;bottom:0;height:100%;opacity:0;transition:opacity .35s}
+.mascot .m.on{opacity:1}
+.mascot .m img{display:block;height:100%;width:auto}
+.mascot .eye{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+.mascot .m.on .eye{animation:wink 10s infinite}
+@keyframes wink{0%,94%{opacity:0}95.5%,98%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.mascot .m.on .eye{animation:none}}}
