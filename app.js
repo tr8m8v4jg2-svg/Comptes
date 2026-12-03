@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.54";
+const APP_VERSION = "0.55";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -500,15 +500,14 @@ function renderForecast() {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
-      <div class="fc-head"><b>${esc(a.name)}</b></div>
+      <div class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
       <div class="fc-line"><span>Reste à dépenser</span><span>${eur(f.toSpend)}</span></div>
       <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
-      <div class="fc-line sub"><span>Solde actuel</span><span class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</span></div>
-      <div class="fc-line"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
+      <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
       ${goalHtml(a, f.balanceNow)}
     </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
