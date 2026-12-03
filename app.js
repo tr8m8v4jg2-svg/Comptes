@@ -105,11 +105,12 @@ function materialize(state, today) {
   let n = 0;
   for (const r of state.recurring) {
     const due = occurrences(r, r.start, today).filter(d => !r.lastDone || d > r.lastDone);
-    for (const d of due) {
+    for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
+      const k = r.id + ":" + d;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
-        const transferId = uid(), base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id };
-        state.transactions.push({ ...base, id: uid(), account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: uid(), account: r.to, amount: Math.abs(r.amount) });
-      } else state.transactions.push({ id: uid(), date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
+        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id };
+        state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
+      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
       n++;
     }
     if (due.length) r.lastDone = due[due.length - 1];
@@ -326,6 +327,91 @@ function guessCategory(label, amount, cats) {
   return "Autre";
 }
 
+
+/* ===================== Synchronisation multi-appareils (fonctions pures) ===================== */
+// Chaque donnée (compte, opération, récurrent, ligne de budget, catégorie, réglages) est une « entité » avec un horodatage ;
+// la plus récente gagne, une suppression est gardée sous forme de « pierre tombale ».
+const SYNC_LS = "rat-sync";
+function entitiesOf(st) {
+  const e = {};
+  for (const x of st.accounts || []) e["a:" + x.id] = x;
+  for (const x of st.transactions || []) e["t:" + x.id] = x;
+  for (const x of st.recurring || []) e["r:" + x.id] = x;
+  for (const [acc, m] of Object.entries(st.budgets || {})) for (const [cat, v] of Object.entries(m || {})) e["b:" + acc + "|" + cat] = v;
+  for (const c of st.categories || []) e["c:" + c] = c;
+  e["s:settings"] = st.settings || {};
+  return e;
+}
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + s.length.toString(36); };
+const entHash = v => hashStr(JSON.stringify(v));
+// Compare l'état actuel au dernier instantané : met à jour horodatages et suppressions
+function stampSync(meta, st, now) {
+  meta.stamps = meta.stamps || {}; meta.dels = meta.dels || {}; meta.snap = meta.snap || {};
+  const cur = entitiesOf(st); let changed = false;
+  for (const [k, v] of Object.entries(cur)) {
+    const h = entHash(v);
+    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = now; delete meta.dels[k]; changed = true; }
+  }
+  for (const k of Object.keys(meta.snap)) if (!(k in cur)) { delete meta.snap[k]; delete meta.stamps[k]; meta.dels[k] = now; changed = true; }
+  return changed;
+}
+function buildFromEntities(ents, base) {
+  const accounts = [], transactions = [], recurring = [], budgets = {}, categories = []; let settings = (base && base.settings) || { periodStart: 1 };
+  const order = (list, prefix) => list;   // l'ordre local est conservé par mergeSync
+  for (const [k, v] of Object.entries(ents)) {
+    const t = k[0], id = k.slice(2);
+    if (t === "a") accounts.push(v); else if (t === "t") transactions.push(v); else if (t === "r") recurring.push(v);
+    else if (t === "b") { const i = id.indexOf("|"), acc = id.slice(0, i), cat = id.slice(i + 1); (budgets[acc] = budgets[acc] || {})[cat] = v; }
+    else if (t === "c") categories.push(v); else if (t === "s") settings = v;
+  }
+  return { ...(base || {}), accounts, transactions, recurring, budgets, categories, settings };
+}
+// remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
+function mergeSync(st, meta, remote) {
+  const lents = entitiesOf(st), rents = (remote && remote.ents) || {}, rdels = (remote && remote.dels) || {};
+  const stamps = {}, dels = {}, out = {}, keys = new Set([...Object.keys(lents), ...Object.keys(rents), ...Object.keys(meta.dels || {}), ...Object.keys(rdels)]);
+  let localChanged = false, remoteChanged = false;
+  for (const k of keys) {
+    const lv = lents[k], lts = lv !== undefined ? (meta.stamps[k] || 0) : -1, ldel = (meta.dels || {})[k] || 0;
+    const rv = rents[k] ? rents[k].val : undefined, rts = rents[k] ? rents[k].ts : -1, rdel = rdels[k] || 0;
+    // meilleure version de chaque côté : (existe, ts) ou suppression
+    const lbest = Math.max(lts, ldel), rbest = Math.max(rts, rdel);
+    const lAlive = lts >= ldel && lv !== undefined, rAlive = rts >= rdel && rv !== undefined;
+    let win;
+    if (lbest > rbest) win = "l"; else if (rbest > lbest) win = "r";
+    else win = (lAlive ? 1 : 0) >= (rAlive ? 1 : 0) ? "l" : "r";     // égalité : on garde la donnée vivante
+    if (win === "l") {
+      if (lAlive) { out[k] = lv; stamps[k] = lts; } else dels[k] = ldel;
+      if (!(rbest === lbest && rAlive === lAlive && (!lAlive || entHash(rv) === entHash(lv)))) remoteChanged = true;
+    } else {
+      if (rAlive) { out[k] = rv; stamps[k] = rts; } else dels[k] = rdel;
+      if (!(lbest === rbest && lAlive === rAlive && (!lAlive || entHash(rv) === entHash(lv)))) localChanged = true;
+    }
+  }
+  // ordre : éléments locaux d'abord (ordre conservé), puis les nouveaux
+  const ordered = {}; for (const k of Object.keys(lents)) if (k in out) ordered[k] = out[k]; for (const k of Object.keys(out)) if (!(k in ordered)) ordered[k] = out[k];
+  const state = buildFromEntities(ordered, st);
+  const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
+  return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
+}
+// Contenu à envoyer : toutes les entités avec leur horodatage + les suppressions
+function syncPayload(st, meta) {
+  const ents = {}, cur = entitiesOf(st);
+  for (const [k, v] of Object.entries(cur)) ents[k] = { ts: meta.stamps[k] || 0, val: v };
+  return { v: 1, ents, dels: meta.dels || {} };
+}
+// Données « vierges » (rien saisi) : peuvent être remplacées sans risque par celles du compte
+function isPristine(st) {
+  return !st.transactions.length && !st.recurring.length && st.accounts.length <= 1 && st.accounts.every(a => !a.opening) && !Object.keys(st.budgets || {}).length;
+}
+function syncMetaLoad() { try { return JSON.parse(localStorage.getItem(SYNC_LS)) || null; } catch (e) { return null; } }
+function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)); } catch (e) {} }
+function stampLocal() {                // appelé à chaque enregistrement quand un compte est connecté
+  if (typeof localStorage === "undefined") return;
+  const m = syncMetaLoad(); if (!m || !m.uid) return;
+  if (stampSync(m, state, Date.now())) { m.dirty = true; syncMetaSave(m); }
+}
+
 /* ===================== État & stockage ===================== */
 const KEY = "suivi-comptes-v1";
 const fresh = () => ({
@@ -355,6 +441,7 @@ function load() {
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Stockage impossible"); }
+  stampLocal();
   if (typeof window !== "undefined" && window.__afterSave) window.__afterSave();   // copie de secours + horodatage
 }
 
@@ -461,7 +548,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.68";
+const APP_VERSION = "0.69";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1434,7 +1521,134 @@ async function mirrorSave() {
   while (snaps.length > 7) await idb.del(snaps.shift());
   renderBackupInfo();
 }
-window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); gdQueue(); };
+
+/* ===================== Compte & synchronisation (Firebase : e-mail + mot de passe) ===================== */
+const FB_PRESET = { apiKey: "", projectId: "" };       // renseignés après création du projet Firebase
+const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
+const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
+let syncBusy = false, syncTimer = null, syncMsg = "";
+const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé." };
+async function fbPost(url, body) {
+  let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const code = ((j.error && j.error.message) || "").split(" ")[0]; throw new Error(FB_ERR[code] || "Erreur de connexion (" + (code || r.status) + ")."); }
+  return j;
+}
+const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
+function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, idToken: j.idToken || j.id_token, refresh: j.refreshToken || j.refresh_token || m.refresh, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; }
+async function fbToken(m) {
+  if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
+  const j = await fbPost("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(fbCfg().apiKey), { grant_type: "refresh_token", refresh_token: m.refresh });
+  const n = tokenFrom(j, m); syncMetaSave(n); return n;
+}
+const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(fbCfg().projectId) + "/databases/(default)/documents";
+async function fsFetch(m, path, opts) {
+  let r; try { r = await fetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } }); } catch (e) { throw new Error("Pas de connexion internet."); }
+  return r;
+}
+const CHUNK = 600000;
+async function gz(str) {
+  if (typeof CompressionStream === "undefined") return { z: false, s: str };
+  const cs = new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"));
+  return { z: true, s: b64e(new Uint8Array(await new Response(cs).arrayBuffer())) };
+}
+async function gunz(s) {
+  const ds = new Blob([b64d(s)]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(ds).text();
+}
+// lecture : { payload | null, updateTime }
+async function fsRead(m) {
+  const r = await fsFetch(m, "/users/" + m.uid + "/sync/meta");
+  if (r.status === 404) return { payload: null, updateTime: null };
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {}, n = +((f.n || {}).integerValue || 0), z = !!(f.gz || {}).booleanValue;
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const pr = await fsFetch(m, "/users/" + m.uid + "/sync/part" + i);
+    if (!pr.ok) throw new Error("Lecture impossible (partie " + i + ").");
+    s += ((((await pr.json()).fields || {}).d || {}).stringValue) || "";
+  }
+  const txt = n ? (z ? await gunz(s) : s) : "";
+  return { payload: txt ? JSON.parse(txt) : null, updateTime: d.updateTime, parts: n };
+}
+async function fsWrite(m, payload, prev) {
+  const c = await gz(JSON.stringify(payload)), parts = [];
+  for (let i = 0; i < c.s.length; i += CHUNK) parts.push(c.s.slice(i, i + CHUNK));
+  if (!parts.length) parts.push("");
+  const root = "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/sync/";
+  const writes = parts.map((s, i) => ({ update: { name: root + "part" + i, fields: { d: { stringValue: s } } } }));
+  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: root + "part" + i });
+  writes.push({ update: { name: root + "meta", fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: c.z }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
+  const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
+}
+const adoptRemote = (payload) => {      // remplace les données locales (vierges) par celles du compte
+  const ents = {}, stamps = {}, snap = {};
+  for (const [k, e] of Object.entries(payload.ents || {})) { ents[k] = e.val; stamps[k] = e.ts; snap[k] = entHash(e.val); }
+  return { state: normalize(buildFromEntities(ents, fresh())), stamps, dels: payload.dels || {}, snap };
+};
+async function syncNow(first) {
+  let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || !fbReady()) return false;
+  if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
+  syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
+  try {
+    m = await fbToken(m);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      stampSync(m, state, Date.now());
+      const rem = await fsRead(m);
+      let push = false;
+      if (first && rem.payload && isPristine(state)) {
+        const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today());
+      } else {
+        const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
+        m = r.meta; if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+        push = r.remoteChanged || !rem.payload;
+      }
+      syncMetaSave(m); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
+      break;
+    }
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
+  } catch (e) { const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = ""; }
+  syncBusy = false; renderAcct(); return true;
+}
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
+function renderAcct() {
+  const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
+  $("#acct-off").hidden = on; $("#acct-on").hidden = !on;
+  $("#acct-state").textContent = on ? "✅" : "";
+  if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
+  const when = m.lastSync ? new Date(m.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
+}
+async function acctSign(create) {
+  const email = $("#acct-email").value.trim(), pw = $("#acct-pass").value, msg = $("#acct-msg");
+  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
+  if (syncBusy) return;
+  msg.textContent = create ? "Création du compte…" : "Connexion…";
+  try {
+    const j = await idt(create ? "signUp" : "signInWithPassword", { email, password: pw, returnSecureToken: true });
+    const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
+    syncMetaSave(m); $("#acct-pass").value = ""; msg.textContent = "";
+    // premier rattachement : que contient déjà le compte ?
+    const rem = await fsRead(m);
+    if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); renderAcct(); return; }
+    renderAcct(); await syncNow(true); toast("Compte connecté");
+  } catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; renderAcct(); }
+}
+$("#acct-login").onclick = () => acctSign(false);
+$("#acct-create").onclick = () => acctSign(true);
+$("#acct-forgot").onclick = async () => {
+  const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "Un e-mail de réinitialisation vient d'être envoyé (pensez aux courriers indésirables)."; } catch (e) { msg.textContent = e.message; }
+};
+$("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
+$("#acct-out").onclick = () => { if (!confirm("Se déconnecter ? Les données restent sur cet appareil, mais ne seront plus synchronisées.")) return; localStorage.removeItem(SYNC_LS); renderAcct(); toast("Déconnecté"); };
+document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
+window.addEventListener("online", () => syncQueue());
+
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); dbxQueue(); gdQueue(); syncQueue(); };
 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -2100,7 +2314,7 @@ viewKey = periodKey(state, today());
 render();
 renderBackupInfo();
 dbxQueue();
-renderLock(); renderEnc(); renderShares(); renderDropbox(); renderGdrive();
+renderLock(); renderEnc(); renderShares(); renderDropbox(); renderGdrive(); renderAcct(); syncNow(false);
 if (gdLoad().connected || gdLoad().clientId || GD_PRESET_CLIENT) gdLoadLib().catch(() => {});
 if (lockCfg()) lockShow(false);
 setTimeout(maybeWelcome, 600);
@@ -2172,4 +2386,4 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 }
 
 if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
-  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand };
+  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash };

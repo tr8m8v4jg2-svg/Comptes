@@ -128,6 +128,20 @@
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+    <h2>Compte &amp; synchronisation <span class="state" id="acct-state"></span></h2>
+    <div id="acct-off">
+      <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (iPhone, iPad…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
+      <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
+      <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
+      <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
+      <div class="rec-actions" style="margin-top:10px"><button class="btn" id="acct-login" type="button">Se connecter</button><button class="btn ghost" id="acct-create" type="button">Créer un compte</button></div>
+      <button class="linkbtn" id="acct-forgot" type="button">Mot de passe oublié ?</button>
+      <p class="muted small" id="acct-msg"></p>
+    </div>
+    <div id="acct-on" hidden>
+      <p id="acct-status" style="margin-top:0"></p>
+      <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
+    </div>
     <h2>Où sont enregistrées mes données ?</h2>
     <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox et/ou Google Drive. Les trois options peuvent être utilisées en même temps ; chacune a son aide « Installation » juste en dessous.</p>
     <details class="acc store"><summary>☁️ Stockage Dropbox <small class="tag">automatique</small><span class="state" id="dbx-state"></span></summary><div class="accbody">
