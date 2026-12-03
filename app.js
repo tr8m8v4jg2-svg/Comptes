@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.59";
+const APP_VERSION = "0.60";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -564,6 +564,8 @@ function suiviKeys(v) {
   }
   return [viewKey];
 }
+document.addEventListener("click", e => { const b = e.target.closest("#trend-mode button"); if (!b) return; trendMode = b.dataset.mode; try { localStorage.setItem("rat-trend", trendMode); } catch (_) {} renderSuivi(); });
+let trendMode = "year"; try { if (localStorage.getItem("rat-trend") === "month") trendMode = "month"; } catch (_) {}
 function renderSuivi() {
   const sel = $("#s-range"), prev = sel.value || "top";
   sel.innerHTML = suiviOptions();
@@ -585,18 +587,32 @@ function renderSuivi() {
     ? entries.map(([c, v], i) => `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v / entries[0][1]) * 100}%;background:${PALETTE[i % PALETTE.length]}"></i></div></div>`).join("")
     : `<div class="empty">Aucune dépense sur cette sélection</div>`;
 
-  const shown = (keys.length === 1 ? recentPeriods(keys[0], 6) : keys.slice(-12)).map(m => ({ m, ...monthStats(state, m, selAcc) }));
-  const n = shown.length, max = Math.max(1, ...shown.flatMap(x => [x.inc, x.out]));
-  const W = 320, H = 150, bw = Math.min(16, Math.floor(W / (n + 1) / 3)), gap = (W - n * bw * 2) / (n + 1);
-  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses par période">`;
-  shown.forEach((x, i) => {
-    const x0 = gap + i * (bw * 2 + gap);
-    const hi = (x.inc / max) * H, ho = (x.out / max) * H, mn = MONTHS[parseInt(x.m.slice(5), 10) - 1];
-    svg += `<rect x="${x0}" y="${H - hi}" width="${bw}" height="${hi}" rx="2" fill="var(--pos)"/>`;
-    svg += `<rect x="${x0 + bw}" y="${H - ho}" width="${bw}" height="${ho}" rx="2" fill="var(--neg)"/>`;
-    svg += `<text x="${x0 + bw}" y="${H + 15}" text-anchor="middle">${n > 8 ? mn[0].toUpperCase() : mn}</text>`;
+  // Évolution : « Année » = 12 dernières périodes, « Mois » = jour par jour sur la période
+  document.querySelectorAll("#trend-mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === trendMode));
+  const last = keys[keys.length - 1], W = 320, H = 150;
+  const bars = [];                                                              // { label, inc, out }
+  if (trendMode === "month") {
+    const [ps, pe] = periodRange(state, last), byDay = {};
+    for (const t of state.transactions) {
+      if ((selAcc && t.account !== selAcc) || (isTransfer(t) && !budgetedOut(t)) || t.date < ps || t.date > pe) continue;
+      const o = byDay[t.date] || (byDay[t.date] = { inc: 0, out: 0 });
+      if (t.amount >= 0) o.inc += t.amount; else o.out -= t.amount;
+    }
+    for (let d = ps; d <= pe; d = addDays(d, 1)) { const o = byDay[d] || { inc: 0, out: 0 }; bars.push({ label: String(parseInt(d.slice(8), 10)), inc: o.inc, out: o.out, first: d === ps }); }
+  } else {
+    recentPeriods(last, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), inc: x.inc, out: x.out }); });
+  }
+  const n = bars.length, max = Math.max(1, ...bars.flatMap(x => [x.inc, x.out]));
+  const bw = Math.max(2.5, Math.min(16, (W / (n + 1)) / (trendMode === "month" ? 2.3 : 2.6))), gap = (W - n * bw * 2) / (n + 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses">`;
+  bars.forEach((x, i) => {
+    const x0 = gap + i * (bw * 2 + gap), hi = (x.inc / max) * H, ho = (x.out / max) * H;
+    svg += `<rect x="${x0}" y="${H - hi}" width="${bw}" height="${hi}" rx="1.5" fill="var(--pos)"/>`;
+    svg += `<rect x="${x0 + bw}" y="${H - ho}" width="${bw}" height="${ho}" rx="1.5" fill="var(--neg)"/>`;
+    const show = trendMode === "month" ? (i === 0 || (parseInt(x.label, 10) % 5 === 0 && i < n - 2) || i === n - 1) : true;
+    if (show) svg += `<text x="${x0 + bw}" y="${H + 15}" text-anchor="middle">${x.label}</text>`;
   });
-  svg += `</svg><div class="muted small">Vert : revenus · Rouge : dépenses</div>`;
+  svg += `</svg><div class="muted small">Vert : revenus · Rouge : dépenses${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
   $("#trend-chart").innerHTML = svg;
 }
 $("#s-range").addEventListener("change", renderSuivi);
@@ -629,16 +645,24 @@ function renderTransactions() {
     : `<li class="empty">Aucune opération</li>`;
 }
 
-let alertOpen = false;
+let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
   let over = 0, warn = 0; const items = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
-    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ acc: acc.name, c, s, l, over: s > l }); }
+    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, acc: acc.name, c, s, l, over: s > l }); }
   }
   const tab = document.querySelector('.tabs button[data-view=budgets]');
-  tab.classList.toggle("alert-over", over > 0); tab.classList.toggle("alert-warn", over === 0 && warn > 0);
+  // pastille : seulement si quelque chose de nouveau (ou d'aggravé) depuis la dernière visite de l'onglet Budgets
+  const sig = items.map(i => i.key + ":" + (i.over ? "o" : "w"));
+  let seen = null; try { seen = JSON.parse(localStorage.getItem("rat-budget-seen")); } catch (_) {}
+  if (!Array.isArray(seen)) seen = null;
+  const onBudgets = document.querySelector("#view-budgets.active") && !document.body.classList.contains("in-settings");
+  if (onBudgets || seen === null) { try { localStorage.setItem("rat-budget-seen", JSON.stringify(sig)); } catch (_) {} seen = sig; }
+  const fresh = items.filter((i, k) => !seen.includes(sig[k]) && !(i.over === false && seen.includes(i.key + ":o")));
+  budgetFresh = fresh;
+  tab.classList.toggle("alert-over", fresh.some(i => i.over)); tab.classList.toggle("alert-warn", fresh.length > 0 && !fresh.some(i => i.over));
   const box = $("#budget-alert");
   box.hidden = !(over || warn);
   box.className = "alert " + (over ? "over" : "warn");
@@ -680,7 +704,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.body.classList.remove("in-settings");
-  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); $("#cat-menu").open = false; renderBudgets(); }   // onglet Budgets : tout replié à l'arrivée
+  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
   window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
@@ -2076,6 +2100,9 @@ document.addEventListener("visibilitychange", () => {
   const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
   const topbar = document.querySelector(".topbar");
   const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
+  const tabs = document.querySelector(".tabs");
+  const syncTabs = () => document.documentElement.style.setProperty("--tabh", Math.round(tabs.getBoundingClientRect().height) + "px");
+  syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
   const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)

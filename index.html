@@ -73,6 +73,7 @@
     <div id="cat-chart" class="panel"></div>
 
     <h2 id="trend-title">Évolution</h2>
+    <div class="seg2" id="trend-mode"><button type="button" data-mode="year">Année</button><button type="button" data-mode="month">Mois</button></div>
     <div id="trend-chart" class="panel"></div>
   </section>
 
@@ -93,8 +94,7 @@
   <section id="view-recurring" class="view">
     <h2>Opérations récurrentes</h2>
     <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
-    <button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button>
-    <button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button>
+    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
     <ul id="rec-list" class="tx-list"></ul>
   </section>
