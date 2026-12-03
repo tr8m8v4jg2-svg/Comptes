@@ -639,7 +639,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.9";
+const APP_VERSION = "0.26.12.03.10";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -840,7 +840,7 @@ function renderFilters() {
   fa.value = va; fc.value = vc;
 }
 
-let onlyOpen = false, onlyHidden = false;
+let onlyOpen = false, onlyHidden = false, selMode = false; const selIds = new Set();
 function renderTransactions() {
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
@@ -856,8 +856,9 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"><div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
+  document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
 
 let alertOpen = false, budgetFresh = [];
@@ -916,6 +917,7 @@ function renderBudgets() {
 
 /* ===================== Navigation ===================== */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  if (selMode && b.dataset.view !== "transactions") { selMode = false; selIds.clear(); renderTransactions(); }
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.querySelectorAll("#mascot .m").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
@@ -1145,6 +1147,7 @@ let txNoClick = 0;
   const closeAll = except => list.querySelectorAll("li.pt-open").forEach(l => { if (l !== except) { l.classList.remove("pt-open", "pt-left"); body(l).style.transform = ""; } });
   list.addEventListener("contextmenu", e => { if (e.target.closest("[data-tx]")) e.preventDefault(); });
   list.addEventListener("touchstart", e => {
+    if (selMode) return;
     const del = e.target.closest("[data-deltx]");
     li = e.target.closest("[data-tx]");
     if (!li || del) { if (!del) closeAll(null); li = null; return; }
@@ -1196,6 +1199,7 @@ let txNoClick = 0;
 }
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
+  if (selMode) { const l = e.target.closest("[data-tx]"); if (l) { const id = l.dataset.tx; selIds.has(id) ? selIds.delete(id) : selIds.add(id); renderTransactions(); } return; }
   if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
   if (e.target.closest("[data-deltx]")) return;                                // le bouton Supprimer ne doit pas ouvrir la fiche
   const li = e.target.closest("[data-tx]"); if (!li) return;
@@ -1203,6 +1207,66 @@ $("#tx-list").onclick = e => {
   if (!state.transactions.some(t => t.id === li.dataset.tx)) return;
   openTx(state.transactions.find(t => t.id === li.dataset.tx));
 };
+
+/* Sélection multiple : changer la catégorie, pointer ou supprimer plusieurs opérations d'un coup */
+const dlgBulk = $("#dlg-bulk");
+const visibleIds = () => [...document.querySelectorAll("#tx-list [data-tx]")].map(l => l.dataset.tx);
+function renderSelBar() {
+  const bar = $("#sel-bar"); bar.hidden = !selMode;
+  [...selIds].forEach(id => { if (!state.transactions.some(t => t.id === id)) selIds.delete(id); });
+  $("#sel-count").textContent = selIds.size === 1 ? "1 sélectionnée" : `${selIds.size} sélectionnées`;
+  ["sel-cat", "sel-clear", "sel-del"].forEach(i => { $("#" + i).disabled = !selIds.size; });
+  $("#f-select").setAttribute("aria-pressed", selMode);
+}
+function setSelMode(on) { selMode = on; if (!on) selIds.clear(); renderTransactions(); }
+$("#f-select").onclick = () => setSelMode(!selMode);
+$("#sel-close").onclick = () => setSelMode(false);
+$("#sel-all").onclick = () => { const v = visibleIds(); const all = v.every(id => selIds.has(id)); v.forEach(id => all ? selIds.delete(id) : selIds.add(id)); renderTransactions(); };
+const selTx = () => state.transactions.filter(t => selIds.has(t.id));
+$("#sel-clear").onclick = () => {
+  const l = selTx(), to = !l.every(t => t.cleared);
+  l.forEach(t => { if (to) t.cleared = true; else delete t.cleared; });
+  save(); render(); toast(to ? "Opérations pointées" : "Opérations dépointées");
+};
+$("#sel-del").onclick = () => {
+  const n = selIds.size; if (!n || !confirm(`Supprimer ${n} opération(s) ? Cette action est irréversible.`)) return;
+  const tids = new Set(selTx().map(t => t.transferId).filter(Boolean));
+  state.transactions = state.transactions.filter(t => !selIds.has(t.id) && !(t.transferId && tids.has(t.transferId)));
+  selIds.clear(); save(); render(); toast("Opérations supprimées");
+};
+$("#sel-cat").onclick = () => {
+  const l = selTx().filter(t => !t.transferId);
+  if (!l.length) return toast("Les virements n'ont pas de catégorie");
+  $("#bulk-cat").innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("#bulk-info").textContent = l.length === selIds.size ? "" : `${selIds.size - l.length} virement(s) ignoré(s).`;
+  openDlg(dlgBulk);
+};
+$("#bulk-ok").onclick = () => {
+  const c = $("#bulk-cat").value, l = selTx().filter(t => !t.transferId);
+  l.forEach(t => { t.category = c; });
+  dlgBulk.close(); save(); render(); toast(`${l.length} opération(s) classée(s) dans « ${c} »`);
+};
+$("#bulk-cancel").onclick = () => dlgBulk.close();
+
+/* Filtres enregistrés (mot-clé, compte, catégorie) : propres à cet appareil */
+const savedGet = () => { try { const v = JSON.parse(localStorage.getItem("rat-filters") || "[]"); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+const savedSet = v => { try { localStorage.setItem("rat-filters", JSON.stringify(v)); } catch (_) {} };
+const curFilter = () => ({ q: $("#f-search").value.trim(), a: $("#f-account").value, c: $("#f-category").value });
+function renderSaved() {
+  const list = savedGet(), f = curFilter(), has = f.q || f.a || f.c;
+  const same = x => x.q === f.q && x.a === f.a && x.c === f.c;
+  $("#f-saved").innerHTML = list.map((x, i) => `<span class="chip-f${same(x) ? " on" : ""}"><button type="button" data-fapply="${i}" data-notr>${esc(x.n)}</button><button type="button" data-fdel="${i}" aria-label="Supprimer le filtre">×</button></span>`).join("")
+    + (has && !list.some(same) ? `<button type="button" class="pill" id="f-save">💾 Enregistrer ce filtre</button>` : "");
+}
+$("#f-saved").addEventListener("click", e => {
+  const ap = e.target.closest("[data-fapply]"), dl = e.target.closest("[data-fdel]"), sv = e.target.closest("#f-save");
+  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); }
+  else if (dl) { const l = savedGet(); l.splice(+dl.dataset.fdel, 1); savedSet(l); renderSaved(); }
+  else if (sv) {
+    const f = curFilter(), n = (prompt("Nom du filtre ?", f.q || (f.a && accName(f.a)) || f.c) || "").trim(); if (!n) return;
+    savedSet([...savedGet(), { n: n.slice(0, 30), ...f }]); renderSaved(); toast("Filtre enregistré");
+  }
+});
 formTx.onsubmit = e => {
   e.preventDefault();
   const f = formTx, type = f.type.value;

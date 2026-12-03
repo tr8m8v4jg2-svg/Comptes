@@ -3299,6 +3299,102 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Nächstes Jahr",
 "Anno successivo",
 "Año siguiente"
+],
+"☑ Sélectionner": [
+"☑ Select",
+"☑ Auswählen",
+"☑ Seleziona",
+"☑ Seleccionar"
+],
+"💾 Enregistrer ce filtre": [
+"💾 Save this filter",
+"💾 Diesen Filter speichern",
+"💾 Salva questo filtro",
+"💾 Guardar este filtro"
+],
+"Nom du filtre ?": [
+"Filter name?",
+"Name des Filters?",
+"Nome del filtro?",
+"¿Nombre del filtro?"
+],
+"Filtre enregistré": [
+"Filter saved",
+"Filter gespeichert",
+"Filtro salvato",
+"Filtro guardado"
+],
+"Supprimer le filtre": [
+"Delete filter",
+"Filter löschen",
+"Elimina filtro",
+"Eliminar filtro"
+],
+"Tout sélectionner": [
+"Select all",
+"Alle auswählen",
+"Seleziona tutto",
+"Seleccionar todo"
+],
+"Catégorie…": [
+"Category…",
+"Kategorie …",
+"Categoria…",
+"Categoría…"
+],
+"Changer de catégorie": [
+"Change category",
+"Kategorie ändern",
+"Cambia categoria",
+"Cambiar de categoría"
+],
+"Toutes les opérations sélectionnées passeront dans la catégorie choisie.": [
+"All selected transactions will move to the chosen category.",
+"Alle ausgewählten Buchungen werden in die gewählte Kategorie verschoben.",
+"Tutte le operazioni selezionate passeranno nella categoria scelta.",
+"Todas las operaciones seleccionadas pasarán a la categoría elegida."
+],
+"1 sélectionnée": [
+"1 selected",
+"1 ausgewählt",
+"1 selezionata",
+"1 seleccionada"
+],
+"Opérations pointées": [
+"Transactions reconciled",
+"Buchungen abgeglichen",
+"Operazioni riconciliate",
+"Operaciones conciliadas"
+],
+"Opérations dépointées": [
+"Transactions un-reconciled",
+"Abgleich aufgehoben",
+"Riconciliazione annullata",
+"Conciliación anulada"
+],
+"Opérations supprimées": [
+"Transactions deleted",
+"Buchungen gelöscht",
+"Operazioni eliminate",
+"Operaciones eliminadas"
+],
+"Les virements n'ont pas de catégorie": [
+"Transfers have no category",
+"Überweisungen haben keine Kategorie",
+"I giroconti non hanno categoria",
+"Las transferencias no tienen categoría"
+],
+"Fermer": [
+"Close",
+"Schließen",
+"Chiudi",
+"Cerrar"
+],
+"Pointer": [
+"Reconcile",
+"Abgleichen",
+"Riconcilia",
+"Conciliar"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -3402,6 +3498,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"Supprimer {} opération(s) ? Cette action est irréversible.",
+[
+"Delete {1} transaction(s)? This cannot be undone.",
+"{1} Buchung(en) löschen? Dies kann nicht rückgängig gemacht werden.",
+"Eliminare {1} operazione/i? L'azione è irreversibile.",
+"¿Eliminar {1} operación(es)? Esta acción es irreversible."
+]
+],
+[
 "{} opération(s) importée(s), {} doublon(s) ignoré(s)",
 [
 "{1} transaction(s) imported, {2} duplicate(s) ignored",
@@ -3471,6 +3576,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Gespeichert · {1} Termin(e) angelegt",
 "Salvato · {1} scadenza/e creata/e",
 "Guardado · {1} vencimiento(s) creado(s)"
+]
+],
+[
+"{} opération(s) classée(s) dans « {} »",
+[
+"{1} transaction(s) moved to “{2}”",
+"{1} Buchung(en) in „{2}“ verschoben",
+"{1} operazione/i spostata/e in «{2}»",
+"{1} operación(es) movida(s) a «{2}»"
 ]
 ],
 [
@@ -3588,6 +3702,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Verbindungsfehler ({1}).",
 "Errore di connessione ({1}).",
 "Error de conexión ({1})."
+]
+],
+[
+"{} virement(s) ignoré(s).",
+[
+"{1} transfer(s) skipped.",
+"{1} Überweisung(en) übersprungen.",
+"{1} giroconto/i ignorato/i.",
+"{1} transferencia(s) ignorada(s)."
 ]
 ],
 [
@@ -3750,6 +3873,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "{1} (heute)",
 "{1} (oggi)",
 "{1} (hoy)"
+]
+],
+[
+"{} sélectionnées",
+[
+"{1} selected",
+"{1} ausgewählt",
+"{1} selezionate",
+"{1} seleccionadas"
 ]
 ],
 [

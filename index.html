@@ -112,7 +112,8 @@
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
     </div>
     <div id="tx-summary" class="muted"></div>
-    <div class="tx-tools"><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
+    <div id="f-saved" class="f-saved"></div>
+    <div class="tx-tools"><button type="button" class="pill" id="f-select" aria-pressed="false">☑ Sélectionner</button><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
     <ul id="tx-list" class="tx-list"></ul>
   </section>
 
@@ -316,6 +317,19 @@
   </section>
 </main>
 
+<div class="sel-bar" id="sel-bar" hidden>
+  <div class="sel-top"><span id="sel-count"></span><span><button type="button" class="linkbtn" id="sel-all">Tout sélectionner</button> <button type="button" class="linkbtn" id="sel-close">Fermer</button></span></div>
+  <div class="sel-act"><button type="button" class="btn" id="sel-cat">Catégorie…</button><button type="button" class="btn ghost" id="sel-clear">Pointer</button><button type="button" class="btn ghost danger" id="sel-del">Supprimer</button></div>
+</div>
+<div class="modal" id="dlg-bulk" hidden>
+  <form class="sheet" onsubmit="return false">
+    <h3>Changer de catégorie</h3>
+    <p class="muted small">Toutes les opérations sélectionnées passeront dans la catégorie choisie.</p>
+    <label class="field">Catégorie <select id="bulk-cat"></select></label>
+    <p class="muted small" id="bulk-info"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="bulk-cancel">Annuler</button><button type="button" class="btn" id="bulk-ok">Appliquer</button></div>
+  </form>
+</div>
 <button class="fab" id="fab" aria-label="Ajouter une transaction">+</button>
 
 <nav class="tabs">
