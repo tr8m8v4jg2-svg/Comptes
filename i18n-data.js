@@ -1586,9 +1586,9 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 ],
 "Reste à dépenser": [
 "Left to spend",
-"Noch auszugeben",
-"Ancora da spendere",
-"Por gastar"
+"Noch verfügbar",
+"Resta da spendere",
+"Queda por gastar"
 ],
 "Objectif au 31/12": [
 "Goal for 31/12",
@@ -3203,6 +3203,24 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Zeitraum ändern",
 "Cambia periodo",
 "Cambiar de período"
+],
+"Choisissez les comptes pris en compte dans la carte verte de l'accueil : un seul compte (courant, commun…) ou plusieurs.": [
+"Choose which accounts the green card on the home screen covers: a single account (current, joint…) or several.",
+"Wählen Sie, welche Konten die grüne Karte auf dem Startbildschirm berücksichtigt: ein einzelnes Konto (Giro, gemeinsam …) oder mehrere.",
+"Scegli quali conti considera la scheda verde della schermata iniziale: un solo conto (corrente, in comune…) o più conti.",
+"Elige qué cuentas incluye la tarjeta verde de la pantalla de inicio: una sola cuenta (corriente, común…) o varias."
+],
+"Gardez au moins un compte": [
+"Keep at least one account",
+"Mindestens ein Konto behalten",
+"Mantieni almeno un conto",
+"Conserva al menos una cuenta"
+],
+"comptes": [
+"accounts",
+"Konten",
+"conti",
+"cuentas"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

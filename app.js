@@ -632,7 +632,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.4";
+const APP_VERSION = "0.26.12.03.5";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -688,6 +688,9 @@ function goalHtml(a, bal) {
     <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
     <div class="goalhelp" hidden>${txt}</div></div>`;
 }
+const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
+  try { const v = JSON.parse(localStorage.getItem("rat-hero") || "null"), ok = Array.isArray(v) ? v.filter(id => state.accounts.some(a => a.id === id)) : []; return ok.length ? ok : null; } catch (_) { return null; }
+};
 let selAcc = null;                                                                 // compte dont le détail est affiché (touché en haut de l'accueil)
 function renderForecast() {
   const t = today();
@@ -698,11 +701,13 @@ function renderForecast() {
   if (selAcc && !state.accounts.some(a => a.id === selAcc)) selAcc = null;
   $("#fc-title").hidden = !selAcc;
   {
-    const hero = $("#hero"), hs = sel.reduce((s, r) => ({ inc: s.inc + r.f.inc, out: s.out + r.f.out }), { inc: 0, out: 0 });
-    hero.hidden = !!selAcc || !sel.length;
+    const hero = $("#hero"), hid = heroIds(), hrows = rows.filter(r => !hid || hid.includes(r.a.id));
+    const hs = hrows.reduce((s, r) => ({ inc: s.inc + r.f.inc, out: s.out + r.f.out }), { inc: 0, out: 0 });
+    hero.hidden = !!selAcc || !hrows.length;
     if (!hero.hidden) {
       const net = round2(hs.inc - hs.out), pe = periodRange(state, viewKey)[1];
-      hero.innerHTML = `<small>Reste à dépenser d'ici le ${fmtDate(pe)}</small><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="ln"><span>Revenus <b>${eur(round2(hs.inc))}</b></span><span>Dépenses <b>${eur(round2(hs.out))}</b></span></div>`;
+      const who = !hid || hrows.length === rows.length ? (rows.length > 1 ? "Tous les comptes" : hrows[0].a.name) : hrows.length === 1 ? hrows[0].a.name : null;
+      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Revenus <b>${eur(round2(hs.inc))}</b></span><span>Dépenses <b>${eur(round2(hs.out))}</b></span></div>`;
     }
   }
   $("#chip-label").textContent = periodLabel(viewKey);
@@ -1348,6 +1353,21 @@ $("#total-list").addEventListener("change", e => {
   save(); render(); renderTotalList();
 });
 $("#total-close").onclick = () => dlgTotal.close();
+
+/* ===================== Carte « Reste à dépenser » : choix des comptes ===================== */
+const dlgHero = $("#dlg-hero");
+function renderHeroList() {
+  const hid = heroIds();
+  $("#hero-list").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-hero="${a.id}" ${!hid || hid.includes(a.id) ? "checked" : ""}> <span><span data-notr>${esc(a.name)}</span>${isShared(a.id) ? " 👥" : ""}<br><small class="muted">${esc(KINDS[a.kind] || a.kind)}</small></span></label>`).join("");
+}
+$("#hero").addEventListener("click", () => { renderHeroList(); openDlg(dlgHero); });
+$("#hero-list").addEventListener("change", () => {
+  const ids = [...document.querySelectorAll("#hero-list input:checked")].map(i => i.dataset.hero);
+  if (!ids.length) { renderHeroList(); return toast("Gardez au moins un compte"); }
+  try { localStorage.setItem("rat-hero", ids.length === state.accounts.length ? "" : JSON.stringify(ids)); } catch (_) {}
+  render();
+});
+$("#hero-close").onclick = () => dlgHero.close();
 
 /* ===================== Récurrents ===================== */
 const FREQ = { monthly: "chaque mois", weekly: "chaque semaine", yearly: "chaque année" };
