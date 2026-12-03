@@ -639,7 +639,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.10";
+const APP_VERSION = "0.26.12.03.11";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1454,6 +1454,40 @@ $("#hero-list").addEventListener("change", () => {
   render();
 });
 $("#hero-close").onclick = () => dlgHero.close();
+
+
+/* Rappels à l'ouverture : fin de période (opérations à pointer) et budgets dépassés. Rien n'est envoyé quand l'appli est fermée. */
+function remindersCompute() {
+  const t0 = today(), key = periodKey(state, t0), [ps, pe] = periodRange(state, key), out = [];
+  const daysLeft = Math.round((new Date(pe + "T12:00:00") - new Date(t0 + "T12:00:00")) / 864e5);
+  const sinceStart = Math.round((new Date(t0 + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
+  if (daysLeft <= 2 || sinceStart <= 2) {
+    const rk = daysLeft <= 2 ? key : shiftPeriod(key, -1), [a, b] = periodRange(state, rk), per = {};
+    state.transactions.filter(t => !t.cleared && !t.hidden && t.date >= a && t.date <= b && t.date <= t0).forEach(t => { per[t.account] = (per[t.account] || 0) + 1; });
+    const lines = Object.entries(per).filter(([id]) => state.accounts.some(x => x.id === id));
+    if (lines.length) out.push({ k: "clear", html: `<b>${daysLeft <= 2 ? "Fin de période proche" : "Période terminée"}</b><br>Opérations à pointer avec votre banque.<br>` + lines.map(([id, n]) => `<span data-notr>${esc(accName(id))}</span> : ${n}`).join(" · "), act: "transactions", label: "Voir" });
+  }
+  const over = [];
+  for (const acc of state.accounts) {
+    if (acc.kind === "epargne") continue;
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, key);
+    for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c]) over.push({ acc: acc.name, c, s: spent[c], l: bud[c] });
+  }
+  if (over.length) out.push({ k: "bud", html: `<b>${over.length > 1 ? "Budgets dépassés" : "Budget dépassé"}</b><br>` + over.slice(0, 3).map(o => `${esc(o.c)} <span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} / ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
+  return out;
+}
+function renderReminders() {
+  const box = $("#reminders"); if (!box) return;
+  if (lsGet("rat-remind") === today() || !state.transactions.length) { box.hidden = true; return; }
+  const list = remindersCompute();
+  box.hidden = !list.length;
+  box.innerHTML = list.map(r => `<div class="rm"><div class="rm-t">${r.html}</div><button type="button" class="linkbtn" data-rgo="${r.act}">${r.label}</button></div>`).join("") + `<button type="button" class="linkbtn rm-ok" data-rok>OK</button>`;
+}
+$("#reminders").addEventListener("click", e => {
+  const g = e.target.closest("[data-rgo]"), ok = e.target.closest("[data-rok]");
+  if (ok) { lsSet("rat-remind", today()); $("#reminders").hidden = true; }
+  else if (g) { if (g.dataset.rgo === "transactions") { onlyOpen = true; } goTab(g.dataset.rgo); renderTransactions(); }
+});
 
 /* ===================== Récurrents ===================== */
 const FREQ = { monthly: "chaque mois", weekly: "chaque semaine", yearly: "chaque année" };
@@ -2695,6 +2729,7 @@ viewKey = periodKey(state, today());
 if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
 { const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
 render();
+renderReminders();
 renderBackupInfo();
 dbxLegacyCleanup();
 { const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }

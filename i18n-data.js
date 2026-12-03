@@ -3395,6 +3395,42 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Abgleichen",
 "Riconcilia",
 "Conciliar"
+],
+"Fin de période proche": [
+"Period ending soon",
+"Zeitraum endet bald",
+"Fine periodo vicina",
+"Fin de período cercano"
+],
+"Période terminée": [
+"Period ended",
+"Zeitraum beendet",
+"Periodo terminato",
+"Período terminado"
+],
+"Opérations à pointer avec votre banque.": [
+"Transactions to reconcile with your bank.",
+"Buchungen zum Abgleich mit Ihrer Bank.",
+"Operazioni da riconciliare con la banca.",
+"Operaciones por conciliar con su banco."
+],
+"Budget dépassé": [
+"Budget exceeded",
+"Budget überschritten",
+"Budget superato",
+"Presupuesto superado"
+],
+"Budgets dépassés": [
+"Budgets exceeded",
+"Budgets überschritten",
+"Budget superati",
+"Presupuestos superados"
+],
+"Voir": [
+"View",
+"Anzeigen",
+"Vedi",
+"Ver"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

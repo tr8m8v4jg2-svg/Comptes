@@ -471,3 +471,9 @@ body.sel-mode #tx-list li.sel-on{background:var(--accent-soft)}
 .tx-list li{z-index:0}
 .sel-act .btn{flex:1 1 auto}
 .sel-top .linkbtn{color:var(--accent)!important}
+.remind{margin:8px 0 0;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow);font-size:14px;line-height:1.4}
+.remind[hidden]{display:none}
+.rm{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:4px 0}.rm+.rm{border-top:1px solid var(--line)}
+.rm .linkbtn{flex:none;font-size:14px;padding:2px 4px}
+.rm-ok{display:block;margin:4px 0 0 auto;color:var(--muted)!important}
+.remind .linkbtn{color:var(--accent)!important}.remind .rm-ok{color:var(--muted)!important}
