@@ -543,3 +543,5 @@ img{-webkit-user-drag:none}
 @media (max-width:360px){.card strong{font-size:1.05rem}.tabs .lb{font-size:11px}}
 @media (hover:none){button:hover{filter:none}}
 .seg2 button{min-height:44px}
+.nobud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip-f.nb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;color:var(--ink)}

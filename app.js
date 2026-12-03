@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.33";
+const APP_VERSION = "0.26.12.03.34";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -932,10 +932,10 @@ function renderBudgets() {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
-      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
+      ${(totB || hors) ? `<div class="panel btotal">${totB ? `Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : ""}${hors ? `<br><span class="muted">Dépenses sans budget : ${eur(round2(hors))}</span><div class="nobud">${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div><small class="muted">Touchez une catégorie pour lui fixer un budget.</small>` : ""}</div>` : ""}${rows}
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
@@ -1593,12 +1593,12 @@ $("#rec-delete").onclick = () => {
 $("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) openBud.add(d.dataset.bacc); else openBud.delete(d.dataset.bacc); } }, true);
 $("#budgets").addEventListener("click", e => {
   const d = e.target.closest("[data-delbud]");
-  if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé"); return; }
-  const ad = e.target.closest("[data-addbud]"); if (ad) openBudDlg(ad.dataset.addbud);
+  if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé : ses dépenses passent en « sans budget »"); return; }
+  const ad = e.target.closest("[data-addbud]"); if (ad) openBudDlg(ad.dataset.addbud, ad.dataset.bcat);
 });
 /* Ajout d'un budget */
 const dlgBud = $("#dlg-bud"); let budAcc = null;
-function openBudDlg(accId) {
+function openBudDlg(accId, preCat) {
   const bud = state.budgets[accId] || {}, free = budCats().filter(c => !(bud[c] > 0));
   budAcc = accId;
   $("#bud-acc").textContent = (state.accounts.find(a => a.id === accId) || {}).name || "";
@@ -1607,6 +1607,7 @@ function openBudDlg(accId) {
   const sync = () => { const nw = $("#bud-cat").value === "__new"; $("#bud-new-row").hidden = !nw; $("#bud-new").required = nw; if (nw) setTimeout(() => $("#bud-new").focus(), 50); };
   $("#bud-cat").onchange = sync;
   $("#bud-new").value = ""; $("#bud-amount").value = "";
+  if (preCat && free.includes(preCat)) $("#bud-cat").value = preCat;
   sync();
   openDlg(dlgBud); if (free.length) setTimeout(() => $("#bud-amount").focus(), 80);
 }

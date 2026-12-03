@@ -3791,6 +3791,24 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "offen",
 "in attesa",
 "pendientes"
+],
+"Dépensé": [
+"Spent",
+"Ausgegeben",
+"Speso",
+"Gastado"
+],
+"Touchez une catégorie pour lui fixer un budget.": [
+"Tap a category to set a budget for it.",
+"Tippen Sie auf eine Kategorie, um ein Budget festzulegen.",
+"Tocca una categoria per fissarle un budget.",
+"Toca una categoría para fijarle un presupuesto."
+],
+"Budget supprimé : ses dépenses passent en « sans budget »": [
+"Budget deleted: its spending now counts as \"without a budget\"",
+"Budget gelöscht: Die Ausgaben zählen nun „ohne Budget“",
+"Budget eliminato: le spese passano a «senza budget»",
+"Presupuesto eliminado: sus gastos pasan a «sin presupuesto»"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -4011,6 +4029,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"Dépensé {} sur {} · Reste {} (dépassé)",
+[
+"Spent {1} of {2} · Left {3} (exceeded)",
+"Ausgegeben {1} von {2} · Rest {3} (überschritten)",
+"Speso {1} su {2} · Resto {3} (superato)",
+"Gastado {1} de {2} · Resto {3} (superado)"
+]
+],
+[
 "{} dépassées · {} à plus de 80 %",
 [
 "{1} exceeded · {2} above 80 %",
@@ -4128,6 +4155,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"Dépenses sans budget : {}",
+[
+"Spending without a budget: {1}",
+"Ausgaben ohne Budget: {1}",
+"Spese senza budget: {1}",
+"Gastos sin presupuesto: {1}"
+]
+],
+[
 "{} opération(s) · total {}",
 [
 "{1} transaction(s) · total {2}",
@@ -4170,6 +4206,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Lesen nicht möglich ({1}).",
 "Lettura impossibile ({1}).",
 "No se puede leer ({1})."
+]
+],
+[
+"Dépensé {} sur {} · Reste {}",
+[
+"Spent {1} of {2} · Left {3}",
+"Ausgegeben {1} von {2} · Rest {3}",
+"Speso {1} su {2} · Resto {3}",
+"Gastado {1} de {2} · Resto {3}"
 ]
 ],
 [
