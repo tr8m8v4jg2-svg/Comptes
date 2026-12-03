@@ -284,3 +284,13 @@ input[type=date]::-webkit-datetime-edit-fields-wrapper{padding:0}
 input[type=date]::-webkit-datetime-edit{flex:1}input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 
 .fc-head{margin-bottom:10px}.fc-head b{font-size:18px;font-weight:700}
+
+/* Détail d'un compte : sous-menu replié */
+.fcd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;margin:0}
+.fcd>summary::-webkit-details-marker{display:none}
+.fcd>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none;margin-right:2px}
+.fcd[open]>summary::before{transform:rotate(45deg)}
+.fcd>summary b:first-of-type{margin-right:auto}
+.fcd[open]>summary{margin-bottom:10px}
+.fcd:not([open]){padding-top:14px;padding-bottom:14px}
+.fcd:not([open])>summary{margin:0}

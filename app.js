@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.56";
+const APP_VERSION = "0.57";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -494,6 +494,8 @@ function goalHtml(a, bal) {
     <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
     <div class="goalhelp" hidden>${txt}</div></div>`;
 }
+const openFc = new Set();                                                          // comptes dont le détail est déplié (replié par défaut)
+$("#forecast").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.fc) { if (d.open) openFc.add(d.dataset.fc); else openFc.delete(d.dataset.fc); } }, true);
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
@@ -503,8 +505,8 @@ function renderForecast() {
   $("#forecast").innerHTML = rows.map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
-    <div class="fc">
-      <div class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
+    <details class="fc fcd" data-fc="${a.id}"${openFc.has(a.id) ? " open" : ""}>
+      <summary class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></summary>
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -513,7 +515,7 @@ function renderForecast() {
       <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
       <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
       ${goalHtml(a, f.balanceNow)}
-    </div>`;
+    </details>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
     <div class="fc fc-total">
       <div class="fc-head"><b>${allIn ? "Total tous comptes" : "Total des comptes sélectionnés"}</b></div>
