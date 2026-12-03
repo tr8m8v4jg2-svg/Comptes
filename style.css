@@ -310,7 +310,7 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .seg2 button{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 18px;cursor:pointer}
 .seg2 button.on{background:var(--accent);color:#fff;font-weight:600}
 .rec-actions{display:flex;gap:10px}
-.rec-actions .btn{flex:1 1 0;min-width:0;min-height:46px;padding:0 8px;font-size:14px;text-align:center;white-space:nowrap}
+.rec-actions .btn{flex:1 1 0;min-width:0;min-height:46px;padding:6px 8px;font-size:14px;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere}
 #rec-summary{margin-top:14px}
 
 /* Mascotte dans l'en-tête */
@@ -390,3 +390,12 @@ html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),
 body.dev-tablet #view-data .spane{max-width:720px;margin-left:auto;margin-right:auto}
 
 html.i18n-pending body{visibility:hidden}
+
+/* --- alignements (v0.81) --- */
+.spane{padding-top:8px}
+.spane a{color:var(--accent);font-weight:600;text-decoration:none}
+.spane .linkbtn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 2px;display:block;margin-top:4px}
+#rec-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
+#rec-list li.empty{display:block}
+#sj-code{font-size:14px;letter-spacing:0;font-family:ui-monospace,Menlo,monospace}
+#sj-code::placeholder{font-size:11.5px}
