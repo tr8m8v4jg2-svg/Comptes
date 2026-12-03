@@ -12,7 +12,7 @@ window.RAT_CONTENT.it = {
       ["🔐 Crittografia end-to-end", "Prima di lasciare il tuo dispositivo, ogni dato viene cifrato (AES-256, lo standard usato dalle banche). La chiave di cifratura viene creata sul tuo dispositivo. Il server riceve solo dati illeggibili: né noi né l'hosting possiamo leggere i tuoi conti."],
       ["🔑 Una chiave che solo tu possiedi", "La chiave è protetta dalla tua password (rafforzata da 250.000 calcoli, che rendono gli attacchi a tentativi estremamente lenti) e da un codice di recupero personale, mostrato una sola volta alla creazione dell'account."],
       ["👤 Uno spazio per persona", "Ogni utente ha il proprio spazio, chiuso da regole del server: nessuno può aprire lo spazio di un altro. Il tuo indirizzo e-mail viene verificato alla creazione dell'account."],
-      ["🔒 Blocco dell'app", "Face ID, codice dell'iPhone o codice proprio dell'app: lo schermo viene nascosto non appena l'app passa in background."],
+      ["🔒 Blocco dell'app", "Face ID, codice dell'iPhone o codice proprio dell'app: richiesto all'apertura dell'app (se era chiusa); tornando da un'altra app non serve nulla."],
       ["📵 Nessun tracciamento", "Niente pubblicità, niente statistiche d'uso, nessuna rivendita. I tuoi dati restano prima di tutto sul tuo dispositivo e funzionano offline."],
       ["💾 I tuoi backup, le tue regole", "Puoi esportare i tuoi dati in qualsiasi momento e cifrare queste esportazioni con una password."]
     ],

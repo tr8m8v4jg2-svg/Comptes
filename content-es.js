@@ -12,7 +12,7 @@ window.RAT_CONTENT.es = {
       ["🔐 Cifrado de extremo a extremo", "Antes de salir de tu dispositivo, cada dato se cifra (AES-256, el estándar que usan los bancos). La clave de cifrado se crea en tu dispositivo. El servidor solo recibe datos ilegibles: ni nosotros ni el alojamiento podemos leer tus cuentas."],
       ["🔑 Una clave que solo tú tienes", "La clave está protegida por tu contraseña (reforzada con 250.000 cálculos, que hacen extremadamente lentos los ataques por ensayo) y por un código de recuperación personal, mostrado una sola vez al crear la cuenta."],
       ["👤 Un espacio por persona", "Cada usuario tiene su propio espacio, cerrado por reglas del servidor: nadie puede abrir el espacio de otro. Tu correo electrónico se verifica al crear la cuenta."],
-      ["🔒 Bloqueo de la app", "Face ID, código del iPhone o código propio de la app: la pantalla se oculta en cuanto la app pasa a segundo plano."],
+      ["🔒 Bloqueo de la app", "Face ID, código del iPhone o código propio de la app: se pide al abrir la app (si estaba cerrada); al volver desde otra app no hace falta nada."],
       ["📵 Sin rastreo", "Sin publicidad, sin estadísticas de uso, sin reventa. Tus datos se quedan primero en tu dispositivo y funcionan sin conexión."],
       ["💾 Tus copias, tus reglas", "Puedes exportar tus datos en cualquier momento y cifrar esas exportaciones con una contraseña."]
     ],

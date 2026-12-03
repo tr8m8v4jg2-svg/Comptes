@@ -12,7 +12,7 @@ window.RAT_CONTENT.de = {
       ["🔐 Ende-zu-Ende-Verschlüsselung", "Bevor sie Ihr Gerät verlassen, wird jede Information verschlüsselt (AES-256, der von Banken genutzte Standard). Der Schlüssel entsteht auf Ihrem Gerät. Der Server erhält nur unlesbare Daten: Weder wir noch der Hoster können Ihre Konten lesen."],
       ["🔑 Ein Schlüssel, den nur Sie besitzen", "Der Schlüssel wird durch Ihr Passwort geschützt (verstärkt durch 250.000 Berechnungen, die Rate-Angriffe extrem verlangsamen) und durch einen persönlichen Wiederherstellungscode, der nur einmal bei der Kontoerstellung angezeigt wird."],
       ["👤 Ein Bereich pro Person", "Jeder Nutzer hat seinen eigenen Bereich, durch Serverregeln abgeschottet: Niemand kann den Bereich eines anderen öffnen. Ihre E-Mail-Adresse wird bei der Kontoerstellung bestätigt."],
-      ["🔒 App-Sperre", "Face ID, iPhone-Code oder App-eigener Code: Der Bildschirm wird verborgen, sobald die App in den Hintergrund wechselt."],
+      ["🔒 App-Sperre", "Face ID, iPhone-Code oder App-eigener Code: wird beim Öffnen der App abgefragt (wenn sie geschlossen war); die Rückkehr aus einer anderen App erfordert nichts."],
       ["📵 Kein Tracking", "Keine Werbung, keine Nutzungsstatistiken, kein Weiterverkauf. Ihre Daten bleiben zuerst auf Ihrem Gerät und funktionieren offline."],
       ["💾 Ihre Backups, Ihre Regeln", "Sie können Ihre Daten jederzeit exportieren und diese Exporte mit einem Passwort verschlüsseln."]
     ],

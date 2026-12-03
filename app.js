@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.21";
+const APP_VERSION = "0.26.12.03.22";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -971,7 +971,7 @@ function guideSteps() {
       done: Object.values(state.budgets || {}).some(m => m && Object.keys(m).length), go: () => goTab("budgets") },
     { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
       done: state.recurring.length > 0, go: () => goTab("recurring") },
-    { t: "Verrouiller l'appli", d: "Face ID ou code : l'écran est masqué dès que vous quittez l'appli.", btn: "Activer le verrouillage",
+    { t: "Verrouiller l'appli", d: "Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
       done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
     { t: "Créer votre compte en ligne", d: "Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.", btn: "Créer mon compte",
       done: !!(syncMetaLoad() || {}).uid, go: () => { openSettings(true); showPane("compte"); } },
@@ -2318,7 +2318,6 @@ const LOCK_LS = "rat-lock";
 const lockCfg = () => { try { return JSON.parse(lsGet(LOCK_LS)); } catch (e) { return null; } };
 const lockSave = c => { if (c) lsSet(LOCK_LS, JSON.stringify(c)); else { try { localStorage.removeItem(LOCK_LS); } catch (e) {} } };
 const lockEl = $("#lock");
-let hiddenAt = 0;
 const lockIsFull = () => !lockEl.hidden && !lockEl.classList.contains("cover");
 function lockHide() {
   document.documentElement.classList.remove("locked");
@@ -2402,22 +2401,20 @@ function renderLock() {
   $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller avec un code propre à l'appli";
   $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID / code iPhone" : "Verrouiller avec Face ID ou le code de l'iPhone";
   $("#lock-extra").hidden = !c;
-  if (c) $("#lock-delay").value = String(c.delay || 0);
 }
 $("#lock-set-pin").onclick = () => lockSetPin("pin");
 $("#lock-set-bio").onclick = () => lockSetPin("bio");
-$("#lock-delay").onchange = e => { const c = lockCfg(); if (c) lockSave({ ...c, delay: +e.target.value }); };
 $("#lock-now").onclick = () => lockShow(false);
 $("#lock-off").onclick = () => { if (confirm("Désactiver le verrouillage ?")) { lockSave(null); renderLock(); toast("Verrouillage désactivé"); } };
-// Masque l'écran dès que l'appli passe en arrière-plan (aperçu du sélecteur d'applications), puis verrouille après le délai choisi
+// Le code / Face ID n'est demandé qu'à l'ouverture de l'appli quand elle était fermée.
+// En quittant l'appli (sélecteur d'applications), l'écran est seulement masqué ; en y revenant, on le dévoile sans rien redemander.
 document.addEventListener("visibilitychange", () => {
   const c = lockCfg(); if (!c) return;
   if (document.visibilityState === "hidden") {
     if (lockIsFull()) return;
-    hiddenAt = Date.now(); lockShow(!!(c.delay > 0));
-  } else if (!lockEl.hidden && lockEl.classList.contains("cover")) {
-    if (Date.now() - hiddenAt >= (c.delay || 0) * 1000) lockShow(false); else lockHide();
-  } else if (lockIsFull()) setTimeout(autoBio, 350);
+    lockShow(true);
+  } else if (!lockEl.hidden && lockEl.classList.contains("cover")) lockHide();
+  else if (lockIsFull()) setTimeout(autoBio, 350);
 });
 
 // Première ouverture : proposer de protéger l'appli (une seule fois)

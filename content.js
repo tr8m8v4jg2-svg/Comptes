@@ -13,7 +13,7 @@ window.RAT_CONTENT.fr = {
       ["🔐 Chiffrement de bout en bout", "Avant de quitter votre appareil, chaque donnée est chiffrée (AES-256, le standard utilisé par les banques). La clé de chiffrement est créée sur votre appareil. Le serveur ne reçoit que des données illisibles : ni nous, ni l'hébergeur ne pouvons lire vos comptes."],
       ["🔑 Une clé que vous seul détenez", "La clé est protégée par votre mot de passe (renforcé par 250 000 calculs, ce qui rend les attaques par essais extrêmement lentes) et par un code de récupération personnel, affiché une seule fois à la création du compte."],
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
-      ["🔒 Verrouillage de l'appli", "Face ID, code de l'iPhone ou code propre à l'appli : l'écran est masqué dès que l'appli passe en arrière-plan."],
+      ["🔒 Verrouillage de l'appli", "Face ID, code de l'iPhone ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de statistiques d'usage, pas de revente. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],

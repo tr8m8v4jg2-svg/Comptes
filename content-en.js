@@ -12,7 +12,7 @@ window.RAT_CONTENT.en = {
       ["🔐 End-to-end encryption", "Before leaving your device, every piece of data is encrypted (AES-256, the standard banks use). The encryption key is created on your device. The server only receives unreadable data: neither we nor the host can read your accounts."],
       ["🔑 A key only you hold", "The key is protected by your password (hardened by 250,000 computations, which makes guessing attacks extremely slow) and by a personal recovery code, shown only once when the account is created."],
       ["👤 One space per person", "Each user has their own space, locked by server rules: nobody can open someone else's space. Your email address is verified when the account is created."],
-      ["🔒 App lock", "Face ID, iPhone passcode or an app-specific code: the screen is hidden as soon as the app goes to the background."],
+      ["🔒 App lock", "Face ID, iPhone passcode or an app-specific code: asked when the app is opened (if it was closed); coming back from another app needs nothing."],
       ["📵 No tracking", "No ads, no usage statistics, no resale. Your data stays on your device first and works offline."],
       ["💾 Your backups, your rules", "You can export your data at any time and encrypt those exports with a password."]
     ],

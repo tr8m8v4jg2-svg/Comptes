@@ -3437,6 +3437,18 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "gerade eben",
 "proprio ora",
 "ahora mismo"
+],
+"« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage de l'iPhone si le visage n'est pas reconnu. Le code ou Face ID n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire. Le verrou masque l'appli ; pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).": [
+"“Face ID or iPhone passcode” uses your phone's own security: Face ID, or the iPhone unlock code if your face is not recognised. Face ID or the code is only asked when the app is opened (if it was closed): coming back from another app needs nothing. The lock hides the app; to also protect your backups, encrypt them (below).",
+"„Face ID oder iPhone-Code“ nutzt die Sicherheit Ihres Telefons: Face ID oder den Entsperrcode des iPhones, wenn Ihr Gesicht nicht erkannt wird. Face ID oder Code wird nur beim Öffnen der App abgefragt (wenn sie geschlossen war): die Rückkehr aus einer anderen App erfordert nichts. Die Sperre verbirgt die App; um auch Ihre Sicherungen zu schützen, verschlüsseln Sie sie (unten).",
+"« Face ID o codice dell'iPhone » usa la sicurezza del telefono: Face ID, o il codice di sblocco dell'iPhone se il volto non viene riconosciuto. Face ID o il codice viene richiesto solo all'apertura dell'app (se era chiusa): tornando da un'altra app non serve nulla. Il blocco nasconde l'app; per proteggere anche i backup, cifrali (qui sotto).",
+"« Face ID o código del iPhone » usa la seguridad del teléfono: Face ID, o el código de desbloqueo del iPhone si no se reconoce la cara. Face ID o el código solo se pide al abrir la app (si estaba cerrada): al volver desde otra app no hace falta nada. El bloqueo oculta la app; para proteger también tus copias, cífralas (abajo)."
+],
+"Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.": [
+"Face ID or passcode: asked every time the app is opened. Once it is open, you come back to it without doing anything.",
+"Face ID oder Code: wird bei jedem Öffnen der App abgefragt. Ist sie einmal offen, kehren Sie ohne weiteres zurück.",
+"Face ID o codice: richiesto a ogni apertura dell'app. Una volta aperta, ci si torna senza fare nulla.",
+"Face ID o código: se pide cada vez que se abre la app. Una vez abierta, se vuelve sin hacer nada."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
