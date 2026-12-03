@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.28";
+const APP_VERSION = "0.26.12.03.29";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2781,8 +2781,29 @@ $("#form-share-new").onsubmit = async e => {
   btn.disabled = false;
 };
 $("#si-close").onclick = () => dlgShI.close();
-$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#si-code").textContent.replace("\n", "-")); toast("Code copié"); } catch (e) { toast("Copiez le code à la main"); } };
-$("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: window.ratTr("Invitation à partager un compte dans Rat d'Or. Code d'invitation :") + " " + $("#si-code").textContent.replace("\n", "-") + "\n" + window.ratTr("Dans l'appli : Réglages › Confidentialité & partage › Rejoindre un partage.") }); } catch (e) {} };
+const inviteMsg = () => {
+  const code = $("#si-code").textContent.replace(/[\s-]/g, ""), pretty = $("#si-code").textContent.replace("\n", "-");
+  const link = location.origin + location.pathname + "#invite=" + code;
+  return window.ratTr("Je t'invite à partager le compte « {1} » dans Rat d'Or. Ouvre ce lien et connecte-toi avec ton compte ({2}) :").replace("{1}", $("#si-acc").textContent).replace("{2}", $("#si-who").textContent) + "\n" + link + "\n" + window.ratTr("Si le lien ne s'ouvre pas dans l'appli, code d'invitation :") + " " + pretty;
+};
+$("#si-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(inviteMsg()); };
+$("#si-wa").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(inviteMsg()), "_blank", "noopener"); };
+$("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: inviteMsg() }); } catch (e) {} };
+$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText(inviteMsg()); toast("Message copié"); } catch (e) { toast("Copiez le code à la main"); } };
+/* Lien d'invitation reçu : #invite=CODE → ouvre « Rejoindre » avec le code prérempli */
+(function () {
+  const m = /[#&]invite=([A-Za-z0-9-]{20,40})/.exec(location.hash || "");
+  if (m) { try { sessionStorage.setItem("rat-pend-inv", m[1]); } catch (e) {} try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+})();
+function tryPendingInvite() {
+  let c = null; try { c = sessionStorage.getItem("rat-pend-inv"); } catch (e) {}
+  if (!c || gated || document.querySelector("dialog[open]")) return;
+  const mt = syncMetaLoad(); if (!(mt && mt.uid)) return;
+  try { sessionStorage.removeItem("rat-pend-inv"); } catch (e) {}
+  openSettings(true); showPane("partage"); $("#share-join").click(); $("#sj-code").value = c;
+  const inf = $("#sj-info"); inf.hidden = false; inf.textContent = window.ratTr("Code reçu par lien : appuyez sur Rejoindre.");
+}
+setTimeout(tryPendingInvite, 1500); setInterval(tryPendingInvite, 3000);
 $("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; { const inf = $("#sj-info"); if (inf) inf.hidden = true; } openDlg(dlgShJ); };
 $("#sj-cancel").onclick = () => dlgShJ.close();
 $("#form-share-join").onsubmit = async e => {

@@ -3503,6 +3503,54 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Neue Einladungen zum Teilen erhalten",
 "Nuovi inviti di condivisione ricevuti",
 "Nuevas invitaciones para compartir recibidas"
+],
+"Si le lien ne s'ouvre pas dans l'appli, code d'invitation :": [
+"If the link doesn't open in the app, invitation code:",
+"Falls sich der Link nicht in der App öffnet, Einladungscode:",
+"Se il link non si apre nell'app, codice d'invito:",
+"Si el enlace no se abre en la app, código de invitación:"
+],
+"Code reçu par lien : appuyez sur Rejoindre.": [
+"Code received by link: tap Join.",
+"Code per Link erhalten: tippe auf Beitreten.",
+"Codice ricevuto tramite link: tocca Unisciti.",
+"Código recibido por enlace: pulsa Unirse."
+],
+"💬 Envoyer par SMS": [
+"💬 Send by SMS",
+"💬 Per SMS senden",
+"💬 Invia per SMS",
+"💬 Enviar por SMS"
+],
+"Envoyer par WhatsApp": [
+"Send by WhatsApp",
+"Per WhatsApp senden",
+"Invia per WhatsApp",
+"Enviar por WhatsApp"
+],
+"Autre application…": [
+"Other app…",
+"Andere App…",
+"Altra app…",
+"Otra app…"
+],
+"Copier le message": [
+"Copy message",
+"Nachricht kopieren",
+"Copia il messaggio",
+"Copiar el mensaje"
+],
+"Message copié": [
+"Message copied",
+"Nachricht kopiert",
+"Messaggio copiato",
+"Mensaje copiado"
+],
+"Envoyez-lui le message ci-dessous par SMS ou WhatsApp (jamais par e-mail) : il contient un lien qui ouvre directement l'appli, et le code en secours. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.": [
+"Send them the message below by text or WhatsApp (never by email): it contains a link that opens the app directly, plus the code as a backup. They need this code <b>and</b> their account to open the share.",
+"Senden Sie ihr die Nachricht unten per SMS oder WhatsApp (nie per E-Mail): Sie enthält einen Link, der die App direkt öffnet, sowie den Code als Reserve. Zum Öffnen der Freigabe braucht sie diesen Code <b>und</b> ihr Konto.",
+"Inviagli il messaggio qui sotto tramite SMS o WhatsApp (mai per e-mail): contiene un link che apre direttamente l'app e il codice di riserva. Servono questo codice <b>e</b> il suo account per aprire la condivisione.",
+"Envíale el mensaje de abajo por SMS o WhatsApp (nunca por correo): contiene un enlace que abre la app directamente y el código de respaldo. Necesita este código <b>y</b> su cuenta para abrir lo compartido."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -3549,6 +3597,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Um {1} bis zum 31.12.{2} zu erreichen, müssen noch {3} gespart werden: <b>{4} pro Monat</b> für {5} Monate (laufender Monat eingeschlossen).",
 "Per raggiungere {1} entro il 31/12/{2}, restano {3} da risparmiare: <b>{4} al mese</b> per {5} mesi (mese in corso incluso).",
 "Para alcanzar {1} el 31/12/{2}, quedan {3} por ahorrar: <b>{4} al mes</b> durante {5} meses (mes en curso incluido)."
+]
+],
+[
+"Je t'invite à partager le compte « {} » dans Rat d'Or. Ouvre ce lien et connecte-toi avec ton compte ({}) :",
+[
+"I'm inviting you to share the account \"{1}\" in Rat d'Or. Open this link and sign in with your account ({2}):",
+"Ich lade dich ein, das Konto „{1}“ in Rat d'Or zu teilen. Öffne diesen Link und melde dich mit deinem Konto ({2}) an:",
+"Ti invito a condividere il conto «{1}» in Rat d'Or. Apri questo link e accedi con il tuo account ({2}):",
+"Te invito a compartir la cuenta «{1}» en Rat d'Or. Abre este enlace e inicia sesión con tu cuenta ({2}):"
 ]
 ],
 [
