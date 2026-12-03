@@ -165,6 +165,8 @@
       <h3 class="sgrp">Aide</h3>
       <div class="scard">
         <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter à utiliser l'appli</b><small>Envoyer le lien à un proche</small></span></button>
+        <button type="button" class="srow" data-go="bug"><i class="sic" style="background:#d9822b">🐞</i><span><b>Signaler un problème</b><small>Bug d'affichage, compte, autre</small></span></button>
+        <button type="button" class="srow" data-go="bugadmin" id="home-bugadmin" hidden><i class="sic" style="background:#5b6b66">📬</i><span><b>Boîte à signalements</b><small id="home-bugadmin-sub">Réservé à l'administrateur</small></span></button>
         <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel</b><small>Comment utiliser chaque fonction</small></span></button>
         <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
       </div>
@@ -277,6 +279,25 @@
         <div class="about-item"><b>📱 iPhone / iPad</b><p>Ouvrir le lien dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».</p></div>
         <div class="about-item"><b>🤖 Android</b><p>Ouvrir le lien dans Chrome, menu ⋮, puis « Installer l'application ».</p></div>
       </div>
+    </div>
+    <div class="spane" data-pane="bug" hidden>
+      <form class="panel" id="form-bug">
+        <p class="muted small" style="margin-top:0">Vous avez vu un bug ou quelque chose qui ne va pas ? Décrivez-le : les problèmes simples sont corrigés rapidement. <b>N'écrivez aucune information personnelle</b> (mot de passe, montants, noms).</p>
+        <label class="field">Type de problème<select id="bug-type"><option value="affichage">Affichage</option><option value="compte">Compte / connexion</option><option value="sync">Synchronisation</option><option value="partage">Partage de compte</option><option value="autre">Autre</option></select></label>
+        <label class="field">Que s'est-il passé ?<textarea id="bug-text" rows="5" maxlength="1000" required style="max-width:none;width:100%" placeholder="Ex. : sur l'écran Budgets, le bouton … ne répond pas."></textarea></label>
+        <label class="chk"><input type="checkbox" id="bug-tech" checked> Joindre la version de l'appli et le type d'appareil (aucune donnée de comptes)</label>
+        <p class="small" id="bug-msg" style="min-height:1.4em"></p>
+        <div class="stack"><button type="submit" class="btn" id="bug-ok">Envoyer</button></div>
+        <p class="muted small">Il faut être connecté à votre compte pour envoyer. Sinon, utilisez « Copier » et transmettez le texte.</p>
+        <div class="stack"><button type="button" class="btn ghost" id="bug-copy">Copier le texte</button></div>
+      </form>
+    </div>
+    <div class="spane" data-pane="bugadmin" hidden>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0" id="ba-info"></p>
+        <div class="stack"><button type="button" class="btn" id="ba-copy">Copier tout (pour Claude)</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button><button type="button" class="btn ghost" id="ba-clear">Tout supprimer</button></div>
+      </div>
+      <div class="scard about-sec" id="ba-list"></div>
     </div>
     <div class="spane" data-pane="stockage" hidden>
     <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (rubrique « Compte &amp; synchronisation »).</p>

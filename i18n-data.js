@@ -339,8 +339,8 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Affichage": [
 "Display",
 "Anzeige",
-"Schermo",
-"Pantalla"
+"Visualizzazione",
+"Visualización"
 ],
 "iPhone, iPad, Android": [
 "iPhone, iPad, Android",
@@ -1438,7 +1438,7 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Other",
 "Sonstiges",
 "Altro",
-"Otros"
+"Otro"
 ],
 "Tous les comptes": [
 "All accounts",
@@ -2162,7 +2162,7 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 ],
 "Envoi…": [
 "Sending…",
-"Senden…",
+"Wird gesendet…",
 "Invio in corso…",
 "Enviando…"
 ],
@@ -3623,6 +3623,174 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Stellen Sie Rat d'Or einer nahestehenden Person vor: Sie installiert die App und erstellt ein eigenes Konto mit eigenen privaten Daten. Die gesendete Nachricht stellt die App vor und erklärt die Installation auf iPhone und Android. Um danach ein Konto mit ihr zu teilen, nutzen Sie „Datenschutz & Teilen“.",
 "Fai conoscere Rat d'Or a una persona cara: installa l'app e crea il proprio account, con i propri dati privati. Il messaggio inviato presenta l'app e spiega come installarla su iPhone e Android. Per condividere poi un conto con lei, usa «Privacy e condivisione».",
 "Presenta Rat d'Or a un allegado: instala la app y crea su propia cuenta, con sus propios datos privados. El mensaje enviado presenta la app y explica cómo instalarla en iPhone y Android. Para compartir después una cuenta con él, usa «Privacidad y compartir»."
+],
+"Signaler un problème": [
+"Report a problem",
+"Problem melden",
+"Segnala un problema",
+"Informar de un problema"
+],
+"Bug d'affichage, compte, autre": [
+"Display bug, account, other",
+"Anzeigefehler, Konto, Sonstiges",
+"Bug di visualizzazione, account, altro",
+"Error de visualización, cuenta, otro"
+],
+"Boîte à signalements": [
+"Reports inbox",
+"Meldungsfach",
+"Casella delle segnalazioni",
+"Buzón de avisos"
+],
+"Réservé à l'administrateur": [
+"Admin only",
+"Nur für den Administrator",
+"Riservata all'amministratore",
+"Solo para el administrador"
+],
+"Vous avez vu un bug ou quelque chose qui ne va pas ? Décrivez-le : les problèmes simples sont corrigés rapidement. <b>N'écrivez aucune information personnelle</b> (mot de passe, montants, noms).": [
+"Did you spot a bug or something wrong? Describe it: simple problems are fixed quickly. <b>Do not write any personal information</b> (password, amounts, names).",
+"Fehler oder etwas Merkwürdiges entdeckt? Beschreiben Sie es: einfache Probleme werden schnell behoben. <b>Schreiben Sie keine persönlichen Angaben</b> (Passwort, Beträge, Namen).",
+"Hai visto un bug o qualcosa che non va? Descrivilo: i problemi semplici vengono corretti rapidamente. <b>Non scrivere informazioni personali</b> (password, importi, nomi).",
+"¿Has visto un error o algo que no va bien? Descríbelo: los problemas sencillos se corrigen rápido. <b>No escribas información personal</b> (contraseña, importes, nombres)."
+],
+"Type de problème": [
+"Type of problem",
+"Art des Problems",
+"Tipo di problema",
+"Tipo de problema"
+],
+"Compte / connexion": [
+"Account / sign-in",
+"Konto / Anmeldung",
+"Account / accesso",
+"Cuenta / inicio de sesión"
+],
+"Synchronisation": [
+"Sync",
+"Synchronisierung",
+"Sincronizzazione",
+"Sincronización"
+],
+"Partage de compte": [
+"Account sharing",
+"Kontofreigabe",
+"Condivisione del conto",
+"Compartir cuenta"
+],
+"Que s'est-il passé ?": [
+"What happened?",
+"Was ist passiert?",
+"Cosa è successo?",
+"¿Qué ha pasado?"
+],
+"Joindre la version de l'appli et le type d'appareil (aucune donnée de comptes)": [
+"Attach the app version and device type (no account data)",
+"App-Version und Gerätetyp anhängen (keine Kontodaten)",
+"Allega la versione dell'app e il tipo di dispositivo (nessun dato dei conti)",
+"Adjuntar la versión de la app y el tipo de dispositivo (sin datos de cuentas)"
+],
+"Envoyer": [
+"Send",
+"Senden",
+"Invia",
+"Enviar"
+],
+"Il faut être connecté à votre compte pour envoyer. Sinon, utilisez « Copier » et transmettez le texte.": [
+"You must be signed in to send. Otherwise, use \"Copy\" and pass the text on.",
+"Zum Senden müssen Sie angemeldet sein. Sonst nutzen Sie „Kopieren“ und geben den Text weiter.",
+"Devi aver effettuato l'accesso per inviare. Altrimenti usa «Copia» e trasmetti il testo.",
+"Debes haber iniciado sesión para enviar. Si no, usa «Copiar» y transmite el texto."
+],
+"Copier le texte": [
+"Copy text",
+"Text kopieren",
+"Copia il testo",
+"Copiar el texto"
+],
+"Texte copié": [
+"Text copied",
+"Text kopiert",
+"Testo copiato",
+"Texto copiado"
+],
+"Copie impossible": [
+"Copy failed",
+"Kopieren nicht möglich",
+"Copia non riuscita",
+"No se pudo copiar"
+],
+"Décrivez un peu plus le problème.": [
+"Please describe the problem in a bit more detail.",
+"Bitte beschreiben Sie das Problem etwas genauer.",
+"Descrivi un po' meglio il problema.",
+"Describe un poco más el problema."
+],
+"Connectez-vous d'abord à votre compte, ou utilisez « Copier le texte ».": [
+"Sign in to your account first, or use \"Copy text\".",
+"Melden Sie sich zuerst an oder nutzen Sie „Text kopieren“.",
+"Accedi prima al tuo account, oppure usa «Copia il testo».",
+"Inicia sesión primero, o usa «Copiar el texto»."
+],
+"Envoi impossible pour le moment. Réessayez plus tard.": [
+"Unable to send right now. Please try again later.",
+"Senden derzeit nicht möglich. Bitte später erneut versuchen.",
+"Invio al momento impossibile. Riprova più tardi.",
+"No se puede enviar ahora. Inténtalo más tarde."
+],
+"Merci ! Votre signalement a bien été envoyé.": [
+"Thank you! Your report has been sent.",
+"Danke! Ihre Meldung wurde gesendet.",
+"Grazie! La tua segnalazione è stata inviata.",
+"¡Gracias! Tu aviso se ha enviado."
+],
+"Copier tout (pour Claude)": [
+"Copy all (for Claude)",
+"Alles kopieren (für Claude)",
+"Copia tutto (per Claude)",
+"Copiar todo (para Claude)"
+],
+"Actualiser": [
+"Refresh",
+"Aktualisieren",
+"Aggiorna",
+"Actualizar"
+],
+"Tout supprimer": [
+"Delete all",
+"Alle löschen",
+"Elimina tutto",
+"Eliminar todo"
+],
+"Aucun signalement.": [
+"No reports.",
+"Keine Meldungen.",
+"Nessuna segnalazione.",
+"Ningún aviso."
+],
+"Supprimer définitivement tous les signalements de la boîte ?": [
+"Permanently delete all reports in the inbox?",
+"Alle Meldungen im Fach endgültig löschen?",
+"Eliminare definitivamente tutte le segnalazioni?",
+"¿Eliminar definitivamente todos los avisos del buzón?"
+],
+"Boîte vidée": [
+"Inbox emptied",
+"Fach geleert",
+"Casella svuotata",
+"Buzón vaciado"
+],
+"signalement(s) en attente. « Copier tout » prépare le texte à me transmettre ; « Tout supprimer » vide la boîte une fois traité.": [
+"report(s) pending. \"Copy all\" prepares the text to pass on; \"Delete all\" empties the inbox once handled.",
+"Meldung(en) offen. „Alles kopieren“ bereitet den Text zur Weitergabe vor; „Alle löschen“ leert das Fach nach der Bearbeitung.",
+"segnalazione/i in attesa. «Copia tutto» prepara il testo da trasmettere; «Elimina tutto» svuota la casella una volta gestite.",
+"aviso(s) pendiente(s). «Copiar todo» prepara el texto para transmitir; «Eliminar todo» vacía el buzón una vez tratado."
+],
+"en attente": [
+"pending",
+"offen",
+"in attesa",
+"pendientes"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

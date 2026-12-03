@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.31";
+const APP_VERSION = "0.26.12.03.32";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -967,7 +967,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { bug: "Signaler un problème", bugadmin: "Boîte à signalements", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
@@ -1059,7 +1059,7 @@ function showPane(p) {
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
-  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink();
+  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
@@ -2204,7 +2204,7 @@ async function doLogout() {
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await Promise.race([syncNow(false), new Promise(r => setTimeout(r, 8000))]); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -2837,6 +2837,46 @@ $("#share-list").addEventListener("click", async e => {
   } catch (err) { toast(window.ratTr(err.message)); }
   t.disabled = false; renderShares(); render();
 });
+
+/* ===================== Boîte à signalements ===================== */
+const bugTech = () => "v" + APP_VERSION + " · " + (((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) ? "appli installée" : "navigateur") + " · " + (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Macintosh|Linux)/) || ["?"])[0] + " · " + innerWidth + "×" + innerHeight + " · " + (localStorage.getItem("rat-lang") || "fr");
+const bugPayload = () => ({ type: $("#bug-type").value, text: $("#bug-text").value.trim().slice(0, 1000), tech: $("#bug-tech").checked ? bugTech() : "" });
+$("#bug-copy").onclick = async () => { const p = bugPayload(); try { await navigator.clipboard.writeText("[" + p.type + "] " + p.text + (p.tech ? "\n" + p.tech : "")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
+$("#form-bug").onsubmit = async e => {
+  e.preventDefault(); const btn = $("#bug-ok"), msg = $("#bug-msg"), p = bugPayload();
+  if (p.text.length < 5) return statusMsg(msg, "err", "Décrivez un peu plus le problème.");
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady()) return statusMsg(msg, "err", "Connectez-vous d'abord à votre compte, ou utilisez « Copier le texte ».");
+  btn.disabled = true; statusMsg(msg, "load", "Envoi…");
+  try {
+    const m = await fbToken(m0);
+    const r = await fsFetch(m, "/bugs", { method: "POST", body: JSON.stringify({ fields: { type: { stringValue: p.type }, text: { stringValue: p.text }, tech: { stringValue: p.tech }, at: { integerValue: String(Date.now()) } } }) });
+    if (!r.ok) throw new Error("Envoi impossible pour le moment. Réessayez plus tard.");
+    $("#bug-text").value = ""; statusMsg(msg, "ok", "Merci ! Votre signalement a bien été envoyé.");
+  } catch (err) { statusMsg(msg, "err", window.ratTr(err.message)); }
+  btn.disabled = false;
+};
+let bugList = [];
+async function bugFetch() {                         // réservé à l'administrateur : les règles refusent la lecture aux autres
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady() || navigator.onLine === false) return null;
+  const m = await fbToken(m0);
+  const r = await fsFetch(m, "/bugs?pageSize=100"); if (!r.ok) return null;
+  const d = await r.json();
+  return (d.documents || []).map(x => { const f = x.fields || {}, s = k => (f[k] || {}).stringValue || ""; return { id: x.name.split("/").pop(), type: s("type"), text: s("text"), tech: s("tech"), at: Number((f.at || {}).integerValue || 0) }; }).sort((a, b) => a.at - b.at);
+}
+function bugAdminRender() {
+  $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente. « Copier tout » prépare le texte à me transmettre ; « Tout supprimer » vide la boîte une fois traité.");
+  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item"><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString()}</b><p data-notr>${esc(b.text)}</p><small class="muted" data-notr>${esc(b.tech)}</small></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
+}
+async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} $("#home-bugadmin").hidden = lsGet("rat-admin") !== "1"; $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Réservé à l'administrateur"); if (curPane === "bugadmin") bugAdminRender(); }
+$("#ba-refresh").onclick = bugAdminLoad;
+$("#ba-copy").onclick = async () => { try { await navigator.clipboard.writeText(bugList.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
+$("#ba-clear").onclick = async () => {
+  if (!bugList.length || !confirm("Supprimer définitivement tous les signalements de la boîte ?")) return;
+  const m = await fbToken(syncMetaLoad());
+  for (const b of bugList) { try { await fsFetch(m, "/bugs/" + b.id, { method: "DELETE" }); } catch (e) {} }
+  bugList = []; bugAdminRender(); toast("Boîte vidée");
+};
+setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
 
 /* ===================== Démarrage ===================== */
 const hadStored = lsGet(KEY) !== null;

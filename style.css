@@ -532,3 +532,4 @@ img.emo{width:2em;height:2em;vertical-align:middle;margin:-.5em .25em -.5em 0}
 .invite .linkbtn{color:var(--muted)!important}
 .mascot .news-dot{position:absolute;z-index:3;top:10px;left:108px;width:14px;height:14px;border-radius:50%;background:#e5484d;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .mascot .news-dot[hidden]{display:none}
+#bug-text{font:inherit;font-size:1rem;padding:12px 14px;border:1px solid var(--line,#d5e3de);border-radius:14px;background:#fff;color:var(--ink);resize:vertical;box-sizing:border-box}
