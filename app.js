@@ -419,6 +419,7 @@ function shareSubset(st, ids) {
 /* ===================== Interface ===================== */
 if (typeof document !== "undefined") {
 const $ = s => document.querySelector(s);
+const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
 const eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -433,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.42";
+const APP_VERSION = "0.43";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -593,7 +594,7 @@ function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
   const va = fa.value, vc = fc.value;
   fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...state.categories, TRANSFER].map(c => `<option>${esc(c)}</option>`).join("");
+  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option>${esc(c)}</option>`).join("");
   fa.value = va; fc.value = vc;
 }
 
@@ -632,7 +633,7 @@ function budgetAlerts() {
   box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
 }
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
-const budCats = () => state.categories.filter(c => !INCOME_CATS.includes(c));
+const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
 function renderBudgets() {
   const cats = budCats();
   const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
@@ -653,7 +654,7 @@ function renderBudgets() {
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
-  $("#cat-manage").innerHTML = state.categories.filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
+  $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer ${esc(c)}">×</button></span>`).join("");
   $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
 }
 
@@ -695,7 +696,7 @@ let editingTx = null;
 function fillSelects() {
   const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   formTx.account.innerHTML = opts;
-  formTx.category.innerHTML = state.categories.map(c => `<option>${esc(c)}</option>`).join("");
+  formTx.category.innerHTML = sortedCats().map(c => `<option>${esc(c)}</option>`).join("");
 }
 
 function renderQuick() {
@@ -967,7 +968,7 @@ function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formRec.category.innerHTML = state.categories.map(c => `<option>${esc(c)}</option>`).join("");
+  formRec.category.innerHTML = sortedCats().map(c => `<option>${esc(c)}</option>`).join("");
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
