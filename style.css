@@ -365,3 +365,8 @@ html.gated body>*:not(#gate):not(script){display:none!important}
 html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),html.gated body>#dlg-signup:not([hidden]){display:flex!important;z-index:120}
 
 #sup-verify[hidden],#sup-form[hidden]{display:none!important}
+
+.pw{position:relative;display:block;width:100%}
+.pw input{width:100%;box-sizing:border-box;padding-right:46px}
+.pw-eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#6b7c76;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.pw-eye:active{color:var(--accent,#00836a)}

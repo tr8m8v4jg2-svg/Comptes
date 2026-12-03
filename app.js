@@ -563,7 +563,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.77";
+const APP_VERSION = "0.78";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2012,7 +2012,7 @@ function askSecret({ title, text, fields, ok }) {
     $("#ask-fields").innerHTML = fields.map((f, i) =>
       `<label>${esc(f.label)}<input data-i="${i}" type="${f.type || "password"}"${f.inputmode ? ` inputmode="${f.inputmode}"` : ""}${f.maxlength ? ` maxlength="${f.maxlength}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join("");
     $("#ask-ok").textContent = ok || "OK";
-    askRes = res; openDlg(dlgAsk);
+    eyeify($("#ask-fields")); askRes = res; openDlg(dlgAsk);
     setTimeout(() => { const i = $("#ask-fields input"); if (i) i.focus(); }, 60);
   });
 }
@@ -2022,6 +2022,27 @@ $("#form-ask").onsubmit = e => {
   const r = askRes; askRes = null; askClose.call(dlgAsk); if (r) r(vals);
 };
 $("#ask-cancel").onclick = () => dlgAsk.close();
+
+/* ===================== Œil : afficher / masquer le mot de passe ===================== */
+const EYE_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function eyeify(root) {
+  (root || document).querySelectorAll('input[type="password"]:not([data-eye])').forEach(inp => {
+    inp.dataset.eye = "1";
+    const w = document.createElement("span"); w.className = "pw";
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.innerHTML = EYE_OFF;
+    b.setAttribute("aria-label", "Afficher le mot de passe"); b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      const show = inp.type === "password"; inp.type = show ? "text" : "password";
+      b.innerHTML = show ? EYE_ON : EYE_OFF; b.setAttribute("aria-pressed", String(show));
+      b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe"); inp.focus();
+    };
+    b.addEventListener("mousedown", e => e.preventDefault());
+    w.appendChild(b);
+  });
+}
+eyeify();
 
 /* ===================== Verrouillage (code ou Face ID) ===================== */
 // Le verrou est un contrôle local : il masque l'appli à quiconque la ouvre. Face ID passe par une clé « passkey » de l'appareil.
