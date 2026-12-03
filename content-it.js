@@ -55,7 +55,7 @@ window.RAT_CONTENT.it = {
       "Il menu <b>Categorie</b> (in fondo alla scheda) permette di aggiungere o rimuovere categorie."] },
     { i: "📊", t: "Riepilogo e grafici", p: [
       "La schermata iniziale riassume il periodo: entrate, spese, saldo, spese per categoria e andamento (per anno o per mese).",
-      "Cambia periodo con le frecce della barra del periodo (tira la linguetta in alto per mostrarla) o scegli un intervallo nel menu «Riepilogo».",
+      "Cambia mese toccando la data in alto sullo schermo (tra il topo e il saldo): scegli mese e anno. Per un periodo libero (es. dal 5 gennaio al 20 febbraio), vai in Impostazioni › Preferenze.",
       "Il <b>giorno di inizio del periodo</b> si imposta in Impostazioni › Preferenze: inserisci il giorno dello stipendio perché i tuoi periodi coincidano con il tuo budget."] },
     { i: "📥", t: "Importazione, esportazione e backup", p: [
       "<b>Importa un CSV bancario</b> (Impostazioni › Archiviazione e backup): scegli il file della tua banca, l'app riconosce le colonne data, descrizione e importo. Puoi <b>annullare l'ultima importazione</b>.",

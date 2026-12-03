@@ -3234,11 +3234,11 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "📅 Scegli date libere…",
 "📅 Elegir fechas libres…"
 ],
-"Pour une période ponctuelle (ex. du 5 janvier au 20 février). Les flèches de la barre de période avancent ensuite d'autant de jours.": [
-"For a one-off period (e.g. 5 January to 20 February). The period bar arrows then move by the same number of days.",
-"Für einen einmaligen Zeitraum (z. B. 5. Januar bis 20. Februar). Die Pfeile der Zeitraumleiste springen dann um dieselbe Anzahl Tage.",
-"Per un periodo occasionale (es. dal 5 gennaio al 20 febbraio). Le frecce della barra del periodo avanzano poi dello stesso numero di giorni.",
-"Para un período puntual (p. ej. del 5 de enero al 20 de febrero). Las flechas de la barra de período avanzan después ese mismo número de días."
+"Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez la date en haut de l'écran.": [
+"For a one-off period (e.g. 5 January to 20 February). To go back to a month, tap the date at the top of the screen.",
+"Für einen einmaligen Zeitraum (z. B. 5. Januar bis 20. Februar). Um zu einem Monat zurückzukehren, tippen Sie oben auf das Datum.",
+"Per un periodo occasionale (es. dal 5 gennaio al 20 febbraio). Per tornare a un mese, tocca la data in alto sullo schermo.",
+"Para un período puntual (p. ej. del 5 de enero al 20 de febrero). Para volver a un mes, toca la fecha de la parte superior de la pantalla."
 ],
 "Période personnalisée": [
 "Custom period",
@@ -3281,6 +3281,24 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Das Enddatum muss nach dem Startdatum liegen.",
 "La data di fine deve essere successiva a quella di inizio.",
 "La fecha de fin debe ser posterior a la de inicio."
+],
+"Période en cours": [
+"Current period",
+"Aktueller Zeitraum",
+"Periodo corrente",
+"Período actual"
+],
+"Année précédente": [
+"Previous year",
+"Vorheriges Jahr",
+"Anno precedente",
+"Año anterior"
+],
+"Année suivante": [
+"Next year",
+"Nächstes Jahr",
+"Anno successivo",
+"Año siguiente"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

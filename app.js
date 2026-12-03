@@ -639,7 +639,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.7";
+const APP_VERSION = "0.26.12.03.8";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1045,7 +1045,7 @@ function openRange() {
 $("#rg-apply").onclick = () => {
   const a = $("#rg-from").value, b = $("#rg-to").value;
   if (!a || !b || b < a) { $("#rg-msg").textContent = "La date de fin doit être après la date de début."; return; }
-  dlgRange.close(); $("#period-bar").classList.remove("open"); goPeriod(`c:${a}:${b}`);
+  dlgRange.close(); goPeriod(`c:${a}:${b}`);
 };
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
@@ -2103,7 +2103,20 @@ async function exportBackup() {
   download(name, text, "application/json");
   lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); toast("Sauvegarde téléchargée");
 }
-$("#period-chip").addEventListener("click", () => { const g = $("#pgrab"); g.hidden = false; g.click(); });
+let pickYear = 0;
+function renderMonthPick() {
+  const cur = baseKey(viewKey), now = periodKey(state, today());
+  $("#mp-year").textContent = pickYear;
+  $("#mp-grid").innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const key = `${pickYear}-${pad(i + 1)}`, nm = new Date(pickYear, i, 1).toLocaleDateString(numLocale(), { month: "short" }).replace(/\.$/, "");
+    return `<button type="button" class="mp-m${key === cur && !isCustom(viewKey) ? " on" : ""}${key === now ? " now" : ""}" data-key="${key}" data-notr>${esc(nm.charAt(0).toUpperCase() + nm.slice(1))}</button>`;
+  }).join("");
+}
+$("#period-chip").addEventListener("click", () => { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); });
+$("#mp-prev").onclick = () => { pickYear--; renderMonthPick(); };
+$("#mp-next").onclick = () => { pickYear++; renderMonthPick(); };
+$("#mp-grid").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; $("#dlg-month").close(); goPeriod(b.dataset.key); });
+$("#mp-now").onclick = () => { $("#dlg-month").close(); goPeriod(periodKey(state, today())); };
 document.querySelectorAll("details[data-fold]").forEach(d => {
   try { d.open = localStorage.getItem("rat-fold-" + d.dataset.fold) === "1"; } catch (_) {}
   d.addEventListener("toggle", () => { try { localStorage.setItem("rat-fold-" + d.dataset.fold, d.open ? "1" : "0"); } catch (_) {} });

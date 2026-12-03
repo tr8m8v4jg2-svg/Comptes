@@ -55,7 +55,7 @@ window.RAT_CONTENT.en = {
       "The <b>Categories</b> menu (at the bottom of the tab) lets you add or remove categories."] },
     { i: "📊", t: "Overview and charts", p: [
       "The home screen summarises the period: income, expenses, balance, expenses by category and trend (by year or by month).",
-      "Change period with the arrows of the period bar (pull the tab at the top to show it), or choose a range in the “Overview” menu.",
+      "Change month by tapping the date at the top of the screen (between the rat and the balance): pick the month and year. For a custom period (e.g. 5 January to 20 February), go to Settings › Preferences.",
       "The <b>period start day</b> is set in Settings › Preferences: enter your payday so your periods match your budget."] },
     { i: "📥", t: "Import, export and backups", p: [
       "<b>Import a bank CSV</b> (Settings › Storage & backups): choose your bank's file, the app recognises the date, description and amount columns. You can <b>undo the last import</b>.",

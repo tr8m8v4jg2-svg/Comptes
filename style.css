@@ -445,3 +445,10 @@ html.i18n-pending body{visibility:hidden}
 .hero .big{margin-bottom:6px}
 .topbar .hchip{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:7;margin:0;padding:6px 14px;font-size:14px;line-height:1.2;white-space:nowrap;border-radius:20px}
 body.in-settings .topbar .hchip{display:none}
+#period-bar,#pgrab{display:none!important}
+.mp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.mp-head b{font-size:20px}
+.mp-head .btn{padding:8px 16px;font-size:20px}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mp-m{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 4px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.mp-m.now{border-color:var(--accent);color:var(--accent)}
+.mp-m.on{background:var(--accent);color:#fff;border-color:var(--accent)}
