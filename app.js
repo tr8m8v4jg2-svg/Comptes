@@ -433,7 +433,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.38";
+const APP_VERSION = "0.39";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1016,12 +1016,16 @@ $("#budgets").addEventListener("click", e => {
 /* Ajout d'un budget */
 const dlgBud = $("#dlg-bud"); let budAcc = null;
 function openBudDlg(accId) {
-  const bud = state.budgets[accId] || {}, free = budCats().filter(c => !(bud[c] > 0));
-  if (!free.length) return toast("Toutes les catégories ont déjà un budget");
+  const bud = state.budgets[accId] || {}, cats = budCats();
+  if (!cats.length) return toast("Aucune catégorie disponible");
   budAcc = accId;
   $("#bud-acc").textContent = (state.accounts.find(a => a.id === accId) || {}).name || "";
-  $("#bud-cat").innerHTML = free.map(c => `<option>${esc(c)}</option>`).join("");
-  $("#bud-amount").value = "";
+  // toutes les catégories ; celles qui ont déjà un budget sont signalées (choisir l'une d'elles modifie son montant)
+  $("#bud-cat").innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}${bud[c] > 0 ? " · déjà " + bud[c] + " €" : ""}</option>`).join("");
+  const first = cats.find(c => !(bud[c] > 0)) || cats[0];
+  $("#bud-cat").value = first;
+  const sync = () => { const v = bud[$("#bud-cat").value]; $("#bud-amount").value = v > 0 ? v : ""; };
+  $("#bud-cat").onchange = sync; sync();
   openDlg(dlgBud); setTimeout(() => $("#bud-amount").focus(), 80);
 }
 $("#bud-cancel").onclick = () => dlgBud.close();
