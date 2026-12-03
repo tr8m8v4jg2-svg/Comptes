@@ -563,7 +563,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.74";
+const APP_VERSION = "0.75";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1637,7 +1637,7 @@ async function ensureKey(m, pw) {
     const k = await fsKeysGet(m);
     if (k) {
       try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
-      const v = await askSecret({ title: "Code de récupération", text: "Ce mot de passe ne déverrouille pas vos données chiffrées (mot de passe modifié ou réinitialisé ?). Saisissez votre code de récupération.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
+      const v = await askSecret({ title: "Code de récupération", text: "Nouveau mot de passe accepté. Pour retrouver vos données, saisissez le code de récupération noté à la création du compte (format XXXX-XXXX-XXXX-XXXX). Il sera ensuite associé à votre nouveau mot de passe.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
       if (v) {
         try { const raw = await unwrapDek(k.r, normCode(v[0])); await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return; } catch (e) {}
         throw new Error("Code de récupération incorrect.");
@@ -1721,7 +1721,7 @@ $("#acct-login").onclick = () => acctSign(false);
 $("#acct-create").onclick = () => acctSign(true);
 $("#acct-forgot").onclick = async () => {
   const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "Un e-mail de réinitialisation vient d'être envoyé (pensez aux courriers indésirables)."; } catch (e) { msg.textContent = e.message; }
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données."; } catch (e) { msg.textContent = e.message; }
 };
 $("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
 const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
@@ -1774,7 +1774,7 @@ $("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
 $("#gate-create").onclick = () => gateSubmit(true);
 $("#gate-forgot").onclick = async () => {
   const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail de réinitialisation envoyé."; } catch (err) { msg.textContent = err.message; }
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées."; } catch (err) { msg.textContent = err.message; }
 };
 gateInit();
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
