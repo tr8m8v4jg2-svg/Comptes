@@ -639,7 +639,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.8";
+const APP_VERSION = "0.26.12.03.9";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -718,7 +718,6 @@ function renderForecast() {
       hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Revenus <b>${eur(round2(hs.inc))}</b></span><span>Dépenses <b>${eur(round2(hs.out))}</b></span></div>`;
     }
   }
-  $("#chip-label").textContent = periodLabel(viewKey);
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
@@ -2112,7 +2111,7 @@ function renderMonthPick() {
     return `<button type="button" class="mp-m${key === cur && !isCustom(viewKey) ? " on" : ""}${key === now ? " now" : ""}" data-key="${key}" data-notr>${esc(nm.charAt(0).toUpperCase() + nm.slice(1))}</button>`;
   }).join("");
 }
-$("#period-chip").addEventListener("click", () => { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); });
+$("#p-label").addEventListener("click", () => { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); });
 $("#mp-prev").onclick = () => { pickYear--; renderMonthPick(); };
 $("#mp-next").onclick = () => { pickYear++; renderMonthPick(); };
 $("#mp-grid").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; $("#dlg-month").close(); goPeriod(b.dataset.key); });

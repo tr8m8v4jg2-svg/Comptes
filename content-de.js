@@ -55,7 +55,7 @@ window.RAT_CONTENT.de = {
       "Über das Menü <b>Kategorien</b> (unten im Tab) fügen Sie Kategorien hinzu oder entfernen sie."] },
     { i: "📊", t: "Übersicht und Diagramme", p: [
       "Der Startbildschirm fasst den Zeitraum zusammen: Einnahmen, Ausgaben, Saldo, Ausgaben nach Kategorie und Verlauf (nach Jahr oder Monat).",
-      "Wechseln Sie den Monat, indem Sie oben auf dem Bildschirm das Datum antippen (zwischen Ratte und Saldo): Monat und Jahr wählen. Für einen freien Zeitraum (z. B. 5. Januar bis 20. Februar) gehen Sie zu Einstellungen › Einstellungen.",
+      "Wechseln Sie den Zeitraum mit den Pfeilen der Zeitraumleiste (oben die Lasche ziehen, um sie anzuzeigen); tippen Sie auf den Monatsnamen, um Monat und Jahr zu wählen. Für einen freien Zeitraum (z. B. 5. Januar bis 20. Februar) gehen Sie zu Einstellungen › Einstellungen.",
       "Der <b>Starttag des Zeitraums</b> wird unter Einstellungen › Einstellungen festgelegt: Geben Sie Ihren Zahltag ein, damit Ihre Zeiträume zu Ihrem Budget passen."] },
     { i: "📥", t: "Import, Export und Backups", p: [
       "<b>Bank-CSV importieren</b> (Einstellungen › Speicher & Backups): Wählen Sie die Datei Ihrer Bank, die App erkennt die Spalten Datum, Beschreibung und Betrag. Sie können den <b>letzten Import rückgängig machen</b>.",

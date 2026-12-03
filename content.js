@@ -56,7 +56,7 @@ window.RAT_CONTENT.fr = {
       "Le menu <b>Catégories</b> (en bas de l'onglet) permet d'ajouter ou de retirer des catégories."] },
     { i: "📊", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : revenus, dépenses, solde, dépenses par catégorie et évolution (par année ou par mois).",
-      "Changez de mois en touchant la date en haut de l'écran (entre le rat et le solde) : choisissez le mois et l'année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Préférences.",
+      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Préférences.",
       "Le <b>jour de début de période</b> se règle dans Réglages › Préférences : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Stockage & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",

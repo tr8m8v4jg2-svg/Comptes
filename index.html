@@ -50,7 +50,6 @@
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
   <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="recurring"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
-  <button type="button" class="chip hchip" id="period-chip" aria-label="Changer de période"><span aria-hidden="true">📅</span> <span id="chip-label" data-notr></span> <span aria-hidden="true">▾</span></button>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -189,7 +188,7 @@
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
-    <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez la date en haut de l'écran.</p>
+    <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
       <h3 class="sgrp">Langue</h3>
       <label class="field rowfield">Langue de l'appli
         <select id="in-lang" data-notr><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="es">Español</option></select>

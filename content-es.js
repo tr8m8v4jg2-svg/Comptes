@@ -55,7 +55,7 @@ window.RAT_CONTENT.es = {
       "El menú <b>Categorías</b> (al final de la pestaña) permite añadir o quitar categorías."] },
     { i: "📊", t: "Resumen y gráficos", p: [
       "La pantalla de inicio resume el período: ingresos, gastos, saldo, gastos por categoría y evolución (por año o por mes).",
-      "Cambia de mes tocando la fecha de la parte superior de la pantalla (entre la rata y el saldo): elige el mes y el año. Para un período libre (p. ej. del 5 de enero al 20 de febrero), ve a Ajustes › Preferencias.",
+      "Cambia de período con las flechas de la barra de período (tira de la pestaña superior para mostrarla); toca el nombre del mes para elegir mes y año. Para un período libre (p. ej. del 5 de enero al 20 de febrero), ve a Ajustes › Preferencias.",
       "El <b>día de inicio del período</b> se ajusta en Ajustes › Preferencias: pon el día de tu nómina para que tus períodos encajen con tu presupuesto."] },
     { i: "📥", t: "Importar, exportar y copias", p: [
       "<b>Importar un CSV bancario</b> (Ajustes › Almacenamiento y copias): elige el archivo de tu banco, la app reconoce las columnas fecha, concepto e importe. Puedes <b>deshacer la última importación</b>.",

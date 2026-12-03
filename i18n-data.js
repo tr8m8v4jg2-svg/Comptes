@@ -3234,11 +3234,11 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "📅 Scegli date libere…",
 "📅 Elegir fechas libres…"
 ],
-"Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez la date en haut de l'écran.": [
-"For a one-off period (e.g. 5 January to 20 February). To go back to a month, tap the date at the top of the screen.",
-"Für einen einmaligen Zeitraum (z. B. 5. Januar bis 20. Februar). Um zu einem Monat zurückzukehren, tippen Sie oben auf das Datum.",
-"Per un periodo occasionale (es. dal 5 gennaio al 20 febbraio). Per tornare a un mese, tocca la data in alto sullo schermo.",
-"Para un período puntual (p. ej. del 5 de enero al 20 de febrero). Para volver a un mes, toca la fecha de la parte superior de la pantalla."
+"Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.": [
+"For a one-off period (e.g. 5 January to 20 February). To go back to a month, tap the month name in the period bar.",
+"Für einen einmaligen Zeitraum (z. B. 5. Januar bis 20. Februar). Um zu einem Monat zurückzukehren, tippen Sie in der Zeitraumleiste auf den Monatsnamen.",
+"Per un periodo occasionale (es. dal 5 gennaio al 20 febbraio). Per tornare a un mese, tocca il nome del mese nella barra del periodo.",
+"Para un período puntual (p. ej. del 5 de enero al 20 de febrero). Para volver a un mes, toca el nombre del mes en la barra de período."
 ],
 "Période personnalisée": [
 "Custom period",
