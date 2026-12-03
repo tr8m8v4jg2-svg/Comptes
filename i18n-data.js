@@ -3809,6 +3809,18 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Budget gelöscht: Die Ausgaben zählen nun „ohne Budget“",
 "Budget eliminato: le spese passano a «senza budget»",
 "Presupuesto eliminado: sus gastos pasan a «sin presupuesto»"
+],
+"Hors budget": [
+"Outside budget",
+"Außerhalb des Budgets",
+"Fuori budget",
+"Fuera de presupuesto"
+],
+"Dépenses d'aucune catégorie budgétée (classées ici automatiquement)": [
+"Spending in no budgeted category (filed here automatically)",
+"Ausgaben ohne Budget-Kategorie (hier automatisch einsortiert)",
+"Spese di nessuna categoria con budget (classificate qui automaticamente)",
+"Gastos de ninguna categoría con presupuesto (clasificados aquí automáticamente)"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.34";
+const APP_VERSION = "0.26.12.03.35";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -872,11 +872,13 @@ function renderTransactions() {
 
 const openCatDet = new Set();                                                     // « compte|catégorie » dont les opérations sont affichées
 const catKey = (acc, c) => acc + "|" + c;
+const HORS = "__hors";                                                           // catégorie « Hors budget » créée d'office : toutes les dépenses sans budget
 function catTxHtml(accId, cat) {
-  const rows = state.transactions.filter(t => t.account === accId && t.category === cat && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date));
+  const bd = state.budgets[accId] || {}, inCat = t => cat === HORS ? !(bd[t.category] > 0) : t.category === cat;
+  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date));
   if (!rows.length) return `<div class="catdet muted small">Aucune opération</div>`;
   const tot = round2(rows.reduce((s, t) => s - t.amount, 0)), t0 = today();
-  return `<ul class="catdet">${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+  return `<ul class="catdet">${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
 }
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
@@ -935,7 +937,8 @@ function renderBudgets() {
       return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
-      ${(totB || hors) ? `<div class="panel btotal">${totB ? `Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : ""}${hors ? `<br><span class="muted">Dépenses sans budget : ${eur(round2(hors))}</span><div class="nobud">${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div><small class="muted">Touchez une catégorie pour lui fixer un budget.</small>` : ""}</div>` : ""}${rows}
+      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
+      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, HORS))}"><span>Hors budget</span> <small>${openCatDet.has(catKey(acc.id, HORS)) ? "▴" : "▾"}</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses d'aucune catégorie budgétée (classées ici automatiquement)</div>${hors ? `<div class="nobud">${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div><small class="muted">Touchez une catégorie pour lui fixer un budget.</small>` : ""}${openCatDet.has(catKey(acc.id, HORS)) ? catTxHtml(acc.id, HORS) : ""}</div></div>
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");

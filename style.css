@@ -545,3 +545,6 @@ img{-webkit-user-drag:none}
 .seg2 button{min-height:44px}
 .nobud{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip-f.nb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;color:var(--ink)}
+.hors-row{background:var(--card);border-radius:12px}
+.hors-row .hors-amt{font-size:1.05rem}
+.swipe:has(.hors-row)::after{display:none}
