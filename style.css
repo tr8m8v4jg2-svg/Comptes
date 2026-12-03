@@ -443,3 +443,5 @@ html.i18n-pending body{visibility:hidden}
 .hero{cursor:pointer}
 .hero .h-who{display:inline-block;background:rgba(255,255,255,.18);border-radius:12px;padding:3px 10px;font-size:13px;margin:0 0 10px}
 .hero .big{margin-bottom:6px}
+.topbar .hchip{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:7;margin:0;padding:6px 14px;font-size:14px;line-height:1.2;white-space:nowrap;border-radius:20px}
+body.in-settings .topbar .hchip{display:none}
