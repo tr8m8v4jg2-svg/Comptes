@@ -483,3 +483,9 @@ img.emo{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.38em;ma
 img.emo{width:2.3em;height:2.3em;vertical-align:-.75em;margin:-.5em .15em -.5em 0}
 .fold>summary,.tuto-sum,summary{align-items:center}
 button img.emo,.btn img.emo,h3 img.emo{margin-top:-.7em;margin-bottom:-.7em}
+
+img.emo{width:3.2em;height:3.2em;vertical-align:-1.15em;margin:-.9em .2em -.9em 0}
+button img.emo,.btn img.emo,h3 img.emo{margin-top:-1.1em;margin-bottom:-1.1em}
+
+img.emo{width:2.9em;height:2.9em;vertical-align:middle;margin:.1em .3em .1em 0}
+button img.emo,.btn img.emo,h3 img.emo{margin-top:.1em;margin-bottom:.1em}
