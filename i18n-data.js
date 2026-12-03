@@ -3581,6 +3581,48 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Sie sind im Browser: Schließen Sie danach den Tab und kehren Sie zur App auf Ihrem Home-Bildschirm zurück.",
 "Sei nel browser: al termine chiudi la scheda e torna all'app sulla schermata Home.",
 "Estás en el navegador: al terminar, cierra la pestaña y vuelve a la app de tu pantalla de inicio."
+],
+"Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !": [
+"Hi! I use Rat d'Or and I love it: it's a simple, private and secure bank account tracking app (encrypted data, no ads). I highly recommend it!",
+"Hallo! Ich nutze Rat d'Or und bin begeistert: eine einfache, private und sichere App zur Verfolgung von Bankkonten (verschlüsselte Daten, keine Werbung). Ich empfehle sie dir!",
+"Ciao! Uso Rat d'Or e ne sono entusiasta: è un'app semplice, privata e sicura per tenere traccia dei conti bancari (dati cifrati, senza pubblicità). Te la consiglio!",
+"¡Hola! Uso Rat d'Or y estoy encantado/a: es una app sencilla, privada y segura para seguir tus cuentas bancarias (datos cifrados, sin publicidad). ¡Te la recomiendo!"
+],
+"Voici le lien :": [
+"Here is the link:",
+"Hier ist der Link:",
+"Ecco il link:",
+"Aquí está el enlace:"
+],
+"📲 Pour l'installer sur ton téléphone (et ne pas rester dans le navigateur) :": [
+"📲 To install it on your phone (and not stay in the browser):",
+"📲 So installierst du sie auf deinem Telefon (und bleibst nicht im Browser):",
+"📲 Per installarla sul telefono (e non restare nel browser):",
+"📲 Para instalarla en tu teléfono (y no quedarte en el navegador):"
+],
+"• iPhone / iPad : ouvre le lien dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.": [
+"• iPhone / iPad: open the link in Safari, tap the Share button (the square with an arrow), then \"Add to Home Screen\", then \"Add\". Then open Rat d'Or from its icon.",
+"• iPhone / iPad: Öffne den Link in Safari, tippe auf Teilen (das Quadrat mit Pfeil), dann auf „Zum Home-Bildschirm“ und „Hinzufügen“. Öffne Rat d'Or danach über sein Symbol.",
+"• iPhone / iPad: apri il link in Safari, tocca il pulsante Condividi (il quadrato con la freccia), poi «Aggiungi alla schermata Home» e «Aggiungi». Apri poi Rat d'Or dalla sua icona.",
+"• iPhone / iPad: abre el enlace en Safari, toca el botón Compartir (el cuadrado con una flecha), luego «Añadir a pantalla de inicio» y «Añadir». Después abre Rat d'Or con su icono."
+],
+"• Android : ouvre le lien dans Chrome, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.": [
+"• Android: open the link in Chrome, tap the ⋮ menu, then \"Install app\" (or \"Add to Home screen\"). Then open Rat d'Or from its icon.",
+"• Android: Öffne den Link in Chrome, tippe auf das Menü ⋮, dann auf „App installieren“ (oder „Zum Startbildschirm hinzufügen“). Öffne Rat d'Or danach über sein Symbol.",
+"• Android: apri il link in Chrome, tocca il menu ⋮, poi «Installa app» (o «Aggiungi a schermata Home»). Apri poi Rat d'Or dalla sua icona.",
+"• Android: abre el enlace en Chrome, toca el menú ⋮, luego «Instalar aplicación» (o «Añadir a pantalla de inicio»). Después abre Rat d'Or con su icono."
+],
+"Message copié : collez-le dans un message": [
+"Message copied: paste it into a message",
+"Nachricht kopiert: in eine Nachricht einfügen",
+"Messaggio copiato: incollalo in un messaggio",
+"Mensaje copiado: pégalo en un mensaje"
+],
+"Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur iPhone et Android. Pour partager un compte avec lui, utilisez ensuite « Confidentialité & partage ».": [
+"Introduce someone close to Rat d'Or: they install the app and create their own account, with their own private data. The message sent presents the app and explains how to install it on iPhone and Android. To share an account with them afterwards, use “Privacy & sharing”.",
+"Stellen Sie Rat d'Or einer nahestehenden Person vor: Sie installiert die App und erstellt ein eigenes Konto mit eigenen privaten Daten. Die gesendete Nachricht stellt die App vor und erklärt die Installation auf iPhone und Android. Um danach ein Konto mit ihr zu teilen, nutzen Sie „Datenschutz & Teilen“.",
+"Fai conoscere Rat d'Or a una persona cara: installa l'app e crea il proprio account, con i propri dati privati. Il messaggio inviato presenta l'app e spiega come installarla su iPhone e Android. Per condividere poi un conto con lei, usa «Privacy e condivisione».",
+"Presenta Rat d'Or a un allegado: instala la app y crea su propia cuenta, con sus propios datos privados. El mensaje enviado presenta la app y explica cómo instalarla en iPhone y Android. Para compartir después una cuenta con él, usa «Privacidad y compartir»."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

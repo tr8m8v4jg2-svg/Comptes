@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.30";
+const APP_VERSION = "0.26.12.03.31";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1027,11 +1027,18 @@ $("#guide").addEventListener("click", e => {
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
 // Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
 const appLink = () => location.origin + location.pathname.replace(/index\.html$/, "");
-$("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appLink()); toast("Lien copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
+const appInviteMsg = () => {
+  const T = window.ratTr;
+  return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" +
+    T("📲 Pour l'installer sur ton téléphone (et ne pas rester dans le navigateur) :") + "\n" +
+    T("• iPhone / iPad : ouvre le lien dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.") + "\n" +
+    T("• Android : ouvre le lien dans Chrome, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.");
+};
+$("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appInviteMsg()); toast("Message copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
+$("#inv-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(appInviteMsg()); };
 $("#inv-send").onclick = async () => {
-  const text = window.ratTr("Je te recommande Rat d'Or, une appli de suivi de comptes privée et sécurisée :");
-  if (navigator.share) { try { await navigator.share({ title: "Rat d'Or", text, url: appLink() }); } catch (e) {} }
-  else { try { await navigator.clipboard.writeText(text + " " + appLink()); toast("Invitation copiée : collez-la dans un message"); } catch (e) { toast("Copiez le lien à la main"); } }
+  if (navigator.share) { try { await navigator.share({ title: "Rat d'Or", text: appInviteMsg() }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(appInviteMsg()); toast("Message copié : collez-le dans un message"); } catch (e) { toast("Copiez le lien à la main"); } }
 };
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
