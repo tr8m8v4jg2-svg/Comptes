@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.18";
+const APP_VERSION = "0.26.12.03.19";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -745,7 +745,8 @@ function renderDashboard() {
   const t0 = today();
   $("#accounts").innerHTML = state.accounts.map(a => {
     const b = accountBalance(state, a.id, t0);
-    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}${isShared(a.id) ? " 👥" : ""}</span><strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+    const shr = isShared(a.id);
+    return `<button class="card${a.id === selAcc ? " sel" : ""}${shr ? " shr" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span>${shr ? `<i class="card-sh" aria-label="Compte partagé">👥</i>` : ""}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
   }).join("");
   renderForecast();
   // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
