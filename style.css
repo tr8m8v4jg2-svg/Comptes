@@ -246,3 +246,7 @@ body.in-settings .pgrab{display:none}
 .alert-list small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .alert-list li span:last-child{text-align:right}
 .alert-list li.warn span:last-child{color:var(--warn)}.alert-list li.over span:last-child{color:var(--neg)}
+/* iOS : le champ date dépasse et centre son texte → l'aligner comme les autres champs */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:46px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.2em}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
