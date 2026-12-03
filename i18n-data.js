@@ -2987,6 +2987,186 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "📸 <b>Tipp: Machen Sie jetzt einen Screenshot</b>, um diesen Code aufzubewahren, und legen Sie ihn sicher ab. Notieren Sie ihn auch auf Papier oder in Ihrem Passwortmanager.",
 "📸 <b>Consiglio: fai subito uno screenshot</b> per conservare questo codice, poi mettilo al sicuro. Annotalo anche su carta o nel tuo gestore di password.",
 "📸 <b>Consejo: haz una captura de pantalla ahora</b> para guardar este código y guárdala en un lugar seguro. Anótalo también en papel o en tu gestor de contraseñas."
+],
+"Renseigner votre compte": [
+"Set up your account",
+"Ihr Konto einrichten",
+"Imposta il tuo conto",
+"Configurar tu cuenta"
+],
+"Donnez-lui un nom et indiquez son solde actuel : c'est tout ce qu'il faut pour démarrer. Pas besoin de ressaisir le passé.": [
+"Give it a name and enter its current balance: that's all you need to start. No need to re-enter the past.",
+"Geben Sie einen Namen und den aktuellen Kontostand ein: Mehr braucht es zum Start nicht. Die Vergangenheit müssen Sie nicht nachtragen.",
+"Dagli un nome e indica il saldo attuale: non serve altro per iniziare. Non occorre reinserire il passato.",
+"Ponle un nombre e indica su saldo actual: es todo lo que necesitas para empezar. No hace falta volver a introducir el pasado."
+],
+"Renseigner mon compte": [
+"Set up my account",
+"Mein Konto einrichten",
+"Imposta il mio conto",
+"Configurar mi cuenta"
+],
+"Ajouter une première opération": [
+"Add a first transaction",
+"Erste Buchung hinzufügen",
+"Aggiungi una prima operazione",
+"Añadir una primera operación"
+],
+"Une dépense ou un revenu. Ajoutez-les ensuite au fil de l'eau, le solde se met à jour tout seul.": [
+"An expense or an income. Then add them as you go, the balance updates by itself.",
+"Eine Ausgabe oder Einnahme. Erfassen Sie sie danach laufend, der Saldo aktualisiert sich von selbst.",
+"Una spesa o un'entrata. Aggiungile poi man mano, il saldo si aggiorna da solo.",
+"Un gasto o un ingreso. Añádelos después sobre la marcha, el saldo se actualiza solo."
+],
+"Ajouter une opération": [
+"Add a transaction",
+"Buchung hinzufügen",
+"Aggiungi un'operazione",
+"Añadir una operación"
+],
+"Fixer un budget": [
+"Set a budget",
+"Budget festlegen",
+"Fissa un budget",
+"Fijar un presupuesto"
+],
+"Un plafond par catégorie : l'appli vous prévient quand vous approchez de la limite.": [
+"A limit per category: the app warns you when you get close to it.",
+"Eine Obergrenze pro Kategorie: Die App warnt Sie, wenn Sie sich der Grenze nähern.",
+"Un limite per categoria: l'app ti avvisa quando ti avvicini al limite.",
+"Un tope por categoría: la app te avisa cuando te acercas al límite."
+],
+"Voir les budgets": [
+"See budgets",
+"Budgets ansehen",
+"Vedi i budget",
+"Ver presupuestos"
+],
+"Programmer une opération récurrente": [
+"Schedule a recurring transaction",
+"Wiederkehrende Buchung planen",
+"Programma un'operazione ricorrente",
+"Programar una operación recurrente"
+],
+"Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.": [
+"Salary, rent, subscriptions: enter them once and they add themselves.",
+"Gehalt, Miete, Abos: einmal erfasst, werden sie von selbst hinzugefügt.",
+"Stipendio, affitto, abbonamenti: inseriti una volta, si aggiungono da soli.",
+"Nómina, alquiler, suscripciones: se introducen una vez y se añaden solos."
+],
+"Voir les récurrents": [
+"See recurring",
+"Wiederkehrende ansehen",
+"Vedi i ricorrenti",
+"Ver recurrentes"
+],
+"Verrouiller l'appli": [
+"Lock the app",
+"App sperren",
+"Blocca l'app",
+"Bloquear la app"
+],
+"Face ID ou code : l'écran est masqué dès que vous quittez l'appli.": [
+"Face ID or passcode: the screen is hidden as soon as you leave the app.",
+"Face ID oder Code: Der Bildschirm wird verborgen, sobald Sie die App verlassen.",
+"Face ID o codice: lo schermo viene nascosto non appena esci dall'app.",
+"Face ID o código: la pantalla se oculta en cuanto sales de la app."
+],
+"Activer le verrouillage": [
+"Turn on the lock",
+"Sperre aktivieren",
+"Attiva il blocco",
+"Activar el bloqueo"
+],
+"Créer votre compte en ligne": [
+"Create your online account",
+"Online-Konto erstellen",
+"Crea il tuo account online",
+"Crear tu cuenta en línea"
+],
+"Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.": [
+"To get your data on all your devices and never lose it. It is end-to-end encrypted.",
+"Um Ihre Daten auf allen Geräten zu haben und nie zu verlieren. Sie sind Ende-zu-Ende-verschlüsselt.",
+"Per ritrovare i tuoi dati su tutti i dispositivi e non perderli mai. Sono cifrati end-to-end.",
+"Para tener tus datos en todos tus dispositivos y no perderlos nunca. Están cifrados de extremo a extremo."
+],
+"Créer mon compte": [
+"Create my account",
+"Mein Konto erstellen",
+"Crea il mio account",
+"Crear mi cuenta"
+],
+"Installer l'appli sur l'écran d'accueil": [
+"Install the app on your home screen",
+"App auf dem Home-Bildschirm installieren",
+"Installa l'app sulla schermata Home",
+"Instalar la app en la pantalla de inicio"
+],
+"Safari : Partager puis « Sur l'écran d'accueil ». Chrome : menu ⋮ puis « Installer l'application ».": [
+"Safari: Share then “Add to Home Screen”. Chrome: ⋮ menu then “Install app”.",
+"Safari: Teilen, dann „Zum Home-Bildschirm“. Chrome: Menü ⋮, dann „App installieren“.",
+"Safari: Condividi poi «Aggiungi alla schermata Home». Chrome: menu ⋮ poi «Installa app».",
+"Safari: Compartir y luego «Añadir a pantalla de inicio». Chrome: menú ⋮ y luego «Instalar aplicación»."
+],
+"Passer cette étape": [
+"Skip this step",
+"Diesen Schritt überspringen",
+"Salta questo passaggio",
+"Omitir este paso"
+],
+"Ignorer le guide": [
+"Dismiss the guide",
+"Anleitung ausblenden",
+"Ignora la guida",
+"Ignorar la guía"
+],
+"Terminer": [
+"Finish",
+"Fertig",
+"Termina",
+"Terminar"
+],
+"🎉 Bravo, vous maîtrisez l'essentiel !": [
+"🎉 Well done, you've mastered the essentials!",
+"🎉 Bravo, Sie beherrschen das Wesentliche!",
+"🎉 Bravo, padroneggi l'essenziale!",
+"🎉 ¡Bravo, dominas lo esencial!"
+],
+"🚀 Prise en main": [
+"🚀 Getting started",
+"🚀 Erste Schritte",
+"🚀 Primi passi",
+"🚀 Primeros pasos"
+],
+"Ignorer le guide de prise en main ?": [
+"Dismiss the getting-started guide?",
+"Anleitung für die ersten Schritte ausblenden?",
+"Ignorare la guida ai primi passi?",
+"¿Ignorar la guía de primeros pasos?"
+],
+"Vous pourrez le relancer depuis Réglages › Tutoriel.": [
+"You can restart it from Settings › Tutorial.",
+"Sie können sie unter Einstellungen › Anleitung neu starten.",
+"Potrai riavviarla da Impostazioni › Tutorial.",
+"Podrás reiniciarla desde Ajustes › Tutorial."
+],
+"Guide terminé. Bonne gestion !": [
+"Guide finished. Happy budgeting!",
+"Anleitung beendet. Viel Erfolg beim Verwalten!",
+"Guida terminata. Buona gestione!",
+"Guía terminada. ¡Buena gestión!"
+],
+"Guide relancé": [
+"Guide restarted",
+"Anleitung neu gestartet",
+"Guida riavviata",
+"Guía reiniciada"
+],
+"🚀 Relancer le guide de prise en main": [
+"🚀 Restart the getting-started guide",
+"🚀 Anleitung für die ersten Schritte neu starten",
+"🚀 Riavvia la guida ai primi passi",
+"🚀 Reiniciar la guía de primeros pasos"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

@@ -237,7 +237,7 @@ body.in-settings .pgrab{display:none}
 .pt-left .pt-bg{display:none}
 
 .bsbar{height:8px;margin:8px 0 4px}
-.sheet label.check{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--text,inherit)}.sheet label.check input{width:22px;height:22px;margin:0;flex:none}
+.sheet label.check{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)}.sheet label.check input{width:22px;height:22px;margin:0;flex:none}
 
 #budget-alert{cursor:pointer}
 .alert-list{list-style:none;margin:-4px 0 12px;padding:4px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line)}
@@ -404,3 +404,17 @@ html.i18n-pending body{visibility:hidden}
 .chips-row .btn{padding:8px 12px;font-size:14px;min-height:0}
 #settings-back{white-space:nowrap;flex:none}
 #settings-title{min-width:0;text-align:right;line-height:1.15}
+
+/* --- guide de prise en main --- */
+.guide{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.guide[hidden]{display:none}
+.g-head{display:flex;justify-content:space-between;align-items:baseline}
+.g-head small{color:var(--muted);font-weight:600}
+.g-bar{height:6px;background:var(--accent-soft);border-radius:6px;overflow:hidden;margin:8px 0 10px}
+.g-bar span{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+.g-now b{display:block;font-size:16px}
+.g-d{margin:4px 0 10px;font-size:14px;color:var(--muted)}
+.g-act{display:flex;gap:8px}
+.g-act .btn{flex:1 1 auto}
+.g-links{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+.g-links .linkbtn{color:var(--muted)!important;font-size:13px;padding:8px 2px}

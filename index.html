@@ -64,6 +64,7 @@
 <main>
   <!-- Tableau de bord -->
   <section id="view-dashboard" class="view active">
+    <div id="guide" class="guide" hidden></div>
     <div id="backup-banner" class="banner" hidden>
       <span id="backup-msg"></span>
       <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div>
@@ -294,6 +295,7 @@
     <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
     </div>
     <div class="spane" data-pane="tuto" hidden>
+      <button class="btn ghost" id="guide-restart" type="button" style="width:100%;margin-bottom:12px">🚀 Relancer le guide de prise en main</button>
       <div id="tuto-body" data-notr></div>
     </div>
     <div class="spane" data-pane="apropos" hidden>

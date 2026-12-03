@@ -632,7 +632,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.2";
+const APP_VERSION = "0.26.12.03.3";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -664,7 +664,7 @@ function render() {
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
   $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); $("#in-lang").value = curLang(); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
-  renderShares();
+  renderShares(); renderGuide();
 }
 
 function renderPeriodBar() {
@@ -924,6 +924,57 @@ function renderHome() {
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
   $("#home-about-sub").textContent = "Version " + APP_VERSION;
 }
+/* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
+const guideGet = () => { try { return JSON.parse(lsGet("rat-guide")) || null; } catch (e) { return null; } };
+const guideSet = o => lsSet("rat-guide", JSON.stringify(o));
+const goTab = v => { openSettings(false); const b = document.querySelector(`.tabs [data-view=${v}]`); if (b) b.click(); };
+function guideSteps() {
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  return [
+    { t: "Renseigner votre compte", d: "Donnez-lui un nom et indiquez son solde actuel : c'est tout ce qu'il faut pour démarrer. Pas besoin de ressaisir le passé.", btn: "Renseigner mon compte",
+      done: state.accounts.some(a => +a.opening !== 0) || state.accounts.length > 1 || state.accounts.some(a => a.name !== "Compte courant"), go: () => { goTab("dashboard"); openAcc(state.accounts[0]); } },
+    { t: "Ajouter une première opération", d: "Une dépense ou un revenu. Ajoutez-les ensuite au fil de l'eau, le solde se met à jour tout seul.", btn: "Ajouter une opération",
+      done: state.transactions.length > 0, go: () => { goTab("dashboard"); openTx(); } },
+    { t: "Fixer un budget", d: "Un plafond par catégorie : l'appli vous prévient quand vous approchez de la limite.", btn: "Voir les budgets",
+      done: Object.values(state.budgets || {}).some(m => m && Object.keys(m).length), go: () => goTab("budgets") },
+    { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
+      done: state.recurring.length > 0, go: () => goTab("recurring") },
+    { t: "Verrouiller l'appli", d: "Face ID ou code : l'écran est masqué dès que vous quittez l'appli.", btn: "Activer le verrouillage",
+      done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
+    { t: "Créer votre compte en ligne", d: "Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.", btn: "Créer mon compte",
+      done: !!(syncMetaLoad() || {}).uid, go: () => { openSettings(true); showPane("compte"); } },
+    { t: "Installer l'appli sur l'écran d'accueil", d: "Safari : Partager puis « Sur l'écran d'accueil ». Chrome : menu ⋮ puis « Installer l'application ».", btn: "",
+      done: standalone, go: null },
+  ];
+}
+function renderGuide() {
+  const box = $("#guide"); if (!box) return;
+  const g = guideGet();
+  if (g && g.off) { box.hidden = true; return; }
+  const skip = (g && g.skip) || [], steps = guideSteps();
+  const isDone = (st, i) => st.done || skip.includes(i);
+  const nDone = steps.filter(isDone).length, cur = steps.findIndex((st, i) => !isDone(st, i));
+  let body;
+  if (cur < 0) body = `<p class="g-d">🎉 Bravo, vous maîtrisez l'essentiel !</p><div class="g-act"><button class="btn" data-g="end" type="button">Terminer</button></div>`;
+  else {
+    const st = steps[cur];
+    body = `<div class="g-now"><b>${st.t}</b><p class="g-d">${st.d}</p></div><div class="g-act">${st.btn ? `<button class="btn" data-g="go" type="button">${st.btn}</button>` : ""}</div>`;
+  }
+  const links = cur < 0 ? "" : `<button class="linkbtn dark" data-g="skip" type="button">Passer cette étape</button>`;
+  box.innerHTML = `<div class="g-head"><b>🚀 Prise en main</b><small data-notr>${nDone}/${steps.length}</small></div><div class="g-bar"><span style="width:${Math.round(nDone / steps.length * 100)}%"></span></div>${body}<div class="g-links">${links}<button class="linkbtn dark" data-g="ign" type="button">Ignorer le guide</button></div>`;
+  box.hidden = false;
+}
+$("#guide").addEventListener("click", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  const g = guideGet() || { off: false, skip: [] }, steps = guideSteps(), cur = steps.findIndex((st, i) => !(st.done || (g.skip || []).includes(i)));
+  const k = b.dataset.g;
+  if (k === "go" && cur >= 0 && steps[cur].go) steps[cur].go();
+  else if (k === "skip" && cur >= 0) { g.skip = [...(g.skip || []), cur]; guideSet(g); renderGuide(); }
+  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
+  else if (k === "end") { guideSet({ off: true, skip: [] }); renderGuide(); toast("Guide terminé. Bonne gestion !"); }
+});
+$("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
+// Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
 const appLink = () => location.origin + location.pathname.replace(/index\.html$/, "");
 $("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appLink()); toast("Lien copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
 $("#inv-send").onclick = async () => {
@@ -2508,6 +2559,7 @@ $("#share-list").addEventListener("click", async e => {
 const hadStored = lsGet(KEY) !== null;
 state = load();
 viewKey = periodKey(state, today());
+if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
 { const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
 render();
 renderBackupInfo();
