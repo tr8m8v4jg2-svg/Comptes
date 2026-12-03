@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.29";
+const APP_VERSION = "0.26.12.03.30";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2802,16 +2802,19 @@ function tryPendingInvite() {
   try { sessionStorage.removeItem("rat-pend-inv"); } catch (e) {}
   openSettings(true); showPane("partage"); $("#share-join").click(); $("#sj-code").value = c;
   const inf = $("#sj-info"); inf.hidden = false; inf.textContent = window.ratTr("Code reçu par lien : appuyez sur Rejoindre.");
+  if (inBrowserTab()) inf.textContent += " " + window.ratTr("Vous êtes dans le navigateur : une fois fait, fermez l'onglet et revenez sur l'appli de votre écran d'accueil.");
 }
 setTimeout(tryPendingInvite, 1500); setInterval(tryPendingInvite, 3000);
 $("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; { const inf = $("#sj-info"); if (inf) inf.hidden = true; } openDlg(dlgShJ); };
 $("#sj-cancel").onclick = () => dlgShJ.close();
+const inBrowserTab = () => !((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true);
+$("#sd-ok").onclick = () => $("#dlg-share-done").hidden = true;
 $("#form-share-join").onsubmit = async e => {
   e.preventDefault();
   const btn = $("#sj-ok"), msg = $("#sj-msg"); btn.disabled = true; msg.textContent = "";
   try {
     const rec = await shareJoin($("#sj-code").value, d => confirm(`Rejoindre le partage « ${d.label} » proposé par ${d.ownerEmail} ?\n\nVous pourrez tous les deux ajouter, modifier et supprimer des opérations de ce compte.`));
-    if (rec) { dlgShJ.close(); renderShares(); render(); toast("Compte partagé ajouté"); checkInvites(); }
+    if (rec) { dlgShJ.close(); renderShares(); render(); checkInvites(); if (inBrowserTab()) openDlg($("#dlg-share-done")); else toast("Compte partagé ajouté"); }
   } catch (err) { msg.textContent = window.ratTr(err.message); }
   btn.disabled = false;
 };

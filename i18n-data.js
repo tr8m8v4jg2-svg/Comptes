@@ -3551,6 +3551,36 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Senden Sie ihr die Nachricht unten per SMS oder WhatsApp (nie per E-Mail): Sie enthält einen Link, der die App direkt öffnet, sowie den Code als Reserve. Zum Öffnen der Freigabe braucht sie diesen Code <b>und</b> ihr Konto.",
 "Inviagli il messaggio qui sotto tramite SMS o WhatsApp (mai per e-mail): contiene un link che apre direttamente l'app e il codice di riserva. Servono questo codice <b>e</b> il suo account per aprire la condivisione.",
 "Envíale el mensaje de abajo por SMS o WhatsApp (nunca por correo): contiene un enlace que abre la app directamente y el código de respaldo. Necesita este código <b>y</b> su cuenta para abrir lo compartido."
+],
+"✅ C'est fait !": [
+"✅ All done!",
+"✅ Erledigt!",
+"✅ Fatto!",
+"✅ ¡Hecho!"
+],
+"Le compte partagé a bien été ajouté à votre compte.": [
+"The shared account has been added to your account.",
+"Das geteilte Konto wurde Ihrem Konto hinzugefügt.",
+"Il conto condiviso è stato aggiunto al tuo account.",
+"La cuenta compartida se ha añadido a tu cuenta."
+],
+"Vous pouvez <b>fermer cet onglet</b> et retourner sur l'application <b>Rat d'Or</b> de l'écran d'accueil de votre téléphone : le compte y apparaîtra après la synchronisation (ouvrez-la ou tirez-la au premier plan).": [
+"You can <b>close this tab</b> and go back to the <b>Rat d'Or</b> app on your phone's home screen: the account will appear there after syncing (open it or bring it to the foreground).",
+"Sie können <b>diesen Tab schließen</b> und zur App <b>Rat d'Or</b> auf dem Home-Bildschirm Ihres Telefons zurückkehren: Das Konto erscheint dort nach der Synchronisierung (App öffnen bzw. in den Vordergrund holen).",
+"Puoi <b>chiudere questa scheda</b> e tornare all'app <b>Rat d'Or</b> sulla schermata Home del telefono: il conto vi comparirà dopo la sincronizzazione (aprila o portala in primo piano).",
+"Puedes <b>cerrar esta pestaña</b> y volver a la app <b>Rat d'Or</b> de la pantalla de inicio del teléfono: la cuenta aparecerá allí tras la sincronización (ábrela o tráela al primer plano)."
+],
+"J'ai compris": [
+"Got it",
+"Verstanden",
+"Ho capito",
+"Entendido"
+],
+"Vous êtes dans le navigateur : une fois fait, fermez l'onglet et revenez sur l'appli de votre écran d'accueil.": [
+"You are in the browser: once done, close the tab and go back to the app on your home screen.",
+"Sie sind im Browser: Schließen Sie danach den Tab und kehren Sie zur App auf Ihrem Home-Bildschirm zurück.",
+"Sei nel browser: al termine chiudi la scheda e torna all'app sulla schermata Home.",
+"Estás en el navegador: al terminar, cierra la pestaña y vuelve a la app de tu pantalla de inicio."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
