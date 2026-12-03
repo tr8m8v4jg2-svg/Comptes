@@ -235,3 +235,5 @@ body.in-settings .pgrab{display:none}
 .pt-del{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:var(--neg);color:#fff;font:inherit;font-weight:600;cursor:pointer;display:none}
 .pt-left .pt-del{display:block}
 .pt-left .pt-bg{display:none}
+
+.bsbar{height:8px;margin:8px 0 4px}

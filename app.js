@@ -433,7 +433,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.41";
+const APP_VERSION = "0.42";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -631,7 +631,7 @@ function budgetAlerts() {
   box.className = "alert " + (over ? "over" : "warn");
   box.textContent = [over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ");
 }
-const closedBud = new Set();                                                     // sections de compte repliées (mémorisées entre deux rendus)
+const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
 const budCats = () => state.categories.filter(c => !INCOME_CATS.includes(c));
 function renderBudgets() {
   const cats = budCats();
@@ -649,7 +649,7 @@ function renderBudgets() {
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
       return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span>${esc(c)}</span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu €"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Réel ${eur(s)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div></div></div>`;
     }).join("");
-    return `<details class="acc bsec" data-bacc="${acc.id}"${closedBud.has(acc.id) ? "" : " open"}><summary>${esc(acc.name)}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
+    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary>${esc(acc.name)}${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Réel <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>${hors ? `<br><span class="muted">Hors budget : ${eur(round2(hors))}</span>` : ""}</div>` : ""}${rows}
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
@@ -662,6 +662,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.body.classList.remove("in-settings");
+  if (b.dataset.view === "budgets") { openBud.clear(); $("#cat-menu").open = false; renderBudgets(); }   // onglet Budgets : tout replié à l'arrivée
   window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
@@ -1008,7 +1009,7 @@ $("#rec-delete").onclick = () => {
 };
 
 /* ===================== Budgets & catégories ===================== */
-$("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) closedBud.delete(d.dataset.bacc); else closedBud.add(d.dataset.bacc); } }, true);
+$("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) openBud.add(d.dataset.bacc); else openBud.delete(d.dataset.bacc); } }, true);
 $("#budgets").addEventListener("click", e => {
   const d = e.target.closest("[data-delbud]");
   if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé"); return; }
