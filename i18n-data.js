@@ -3821,6 +3821,30 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Ausgaben ohne Budget-Kategorie (hier automatisch einsortiert)",
 "Spese di nessuna categoria con budget (classificate qui automaticamente)",
 "Gastos de ninguna categoría con presupuesto (clasificados aquí automáticamente)"
+],
+"Dépenses sans budget et dépassements des budgets (classés ici automatiquement)": [
+"Spending without a budget and budget overruns (filed here automatically)",
+"Ausgaben ohne Budget und Budgetüberschreitungen (hier automatisch einsortiert)",
+"Spese senza budget e sforamenti dei budget (classificati qui automaticamente)",
+"Gastos sin presupuesto y excesos de presupuesto (clasificados aquí automáticamente)"
+],
+"dépassé": [
+"exceeded",
+"überschritten",
+"superato",
+"superado"
+],
+"Dépassement du budget": [
+"Budget overrun",
+"Budgetüberschreitung",
+"Sforamento del budget",
+"Exceso de presupuesto"
+],
+"Touchez une catégorie sans budget pour lui en fixer un.": [
+"Tap a category without a budget to set one.",
+"Tippen Sie auf eine Kategorie ohne Budget, um eines festzulegen.",
+"Tocca una categoria senza budget per fissarne uno.",
+"Toca una categoría sin presupuesto para fijarle uno."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

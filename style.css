@@ -548,3 +548,4 @@ img{-webkit-user-drag:none}
 .hors-row{background:var(--card);border-radius:12px}
 .hors-row .hors-amt{font-size:1.05rem}
 .swipe:has(.hors-row)::after{display:none}
+.chip-f.nb.ov{border-color:#e5a3a3;color:#a12b2b}
