@@ -24,7 +24,8 @@ window.RAT_CONTENT.en = {
     { i: "🚀", t: "Getting started", p: [
       "<b>1.</b> Create your account: tap “Create an account”, enter your email and password (twice), then verify your address by tapping the link you receive by email.",
       "<b>2.</b> Write down the <b>recovery code</b> shown next: it will save you if you forget your password.",
-      "<b>3.</b> On the home screen, tap “+ Add an account” to create your first account (current, savings…), then the round <b>+</b> button to enter a transaction.",
+      "<b>3.</b> On the home screen, tap “+ Add an account” to create your first account (current, savings…): give it a name and enter its <b>current balance</b> as the opening balance.",
+      "<b>4.</b> That's all you need to start! Then add your transactions as you go with the round <b>+</b> button: <b>there is no need to re-enter past months</b>, the opening balance is enough.",
       "<b>Tip:</b> install the app on your home screen (see “Install the app” below) and always open it from its icon."] },
     { i: "🏦", t: "Accounts", p: [
       "Tap <b>“+ Add an account”</b>: give it a name, choose the type (current account, savings, card, cash, investment) and the opening balance.",

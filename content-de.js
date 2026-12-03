@@ -24,7 +24,8 @@ window.RAT_CONTENT.de = {
     { i: "🚀", t: "Erste Schritte", p: [
       "<b>1.</b> Konto erstellen: Tippen Sie auf „Konto erstellen“, geben Sie E-Mail und Passwort (zweimal) ein und bestätigen Sie dann Ihre Adresse über den Link in der erhaltenen E-Mail.",
       "<b>2.</b> Notieren Sie den danach angezeigten <b>Wiederherstellungscode</b>: Er rettet Sie, falls Sie Ihr Passwort vergessen.",
-      "<b>3.</b> Tippen Sie auf dem Startbildschirm auf „+ Konto hinzufügen“, um Ihr erstes Konto anzulegen (Giro, Spar…), dann auf die runde <b>+</b>-Taste, um eine Buchung einzugeben.",
+      "<b>3.</b> Tippen Sie auf dem Startbildschirm auf „+ Konto hinzufügen“, um Ihr erstes Konto anzulegen (Giro, Spar…): Geben Sie einen Namen ein und tragen Sie den <b>aktuellen Kontostand</b> als Anfangssaldo ein.",
+      "<b>4.</b> Mehr braucht es zum Start nicht! Erfassen Sie Ihre Buchungen danach nach und nach mit der runden <b>+</b>-Taste: <b>Sie müssen vergangene Monate nicht nachtragen</b>, der Anfangssaldo genügt.",
       "<b>Tipp:</b> Installieren Sie die App auf dem Home-Bildschirm (siehe „App installieren“ unten) und öffnen Sie sie immer über ihr Symbol."] },
     { i: "🏦", t: "Konten", p: [
       "Tippen Sie auf <b>„+ Konto hinzufügen“</b>: Geben Sie einen Namen ein, wählen Sie den Typ (Girokonto, Sparkonto, Karte, Bargeld, Geldanlage) und den Anfangssaldo.",

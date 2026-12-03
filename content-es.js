@@ -24,7 +24,8 @@ window.RAT_CONTENT.es = {
     { i: "🚀", t: "Primeros pasos", p: [
       "<b>1.</b> Crea tu cuenta: toca «Crear una cuenta», introduce tu correo y tu contraseña (dos veces) y verifica tu dirección tocando el enlace que recibirás por correo.",
       "<b>2.</b> Anota el <b>código de recuperación</b> que se muestra a continuación: te salvará si olvidas tu contraseña.",
-      "<b>3.</b> En la pantalla de inicio, toca «+ Añadir una cuenta» para crear tu primera cuenta (corriente, ahorro…) y luego el botón redondo <b>+</b> para introducir una operación.",
+      "<b>3.</b> En la pantalla de inicio, toca «+ Añadir una cuenta» para crear tu primera cuenta (corriente, ahorro…): ponle un nombre e indica su <b>saldo actual</b> como saldo inicial.",
+      "<b>4.</b> ¡Eso es todo para empezar! Añade después tus operaciones sobre la marcha con el botón redondo <b>+</b>: <b>no hace falta volver a introducir los meses pasados</b>, basta el saldo inicial.",
       "<b>Consejo:</b> instala la app en la pantalla de inicio (ver «Instalar la app» más abajo) y ábrela siempre desde su icono."] },
     { i: "🏦", t: "Las cuentas", p: [
       "Toca <b>«+ Añadir una cuenta»</b>: ponle un nombre, elige el tipo (cuenta corriente, ahorro, tarjeta, efectivo, inversión) y el saldo inicial.",

@@ -25,7 +25,8 @@ window.RAT_CONTENT.fr = {
     { i: "🚀", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
-      "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…), puis le bouton rond <b>+</b> pour saisir une opération.",
+      "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…) : donnez-lui un nom et indiquez son <b>solde actuel</b> comme solde initial.",
+      "<b>4.</b> C'est tout pour démarrer ! Ajoutez ensuite vos opérations au fur et à mesure avec le bouton rond <b>+</b> : <b>inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
     { i: "🏦", t: "Les comptes", p: [
       "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, épargne, carte, espèces, investissement) et le solde initial.",
