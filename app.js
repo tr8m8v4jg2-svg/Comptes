@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.48";
+const APP_VERSION = "0.49";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -718,11 +718,12 @@ formTx.account.addEventListener("change", () => fillTxCats());
 
 function renderQuick() {
   const seen = new Set(), items = [];
-  for (const t of [...state.transactions].sort((x, y) => y.date.localeCompare(x.date))) {
+  const ord = new Map(state.transactions.map((t, i) => [t, i]));                  // à date égale, la saisie la plus récente d'abord
+  for (const t of [...state.transactions].sort((x, y) => y.date.localeCompare(x.date) || ord.get(y) - ord.get(x))) {
     if (isTransfer(t) || t.recurId || t.date > today()) continue;
     const k = t.label + "|" + t.account + "|" + t.category;
     if (seen.has(k)) continue; seen.add(k); items.push(t);
-    if (items.length === 5) break;
+    if (items.length === 20) break;
   }
   const box = $("#tx-quick");
   box.hidden = !items.length || !!editingTx;

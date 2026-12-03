@@ -207,7 +207,7 @@ body.in-settings .pgrab{display:none}
 .tx-tools{display:flex;align-items:center;gap:10px;margin:6px 0 10px}
 .pill{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.quick{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}
 .quick .pill{white-space:nowrap}
 .alert{border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px;font-weight:600}
 .alert.warn{background:#fdf1dc;color:#8a5a00}.alert.over{background:#fbe3e1;color:#a3231d}
