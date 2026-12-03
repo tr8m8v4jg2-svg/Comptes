@@ -12,7 +12,7 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0")document.documentElement.classList.add("gated")}catch(e){}</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
 <div id="lock" hidden>
@@ -158,6 +158,7 @@
       <p id="acct-status" style="margin-top:0"></p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="acct-stay" style="margin-top:3px;width:20px;height:20px;flex:none"><span>Rester connecté sur cet appareil<br><small class="muted">Décoché : le mot de passe est demandé à chaque ouverture de l'appli.</small></span></label>
       <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
+      <div class="rec-actions" style="margin-top:8px"><button class="btn ghost" id="acct-pw" type="button">Changer le mot de passe</button><button class="btn ghost" id="acct-newrec" type="button">Nouveau code de récupération</button></div>
     </div>
     <h2>Où sont enregistrées mes données ?</h2>
     <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Vous pouvez en plus les copier automatiquement dans Dropbox, et les synchroniser entre appareils avec votre compte (section ci-dessus).</p>
@@ -435,6 +436,16 @@
     <label id="bud-new-row" hidden>Nom du nouveau budget<input id="bud-new" maxlength="40" placeholder="Ex. Sport"></label>
     <label>Montant prévu (€)<input id="bud-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
     <div class="actions"><button type="button" class="btn ghost" id="bud-cancel">Annuler</button><button type="submit" class="btn">Ajouter</button></div>
+  </form>
+</div>
+
+<!-- Code de récupération (chiffrement de bout en bout) -->
+<div class="modal" id="dlg-rcode" hidden>
+  <form class="sheet" id="form-rcode">
+    <h3>Votre code de récupération</h3>
+    <p class="muted small">Vos données sont chiffrées de bout en bout : vous seul pouvez les lire, personne d'autre, pas même le serveur. Si vous oubliez votre mot de passe, <b>ce code est le seul moyen de les retrouver</b>. Notez-le sur papier ou dans votre gestionnaire de mots de passe : il ne sera plus affiché.</p>
+    <div id="rcode-code" style="font:700 21px ui-monospace,Menlo,monospace;letter-spacing:.05em;text-align:center;user-select:all;-webkit-user-select:all;padding:14px 8px;background:var(--accent-soft);border-radius:12px;margin:10px 0"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="rcode-copy">Copier</button><button type="submit" class="btn">J'ai noté mon code</button></div>
   </form>
 </div>
 

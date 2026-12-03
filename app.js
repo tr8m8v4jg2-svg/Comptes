@@ -496,6 +496,21 @@ async function shareKey(code) {
   const h = await WC.subtle.digest("SHA-256", enc8("ratdor-share:" + normCode(code)));
   return WC.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
+// Chiffrement de bout en bout du compte : une clé de données aléatoire (DEK) chiffre tout ; elle est elle-même
+// enveloppée par le mot de passe ET par un code de récupération. Le serveur ne voit que des données illisibles.
+const genDek = () => rand(32);
+const wrapDek = (raw, secret) => encryptWithPass({ k: b64e(raw) }, secret);
+async function unwrapDek(env, secret) { return b64d((await decryptWithPass(env, secret)).k); }
+const dekKey = raw => WC.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function sealBytes(u8, key) {
+  const iv = rand(12);
+  return b64e(iv) + "." + b64e(new Uint8Array(await WC.subtle.encrypt({ name: "AES-GCM", iv }, key, u8)));
+}
+async function openBytes(s, key) {
+  const [iv, ct] = String(s).split(".");
+  try { return new Uint8Array(await WC.subtle.decrypt({ name: "AES-GCM", iv: b64d(iv) }, key, b64d(ct))); }
+  catch (e) { throw new Error("Clé de chiffrement incorrecte."); }
+}
 // Sous-ensemble des données exposé à une personne : uniquement les comptes choisis
 function shareSubset(st, ids) {
   // minimum nécessaire : comptes et opérations choisis (ni budgets, ni récurrents, ni autres comptes)
@@ -548,7 +563,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.73";
+const APP_VERSION = "0.74";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1549,41 +1564,92 @@ async function fsFetch(m, path, opts) {
   return r;
 }
 const CHUNK = 600000;
-async function gz(str) {
-  if (typeof CompressionStream === "undefined") return { z: false, s: str };
-  const cs = new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"));
-  return { z: true, s: b64e(new Uint8Array(await new Response(cs).arrayBuffer())) };
+let dek = null, dekRaw = null;          // clé de données (en mémoire ; copie locale seulement si « rester connecté »)
+const dekReady = (async () => { try { const s = localStorage.getItem("rat-dek"); if (s) { dekRaw = b64d(s); dek = await dekKey(dekRaw); } } catch (e) {} })();
+async function setDek(raw) {
+  dekRaw = raw; dek = await dekKey(raw);
+  try { if (stayOn()) localStorage.setItem("rat-dek", b64e(raw)); else localStorage.removeItem("rat-dek"); } catch (e) {}
 }
-async function gunz(s) {
-  const ds = new Blob([b64d(s)]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return await new Response(ds).text();
+async function gzBytes(u8) {
+  if (typeof CompressionStream === "undefined") return null;
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
 }
-// lecture : { payload | null, updateTime }
+const gunzBytes = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+const fsName = (m, d) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/sync/" + d;
+// documents « clés » : enveloppes de la clé de données (mot de passe + code de récupération)
+async function fsKeysGet(m) {
+  const r = await fsFetch(m, "/users/" + m.uid + "/sync/keys");
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {};
+  return { w: JSON.parse(f.w.stringValue), r: JSON.parse(f.r.stringValue), updateTime: d.updateTime };
+}
+async function fsKeysSet(m, w, r, prev) {
+  const write = { update: { name: fsName(m, "keys"), fields: { w: { stringValue: JSON.stringify(w) }, r: { stringValue: JSON.stringify(r) } } } };
+  if (prev === false) write.currentDocument = { exists: false };
+  const res = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes: [write] }) });
+  if (res.status === 409) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!res.ok) throw new Error("Envoi impossible (" + res.status + ").");
+}
+async function fsWipe(m) {                 // repartir de zéro : supprime clés et données chiffrées du serveur
+  const rem = await fsFetch(m, "/users/" + m.uid + "/sync/meta"); let n = 0;
+  if (rem.ok) n = +(((await rem.json()).fields || {}).n || {}).integerValue || 0;
+  const writes = [{ delete: fsName(m, "keys") }, { delete: fsName(m, "meta") }];
+  for (let i = 0; i < n; i++) writes.push({ delete: fsName(m, "part" + i) });
+  const res = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (!res.ok) throw new Error("Suppression impossible (" + res.status + ").");
+}
+// lecture : { payload | null, updateTime, parts, legacy }
 async function fsRead(m) {
   const r = await fsFetch(m, "/users/" + m.uid + "/sync/meta");
   if (r.status === 404) return { payload: null, updateTime: null };
   if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
-  const d = await r.json(), f = d.fields || {}, n = +((f.n || {}).integerValue || 0), z = !!(f.gz || {}).booleanValue;
+  const d = await r.json(), f = d.fields || {}, n = +((f.n || {}).integerValue || 0), z = !!(f.gz || {}).booleanValue, e = !!(f.enc || {}).booleanValue;
   let s = "";
   for (let i = 0; i < n; i++) {
     const pr = await fsFetch(m, "/users/" + m.uid + "/sync/part" + i);
     if (!pr.ok) throw new Error("Lecture impossible (partie " + i + ").");
     s += ((((await pr.json()).fields || {}).d || {}).stringValue) || "";
   }
-  const txt = n ? (z ? await gunz(s) : s) : "";
-  return { payload: txt ? JSON.parse(txt) : null, updateTime: d.updateTime, parts: n };
+  let txt = "";
+  if (n && e) {
+    if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+    let bytes = await openBytes(s, dek); if (z) bytes = await gunzBytes(bytes); txt = dec8(bytes);
+  } else if (n) txt = z ? dec8(await gunzBytes(b64d(s))) : s;      // anciennes données non chiffrées (versions 0.71 à 0.73)
+  return { payload: txt ? JSON.parse(txt) : null, updateTime: d.updateTime, parts: n, legacy: n > 0 && !e };
 }
 async function fsWrite(m, payload, prev) {
-  const c = await gz(JSON.stringify(payload)), parts = [];
-  for (let i = 0; i < c.s.length; i += CHUNK) parts.push(c.s.slice(i, i + CHUNK));
-  if (!parts.length) parts.push("");
-  const root = "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/sync/";
-  const writes = parts.map((s, i) => ({ update: { name: root + "part" + i, fields: { d: { stringValue: s } } } }));
-  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: root + "part" + i });
-  writes.push({ update: { name: root + "meta", fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: c.z }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
+  if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+  let body = enc8(JSON.stringify(payload)); const zb = await gzBytes(body); if (zb) body = zb;
+  const c = await sealBytes(body, dek), parts = [];
+  for (let i = 0; i < c.length; i += CHUNK) parts.push(c.slice(i, i + CHUNK));
+  const writes = parts.map((s, i) => ({ update: { name: fsName(m, "part" + i), fields: { d: { stringValue: s } } } }));
+  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: fsName(m, "part" + i) });
+  writes.push({ update: { name: fsName(m, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
   const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
   if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
   if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
+}
+// Récupère (ou crée) la clé de données avec le mot de passe saisi. Crée aussi le code de récupération à la première fois.
+let showRecovery = () => Promise.resolve();
+async function ensureKey(m, pw) {
+  for (let t = 0; t < 3; t++) {
+    const k = await fsKeysGet(m);
+    if (k) {
+      try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
+      const v = await askSecret({ title: "Code de récupération", text: "Ce mot de passe ne déverrouille pas vos données chiffrées (mot de passe modifié ou réinitialisé ?). Saisissez votre code de récupération.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
+      if (v) {
+        try { const raw = await unwrapDek(k.r, normCode(v[0])); await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return; } catch (e) {}
+        throw new Error("Code de récupération incorrect.");
+      }
+      if (confirm("Sans le mot de passe d'origine ni le code de récupération, vos données en ligne sont illisibles.\n\nLes effacer du serveur pour repartir de zéro ? (Les données de cet appareil seront ensuite renvoyées.)")) { await fsWipe(m); continue; }
+      throw new Error("Données chiffrées non déverrouillées.");
+    }
+    const raw = genDek(), code = genShareCode();
+    try { await fsKeysSet(m, await wrapDek(raw, pw), await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
+    await setDek(raw); await showRecovery(code); return;
+  }
+  throw new Error("Clé de chiffrement introuvable.");
 }
 const adoptRemote = (payload) => {      // remplace les données locales (vierges) par celles du compte
   const ents = {}, stamps = {}, snap = {};
@@ -1595,17 +1661,18 @@ async function syncNow(first) {
   if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
   syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
   try {
+    await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
     m = await fbToken(m);
     for (let attempt = 0; attempt < 4; attempt++) {
       stampSync(m, state, Date.now());
       const rem = await fsRead(m);
       let push = false;
       if (first && rem.payload && isPristine(state)) {
-        const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today());
+        const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
       } else {
         const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
         m = r.meta; if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
-        push = r.remoteChanged || !rem.payload;
+        push = r.remoteChanged || !rem.payload || !!rem.legacy;
       }
       syncMetaSave(m); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
       if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
@@ -1623,7 +1690,7 @@ function renderAcct() {
   $("#acct-stay").checked = stayOn();
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
-  $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
+  $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
 // Connexion ou création : renvoie true si le compte est rattaché (la synchro est lancée par l'appelant avec first = true)
 async function doSign(create, email, pw, msg) {
@@ -1637,6 +1704,8 @@ async function doSign(create, email, pw, msg) {
     if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
     const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
     syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
+    msg.textContent = "Chiffrement…";
+    await ensureKey(m, pw);
     msg.textContent = "";
     const rem = await fsRead(m);
     if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
@@ -1654,7 +1723,27 @@ $("#acct-forgot").onclick = async () => {
   const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
   try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); msg.textContent = "Un e-mail de réinitialisation vient d'être envoyé (pensez aux courriers indésirables)."; } catch (e) { msg.textContent = e.message; }
 };
-$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
+$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
+const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
+dlgRcode.close = () => {};      // ne se ferme pas en touchant à côté : il faut confirmer
+showRecovery = code => new Promise(res => { $("#rcode-code").textContent = code; recRes = res; openDlg(dlgRcode); });
+$("#rcode-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#rcode-code").textContent); toast("Code copié"); } catch (e) { toast("Copie impossible : notez le code à la main"); } };
+$("#form-rcode").onsubmit = e => { e.preventDefault(); recClose.call(dlgRcode); const r = recRes; recRes = null; if (r) r(); };
+$("#acct-newrec").onclick = async () => {
+  const m = syncMetaLoad(); if (!m || !dekRaw) return toast("Reconnectez-vous d'abord (clé non disponible)");
+  if (!confirm("Créer un nouveau code de récupération ? L'ancien ne fonctionnera plus.")) return;
+  try { const t = await fbToken(m); const k = await fsKeysGet(t); const code = genShareCode(); await fsKeysSet(t, k.w, await wrapDek(dekRaw, normCode(code))); await showRecovery(code); } catch (e) { toast(e.message); }
+};
+$("#acct-pw").onclick = async () => {
+  const m = syncMetaLoad(); if (!m || !dekRaw) return toast("Reconnectez-vous d'abord (clé non disponible)");
+  const v = await askSecret({ title: "Changer le mot de passe", text: "Vos données restent lisibles : la clé de chiffrement est simplement ré-enveloppée avec le nouveau mot de passe.", fields: [{ label: "Nouveau mot de passe (6 caractères minimum)" }, { label: "Confirmer" }], ok: "Changer" });
+  if (!v) return; if (v[0] !== v[1]) return toast("Les deux saisies diffèrent"); if (v[0].length < 6) return toast("Mot de passe trop court");
+  try {
+    const t = await fbToken(m); const k = await fsKeysGet(t);
+    const j = await idt("update", { idToken: t.idToken, password: v[0], returnSecureToken: true });
+    syncMetaSave(tokenFrom(j, t)); await fsKeysSet(tokenFrom(j, t), await wrapDek(dekRaw, v[0]), k.r); toast("Mot de passe changé");
+  } catch (e) { toast(e.message); }
+};
 function gateInit() {
   const m = syncMetaLoad(), linked = !!(m && m.uid);
   $("#gate-email").value = (m && m.email) || "";
@@ -1671,7 +1760,9 @@ async function gateSubmit(create) {
     try {
       const j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true });
       if ((j.localId || "") !== m.uid) { msg.textContent = "Ce n'est pas le compte de cet appareil."; return; }
-      syncMetaSave(tokenFrom(j, m)); $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
+      const m2 = tokenFrom(j, m); syncMetaSave(m2); msg.textContent = "Déverrouillage…";
+      await ensureKey(m2, pw);
+      $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
     } catch (err) { msg.textContent = err.message; }
     return;
   }
@@ -1691,7 +1782,7 @@ $("#acct-out").onclick = async () => {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion).")) return;
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await syncNow(false); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 };
@@ -2315,4 +2406,4 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 }
 
 if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
-  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash };
+  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
