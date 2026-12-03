@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rat d'Or</title>
 <meta name="theme-color" content="#00614f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -648,14 +648,9 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script src="i18n-data.js"></script>
-<script src="i18n.js"></script>
-<script src="content.js"></script>
-<script src="content-en.js"></script>
-<script src="content-de.js"></script>
-<script src="content-it.js"></script>
-<script src="content-es.js"></script>
-<script src="app.js"></script>
+<script>(function(){var l="";try{l=localStorage.getItem("rat-lang")||""}catch(e){}if(!/^(fr|en|de|it|es)$/.test(l)){l=String(navigator.language||"fr").slice(0,2).toLowerCase();if(!/^(en|de|it|es)$/.test(l))l="fr"}
+/* le français (langue des sources) n'a besoin d'aucune table de traduction : on évite ~160 Ko de script */
+var f=l==="fr"?["i18n.js","content.js"]:["i18n-data.js","i18n.js","content.js","content-"+l+".js"];f.push("app.js");f.forEach(function(s){document.write('<script src="'+s+'"><\/script>')})})()</script>
 <script src="emo.js"></script>
 </body>
 </html>
