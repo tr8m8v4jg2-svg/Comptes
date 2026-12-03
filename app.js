@@ -639,7 +639,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.11";
+const APP_VERSION = "0.26.12.03.12";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -710,12 +710,12 @@ function renderForecast() {
   $("#fc-title").hidden = !selAcc;
   {
     const hero = $("#hero"), hid = heroIds(), hrows = rows.filter(r => !hid || hid.includes(r.a.id));
-    const hs = hrows.reduce((s, r) => ({ inc: s.inc + r.f.inc, out: s.out + r.f.out }), { inc: 0, out: 0 });
+    const hs = hrows.reduce((s, r) => ({ left: s.left + r.f.toSpend, paid: s.paid + r.f.outA, plan: s.plan + r.f.out }), { left: 0, paid: 0, plan: 0 });
     hero.hidden = !!selAcc || !hrows.length;
     if (!hero.hidden) {
-      const net = round2(hs.inc - hs.out), pe = periodRange(state, viewKey)[1];
+      const net = round2(hs.left), pe = periodRange(state, viewKey)[1];
       const who = !hid || hrows.length === rows.length ? (rows.length > 1 ? "Tous les comptes" : hrows[0].a.name) : hrows.length === 1 ? hrows[0].a.name : null;
-      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Revenus <b>${eur(round2(hs.inc))}</b></span><span>Dépenses <b>${eur(round2(hs.out))}</b></span></div>`;
+      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
     }
   }
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
