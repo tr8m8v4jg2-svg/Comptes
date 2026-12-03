@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.52";
+const APP_VERSION = "0.53";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -721,19 +721,21 @@ function renderQuick() {
   const ord = new Map(state.transactions.map((t, i) => [t, i]));                  // à date égale, la saisie la plus récente d'abord
   for (const t of [...state.transactions].sort((x, y) => y.date.localeCompare(x.date) || ord.get(y) - ord.get(x))) {
     if (isTransfer(t) || t.recurId || t.date > today()) continue;
-    const k = t.label + "|" + t.account + "|" + t.category;
+    const k = t.label.trim().toLowerCase();                                  // un seul bouton par libellé : sa dernière utilisation
     if (seen.has(k)) continue; seen.add(k); items.push(t);
     if (items.length === 20) break;
   }
   const box = $("#tx-quick");
   box.hidden = !items.length || !!editingTx;
   box.innerHTML = items.map(t => `<button type="button" class="pill" data-q="${t.id}">${esc(t.label)}</button>`).join("");
+  box.scrollLeft = 0;                                                         // toujours repartir du plus récent, à gauche
+  requestAnimationFrame(() => { box.scrollLeft = 0; });
 }
 $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
   formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
-  formTx.label.value = t.label; formTx.amount.value = ""; formTx.account.value = t.account; fillTxCats(t.category);
+  formTx.label.value = t.label; formTx.account.value = t.account; fillTxCats(t.category);
   formTx.amount.focus();
 };
 function openTx(tx) {
