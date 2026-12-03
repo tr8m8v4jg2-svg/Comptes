@@ -53,11 +53,12 @@
     </div>
     <h2>Comptes</h2>
     <div id="accounts" class="cards"></div>
-    <div class="row acc-actions"><button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button><button class="btn ghost" id="btn-transfer">⇄ Virement entre comptes</button></div>
+    <div class="row acc-actions" id="acc-actions"><button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button><button class="btn ghost" id="btn-transfer">⇄ Virement entre comptes</button></div>
 
     <h2 id="fc-title" hidden>Détail du compte</h2>
     <div id="forecast"></div>
 
+    <div id="suivi-head">
     <h2>Suivi</h2>
     <select id="s-range" aria-label="Période du suivi"></select>
     <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
@@ -66,11 +67,12 @@
       <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
       <div class="kpi"><span>Solde</span><strong id="kpi-net">0 €</strong></div>
     </div>
+    </div>
 
-    <h2>Dépenses par catégorie</h2>
+    <h2 id="cat-title">Dépenses par catégorie</h2>
     <div id="cat-chart" class="panel"></div>
 
-    <h2>Évolution</h2>
+    <h2 id="trend-title">Évolution</h2>
     <div id="trend-chart" class="panel"></div>
   </section>
 

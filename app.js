@@ -53,11 +53,11 @@ const isTransfer = t => !!t.transferId;
 const realCat = c => !!c && c !== TRANSFER;                                       // catégorie de budget (≠ « Virement » sans budget)
 const budgetedOut = t => isTransfer(t) && t.amount < 0 && realCat(t.category);   // virement rattaché à un budget : sa sortie compte comme dépense
 
-function monthStats(state, key) {
+function monthStats(state, key, accId) {
   let inc = 0, out = 0;
   const byCat = {};
   for (const t of state.transactions) {
-    if (isTransfer(t) || periodKey(state, t.date) !== key) continue;
+    if ((accId && t.account !== accId) || (isTransfer(t) && !budgetedOut(t)) || periodKey(state, t.date) !== key) continue;
     if (t.amount >= 0) inc += t.amount;
     else { out += -t.amount; byCat[t.category] = round2((byCat[t.category] || 0) - t.amount); }
   }
@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.58";
+const APP_VERSION = "0.59";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -532,7 +532,12 @@ function renderDashboard() {
     return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small>${esc(a.name)}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
   }).join("");
   renderForecast();
-
+  // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
+  const an = selAcc && (state.accounts.find(a => a.id === selAcc) || {}).name;
+  $("#acc-actions").hidden = !!selAcc;
+  $("#suivi-head").hidden = !!selAcc;
+  $("#cat-title").textContent = an ? `Dépenses par catégorie · ${an}` : "Dépenses par catégorie";
+  $("#trend-title").textContent = an ? `Évolution · ${an}` : "Évolution";
   renderSuivi();
 }
 
@@ -564,7 +569,7 @@ function renderSuivi() {
   sel.innerHTML = suiviOptions();
   sel.value = [...sel.options].some(o => o.value === prev) ? prev : "top";
   const keys = suiviKeys(sel.value);
-  const stats = keys.map(k => ({ k, ...monthStats(state, k) }));
+  const stats = keys.map(k => ({ k, ...monthStats(state, k, selAcc) }));
   const inc = round2(stats.reduce((s, x) => s + x.inc, 0)), out = round2(stats.reduce((s, x) => s + x.out, 0)), net = round2(inc - out);
   $("#s-info").textContent = keys.length > 1
     ? `${keys.length} périodes · du ${fmtDate(periodRange(state, keys[0])[0])} au ${fmtDate(periodRange(state, keys[keys.length - 1])[1])}`
@@ -580,7 +585,7 @@ function renderSuivi() {
     ? entries.map(([c, v], i) => `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v / entries[0][1]) * 100}%;background:${PALETTE[i % PALETTE.length]}"></i></div></div>`).join("")
     : `<div class="empty">Aucune dépense sur cette sélection</div>`;
 
-  const shown = (keys.length === 1 ? recentPeriods(keys[0], 6) : keys.slice(-12)).map(m => ({ m, ...monthStats(state, m) }));
+  const shown = (keys.length === 1 ? recentPeriods(keys[0], 6) : keys.slice(-12)).map(m => ({ m, ...monthStats(state, m, selAcc) }));
   const n = shown.length, max = Math.max(1, ...shown.flatMap(x => [x.inc, x.out]));
   const W = 320, H = 150, bw = Math.min(16, Math.floor(W / (n + 1) / 3)), gap = (W - n * bw * 2) / (n + 1);
   let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses par période">`;
@@ -982,7 +987,6 @@ $("#acc-cancel").onclick = () => dlgAcc.close();
     const c = e.target.closest("[data-acc]"); if (!c || Date.now() < noClick) return;
     selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
     renderDashboard();
-    if (selAcc) setTimeout(() => $("#fc-title").scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   });
 }
 formAcc.onsubmit = e => {
