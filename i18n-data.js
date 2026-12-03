@@ -3167,6 +3167,42 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "🚀 Anleitung für die ersten Schritte neu starten",
 "🚀 Riavvia la guida ai primi passi",
 "🚀 Reiniciar la guía de primeros pasos"
+],
+"🗓️ Suivi sur plusieurs périodes": [
+"🗓️ Tracking over several periods",
+"🗓️ Verlauf über mehrere Zeiträume",
+"🗓️ Andamento su più periodi",
+"🗓️ Seguimiento de varios períodos"
+],
+"📊 Dépenses par catégorie": [
+"📊 Expenses by category",
+"📊 Ausgaben nach Kategorie",
+"📊 Spese per categoria",
+"📊 Gastos por categoría"
+],
+"📈 Évolution": [
+"📈 Trend",
+"📈 Entwicklung",
+"📈 Andamento",
+"📈 Evolución"
+],
+"💾 Sauvegarde": [
+"💾 Backup",
+"💾 Sicherung",
+"💾 Backup",
+"💾 Copia de seguridad"
+],
+"1 rappel": [
+"1 reminder",
+"1 Erinnerung",
+"1 promemoria",
+"1 recordatorio"
+],
+"Changer de période": [
+"Change period",
+"Zeitraum ändern",
+"Cambia periodo",
+"Cambiar de período"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -3402,6 +3438,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Version {1} · SPEICHER BLOCKIERT",
 "Versione {1} · ARCHIVIAZIONE BLOCCATA",
 "Versión {1} · ALMACENAMIENTO BLOQUEADO"
+]
+],
+[
+"Reste à dépenser d'ici le {}",
+[
+"Left to spend until {1}",
+"Noch verfügbar bis {1}",
+"Resta da spendere fino al {1}",
+"Queda por gastar hasta el {1}"
 ]
 ],
 [

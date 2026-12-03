@@ -65,10 +65,8 @@
   <!-- Tableau de bord -->
   <section id="view-dashboard" class="view active">
     <div id="guide" class="guide" hidden></div>
-    <div id="backup-banner" class="banner" hidden>
-      <span id="backup-msg"></span>
-      <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div>
-    </div>
+    <div id="hero" class="hero" hidden></div>
+    <div class="chip-row"><button type="button" class="chip" id="period-chip" aria-label="Changer de période"><span aria-hidden="true">📅</span> <span id="chip-label" data-notr></span> <span aria-hidden="true">▾</span></button></div>
     <h2>Comptes</h2>
     <div id="accounts" class="cards"></div>
     <div class="row acc-actions" id="acc-actions"><button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button><button class="btn ghost" id="btn-transfer">⇄ Virement entre comptes</button></div>
@@ -76,23 +74,34 @@
     <h2 id="fc-title" hidden>Détail du compte</h2>
     <div id="forecast"></div>
 
-    <div id="suivi-head">
-    <h2>Suivi</h2>
-    <select id="s-range" aria-label="Période du suivi"></select>
-    <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
-    <div class="kpis">
-      <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
-      <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
-      <div class="kpi"><span>Solde</span><strong id="kpi-net">0 €</strong></div>
-    </div>
-    </div>
+    <details class="fold" data-fold="suivi" id="suivi-head">
+      <summary><span>🗓️ Suivi sur plusieurs périodes</span></summary>
+      <div class="fold-body">
+      <select id="s-range" aria-label="Période du suivi"></select>
+      <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
+      <div class="kpis">
+        <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
+        <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
+        <div class="kpi"><span>Solde</span><strong id="kpi-net">0 €</strong></div>
+      </div></div>
+    </details>
 
-    <h2 id="cat-title">Dépenses par catégorie</h2>
-    <div id="cat-chart" class="panel"></div>
+    <details class="fold" data-fold="cat" id="cat-fold">
+      <summary><span id="cat-title">📊 Dépenses par catégorie</span></summary>
+      <div class="fold-body"><div id="cat-chart" class="panel"></div></div>
+    </details>
 
-    <h2 id="trend-title">Évolution</h2>
-    <div class="seg2" id="trend-mode"><button type="button" data-mode="year">Année</button><button type="button" data-mode="month">Mois</button></div>
-    <div id="trend-chart" class="panel"></div>
+    <details class="fold" data-fold="trend" id="trend-fold">
+      <summary><span id="trend-title">📈 Évolution</span></summary>
+      <div class="fold-body">
+      <div class="seg2" id="trend-mode"><button type="button" data-mode="year">Année</button><button type="button" data-mode="month">Mois</button></div>
+      <div id="trend-chart" class="panel"></div></div>
+    </details>
+    <details id="backup-banner" class="fold" hidden>
+      <summary><span>💾 Sauvegarde</span><small>1 rappel</small></summary>
+      <div class="fold-body"><p id="backup-msg"></p>
+      <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div></div>
+    </details>
   </section>
 
   <!-- Transactions -->

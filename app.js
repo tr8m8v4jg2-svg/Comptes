@@ -632,7 +632,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.3";
+const APP_VERSION = "0.26.12.03.4";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -697,6 +697,15 @@ function renderForecast() {
   const allIn = sel.length === rows.length;
   if (selAcc && !state.accounts.some(a => a.id === selAcc)) selAcc = null;
   $("#fc-title").hidden = !selAcc;
+  {
+    const hero = $("#hero"), hs = sel.reduce((s, r) => ({ inc: s.inc + r.f.inc, out: s.out + r.f.out }), { inc: 0, out: 0 });
+    hero.hidden = !!selAcc || !sel.length;
+    if (!hero.hidden) {
+      const net = round2(hs.inc - hs.out), pe = periodRange(state, viewKey)[1];
+      hero.innerHTML = `<small>Reste à dépenser d'ici le ${fmtDate(pe)}</small><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="ln"><span>Revenus <b>${eur(round2(hs.inc))}</b></span><span>Dépenses <b>${eur(round2(hs.out))}</b></span></div>`;
+    }
+  }
+  $("#chip-label").textContent = periodLabel(viewKey);
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
@@ -730,8 +739,8 @@ function renderDashboard() {
   const an = selAcc && (state.accounts.find(a => a.id === selAcc) || {}).name;
   $("#acc-actions").hidden = !!selAcc;
   $("#suivi-head").hidden = !!selAcc;
-  $("#cat-title").textContent = an ? `Dépenses par catégorie · ${an}` : "Dépenses par catégorie";
-  $("#trend-title").textContent = an ? `Évolution · ${an}` : "Évolution";
+  $("#cat-title").innerHTML = "📊 Dépenses par catégorie" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
+  $("#trend-title").innerHTML = "📈 Évolution" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   renderSuivi();
 }
 
@@ -2051,6 +2060,11 @@ async function exportBackup() {
   download(name, text, "application/json");
   lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); toast("Sauvegarde téléchargée");
 }
+$("#period-chip").addEventListener("click", () => { const g = $("#pgrab"); g.hidden = false; g.click(); });
+document.querySelectorAll("details[data-fold]").forEach(d => {
+  try { d.open = localStorage.getItem("rat-fold-" + d.dataset.fold) === "1"; } catch (_) {}
+  d.addEventListener("toggle", () => { try { localStorage.setItem("rat-fold-" + d.dataset.fold, d.open ? "1" : "0"); } catch (_) {} });
+});
 $("#bk-now").onclick = exportBackup;
 $("#bk-later").onclick = () => { lsSet("rat-snooze", today()); renderBackupInfo(); };
 $("#btn-restore-snap").onclick = async () => {
@@ -2613,7 +2627,7 @@ document.addEventListener("visibilitychange", () => {
   document.addEventListener("touchend", release, { passive: true });
   document.addEventListener("touchcancel", release, { passive: true });
   window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); grab.classList.toggle("away", window.scrollY > 8); }, { passive: true });
-  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target)) setOpen(false); });   // un toucher ailleurs la referme
+  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target) && !e.target.closest("#period-chip")) setOpen(false); });   // un toucher ailleurs la referme
   window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
 }
 
