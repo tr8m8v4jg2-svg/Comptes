@@ -3863,6 +3863,60 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Meldungen der Nutzer",
 "Segnalazioni degli utenti",
 "Avisos de los usuarios"
+],
+"Copier la sélection": [
+"Copy selection",
+"Auswahl kopieren",
+"Copia la selezione",
+"Copiar la selección"
+],
+"Supprimer la sélection": [
+"Delete selection",
+"Auswahl löschen",
+"Elimina la selezione",
+"Eliminar la selección"
+],
+"Tout désélectionner": [
+"Deselect all",
+"Alle abwählen",
+"Deseleziona tutto",
+"Deseleccionar todo"
+],
+"signalement(s) en attente": [
+"report(s) pending",
+"Meldung(en) offen",
+"segnalazione/i in attesa",
+"aviso(s) pendiente(s)"
+],
+"sélectionné(s)": [
+"selected",
+"ausgewählt",
+"selezionato/i",
+"seleccionado(s)"
+],
+"Supprimer définitivement": [
+"Permanently delete",
+"Endgültig löschen",
+"Elimina definitivamente",
+"Eliminar definitivamente"
+],
+"signalement(s) ?": [
+"report(s)?",
+"Meldung(en)?",
+"segnalazione/i?",
+"aviso(s)?"
+],
+"Supprimé": [
+"Deleted",
+"Gelöscht",
+"Eliminato",
+"Eliminado"
+],
+"Suppression incomplète : réessayez": [
+"Incomplete deletion: try again",
+"Löschen unvollständig: erneut versuchen",
+"Eliminazione incompleta: riprova",
+"Eliminación incompleta: vuelve a intentarlo"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.37";
+const APP_VERSION = "0.26.12.03.38";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2870,19 +2870,27 @@ async function bugFetch() {                         // réservé à l'administra
   const d = await r.json();
   return (d.documents || []).map(x => { const f = x.fields || {}, s = k => (f[k] || {}).stringValue || ""; return { id: x.name.split("/").pop(), type: s("type"), text: s("text"), tech: s("tech"), at: Number((f.at || {}).integerValue || 0) }; }).sort((a, b) => a.at - b.at);
 }
+const baSel = new Set();
 function bugAdminRender() {
-  $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente. « Copier tout » prépare le texte à me transmettre ; « Tout supprimer » vide la boîte une fois traité.");
-  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item"><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><p data-notr>${esc(b.text)}</p><small class="muted" data-notr>${esc(b.tech)}</small></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
+  for (const id of [...baSel]) if (!bugList.some(b => b.id === id)) baSel.delete(id);
+  $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente") + " · " + baSel.size + " " + window.ratTr("sélectionné(s)");
+  $("#ba-copy").disabled = $("#ba-clear").disabled = !baSel.size;
+  $("#ba-all").textContent = window.ratTr(baSel.size === bugList.length && bugList.length ? "Tout désélectionner" : "Tout sélectionner");
+  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item ba-it"><label class="chk"><input type="checkbox" data-ba="${esc(b.id)}"${baSel.has(b.id) ? " checked" : ""}><span><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><br><span data-notr>${esc(b.text)}</span><br><small class="muted" data-notr>${esc(b.tech)}</small></span></label><button type="button" class="linkbtn" data-ba-del="${esc(b.id)}">Supprimer</button></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
 }
 async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} { const adm = lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; } $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
 $("#ba-refresh").onclick = bugAdminLoad;
-$("#ba-copy").onclick = async () => { try { await navigator.clipboard.writeText(bugList.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
-$("#ba-clear").onclick = async () => {
-  if (!bugList.length || !confirm("Supprimer définitivement tous les signalements de la boîte ?")) return;
-  const m = await fbToken(syncMetaLoad());
-  for (const b of bugList) { try { await fsFetch(m, "/bugs/" + b.id, { method: "DELETE" }); } catch (e) {} }
-  bugList = []; bugAdminRender(); toast("Boîte vidée");
-};
+$("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
+$("#ba-all").onclick = () => { if (baSel.size === bugList.length) baSel.clear(); else bugList.forEach(b => baSel.add(b.id)); bugAdminRender(); };
+$("#ba-copy").onclick = async () => { const l = bugList.filter(b => baSel.has(b.id)); if (!l.length) return; try { await navigator.clipboard.writeText(l.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
+async function baDelete(ids) {
+  if (!ids.length || !confirm(window.ratTr("Supprimer définitivement") + " " + ids.length + " " + window.ratTr("signalement(s) ?"))) return;
+  const m = await fbToken(syncMetaLoad()); const done = new Set();
+  for (const id of ids) { try { const r = await fsFetch(m, "/bugs/" + id, { method: "DELETE" }); if (r.ok) done.add(id); } catch (e) {} }
+  bugList = bugList.filter(b => !done.has(b.id)); done.forEach(id => baSel.delete(id)); bugAdminRender(); toast(done.size === ids.length ? "Supprimé" : "Suppression incomplète : réessayez");
+}
+$("#ba-clear").onclick = () => baDelete([...baSel]);
+$("#ba-list").addEventListener("click", e => { const d = e.target.closest("[data-ba-del]"); if (d) baDelete([d.dataset.baDel]); });
 setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
 
 /* ===================== Démarrage ===================== */

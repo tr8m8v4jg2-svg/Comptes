@@ -549,3 +549,7 @@ img{-webkit-user-drag:none}
 .hors-row .hors-amt{font-size:1.05rem}
 .swipe:has(.hors-row)::after{display:none}
 .chip-f.nb.ov{border-color:#e5a3a3;color:#a12b2b}
+.ba-it{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.ba-it .chk{flex:1;min-width:0;word-break:break-word}
+.ba-it .linkbtn{flex:none;color:#cf4040}
+.btn:disabled{opacity:.45}
