@@ -294,3 +294,7 @@ input[type=date]::-webkit-datetime-edit{flex:1}input[type=date]::-webkit-calenda
 .fcd[open]>summary{margin-bottom:10px}
 .fcd:not([open]){padding-top:14px;padding-bottom:14px}
 .fcd:not([open])>summary{margin:0}
+
+.card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#fc-title{scroll-margin-top:calc(var(--tb,57px) + 70px)}

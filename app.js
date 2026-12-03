@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.57";
+const APP_VERSION = "0.58";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -494,19 +494,20 @@ function goalHtml(a, bal) {
     <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
     <div class="goalhelp" hidden>${txt}</div></div>`;
 }
-const openFc = new Set();                                                          // comptes dont le détail est déplié (replié par défaut)
-$("#forecast").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.fc) { if (d.open) openFc.add(d.dataset.fc); else openFc.delete(d.dataset.fc); } }, true);
+let selAcc = null;                                                                 // compte dont le détail est affiché (touché en haut de l'accueil)
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
   const sel = rows.filter(r => inTotal(r.a));
   const tot = sel.reduce((s, r) => ({ end: s.end + r.f.balanceEnd, rec: s.rec + r.rec }), { end: 0, rec: 0 });
   const allIn = sel.length === rows.length;
-  $("#forecast").innerHTML = rows.map(({ a, f, rec }) => {
+  if (selAcc && !state.accounts.some(a => a.id === selAcc)) selAcc = null;
+  $("#fc-title").hidden = !selAcc;
+  $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
-    <details class="fc fcd" data-fc="${a.id}"${openFc.has(a.id) ? " open" : ""}>
-      <summary class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></summary>
+    <div class="fc">
+      <div class="fc-head"><b>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -515,7 +516,7 @@ function renderForecast() {
       <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
       <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
       ${goalHtml(a, f.balanceNow)}
-    </details>`;
+    </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
     <div class="fc fc-total">
       <div class="fc-head"><b>${allIn ? "Total tous comptes" : "Total des comptes sélectionnés"}</b></div>
@@ -528,7 +529,7 @@ function renderDashboard() {
   const t0 = today();
   $("#accounts").innerHTML = state.accounts.map(a => {
     const b = accountBalance(state, a.id, t0);
-    return `<button class="card" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small>${esc(a.name)}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small>${esc(a.name)}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
   }).join("");
   renderForecast();
 
@@ -965,7 +966,25 @@ function openAcc(acc) {
 $("#btn-add-account").onclick = () => openAcc();
 $("#forecast").addEventListener("click", e => { const q = e.target.closest("[data-goalhelp]"); if (!q) return; const h = q.closest(".goal").querySelector(".goalhelp"); h.hidden = !h.hidden; });
 $("#acc-cancel").onclick = () => dlgAcc.close();
-$("#accounts").onclick = e => { const c = e.target.closest("[data-acc]"); if (c) openAcc(state.accounts.find(a => a.id === c.dataset.acc)); };
+// Toucher un compte = afficher son détail ; appui prolongé = modifier le compte
+{
+  const box = $("#accounts"); let timer = null, x0 = 0, y0 = 0, noClick = 0;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener("contextmenu", e => { if (e.target.closest("[data-acc]")) e.preventDefault(); });
+  box.addEventListener("pointerdown", e => {
+    const c = e.target.closest("[data-acc]"); if (!c) return;
+    x0 = e.clientX; y0 = e.clientY; stop();
+    timer = setTimeout(() => { timer = null; noClick = Date.now() + 700; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} openAcc(state.accounts.find(a => a.id === c.dataset.acc)); }, 550);
+  });
+  box.addEventListener("pointermove", e => { if (timer && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) stop(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => box.addEventListener(ev, stop));
+  box.addEventListener("click", e => {
+    const c = e.target.closest("[data-acc]"); if (!c || Date.now() < noClick) return;
+    selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
+    renderDashboard();
+    if (selAcc) setTimeout(() => $("#fc-title").scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+  });
+}
 formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
