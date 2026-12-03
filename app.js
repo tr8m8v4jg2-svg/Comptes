@@ -438,7 +438,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.66";
+const APP_VERSION = "0.67";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -719,7 +719,8 @@ function openSettings(open) {
   document.body.classList.toggle("in-settings", open);
   window.scrollTo(0, 0);
 }
-$("#logo-btn").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
+$("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
+$("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 $("#settings-back").onclick = () => openSettings(false);
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 const goPeriod = k => { viewKey = k; render(); };

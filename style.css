@@ -336,3 +336,4 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .topbar .logo-btn{left:2px;bottom:2px;width:34px;height:34px}
 .topbar .logo-btn .gear{font-size:18px}
 .topbar .logo-btn{left:6px;bottom:0}
+.topbar .mascot{pointer-events:none}.topbar .mascot .m img{pointer-events:auto;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
