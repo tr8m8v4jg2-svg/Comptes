@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.36";
+const APP_VERSION = "0.26.12.03.37";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -973,7 +973,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { bug: "Signaler un problème", bugadmin: "Boîte à signalements", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
@@ -2872,9 +2872,9 @@ async function bugFetch() {                         // réservé à l'administra
 }
 function bugAdminRender() {
   $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente. « Copier tout » prépare le texte à me transmettre ; « Tout supprimer » vide la boîte une fois traité.");
-  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item"><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString()}</b><p data-notr>${esc(b.text)}</p><small class="muted" data-notr>${esc(b.tech)}</small></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
+  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item"><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><p data-notr>${esc(b.text)}</p><small class="muted" data-notr>${esc(b.tech)}</small></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
 }
-async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} $("#home-bugadmin").hidden = lsGet("rat-admin") !== "1"; $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Réservé à l'administrateur"); if (curPane === "bugadmin") bugAdminRender(); }
+async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} { const adm = lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; } $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
 $("#ba-refresh").onclick = bugAdminLoad;
 $("#ba-copy").onclick = async () => { try { await navigator.clipboard.writeText(bugList.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
 $("#ba-clear").onclick = async () => {

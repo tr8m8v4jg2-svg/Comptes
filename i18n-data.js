@@ -3845,6 +3845,24 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Tippen Sie auf eine Kategorie ohne Budget, um eines festzulegen.",
 "Tocca una categoria senza budget per fissarne uno.",
 "Toca una categoría sin presupuesto para fijarle uno."
+],
+"Développeur": [
+"Developer",
+"Entwickler",
+"Sviluppatore",
+"Desarrollador"
+],
+"Espace développeur": [
+"Developer area",
+"Entwicklerbereich",
+"Area sviluppatore",
+"Zona de desarrollador"
+],
+"Signalements des utilisateurs": [
+"User reports",
+"Meldungen der Nutzer",
+"Segnalazioni degli utenti",
+"Avisos de los usuarios"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
