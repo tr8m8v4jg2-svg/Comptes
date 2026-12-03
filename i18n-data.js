@@ -3449,6 +3449,12 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Face ID oder Code: wird bei jedem Öffnen der App abgefragt. Ist sie einmal offen, kehren Sie ohne weiteres zurück.",
 "Face ID o codice: richiesto a ogni apertura dell'app. Una volta aperta, ci si torna senza fare nulla.",
 "Face ID o código: se pide cada vez que se abre la app. Una vez abierta, se vuelve sin hacer nada."
+],
+"Envoi de l'e-mail…": [
+"Sending the email…",
+"E-Mail wird gesendet …",
+"Invio dell'e-mail…",
+"Enviando el correo…"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

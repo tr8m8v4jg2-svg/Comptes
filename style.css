@@ -512,3 +512,12 @@ img.emo{width:2em;height:2em;vertical-align:middle;margin:-.5em .25em -.5em 0}
 .catdet .catdet-tot{cursor:default;font-weight:700}
 .catdet .catdet-tot span:last-child{color:var(--text,inherit)!important}
 .catdet small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+
+/* Mot de passe oublié : rond de chargement, puis ✓ */
+.st{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;margin-right:.5em;vertical-align:-.25em;border-radius:50%;flex:none;font-size:.9em;line-height:1;font-weight:700}
+.st-load{border:2px solid currentColor;border-top-color:transparent;animation:stspin .8s linear infinite;opacity:.8}
+.st-ok{background:#2e9d62;color:#fff;animation:stpop .25s ease-out}
+.st-err{background:#cf4040;color:#fff}
+@keyframes stspin{to{transform:rotate(360deg)}}
+@keyframes stpop{from{transform:scale(.4)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.st-load{animation-duration:2.4s}.st-ok{animation:none}}
