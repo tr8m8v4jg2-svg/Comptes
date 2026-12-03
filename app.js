@@ -434,7 +434,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.50";
+const APP_VERSION = "0.52";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -750,13 +750,25 @@ function openTx(tx) {
     fillTxCats(tx.category);
   } else formTx.date.value = today();
   syncTxType();
+  formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
   $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
   renderQuick();
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
 const txCat = (f, type) => type !== "in" ? f.category.value : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
-const syncTxType = () => { $("#row-cat").hidden = formTx.type.value === "in"; };
+// « Virement » : un virement n'est pas forcément dans un budget → il s'ouvre dans sa fenêtre dédiée (montant et libellé repris)
+formTx.querySelector("[name=type][value=transfer]").addEventListener("change", () => {
+  const amt = formTx.amount.value, label = formTx.label.value, date = formTx.date.value, acc = formTx.account.value;
+  formTx.type.value = "out";
+  if (state.accounts.length < 2) return toast("Créez d'abord un second compte pour faire un virement");
+  dlgTx.close(); openVir();
+  if (amt) formVir.amount.value = amt;
+  if (label && label !== "Virement") formVir.label.value = label;
+  if (date) formVir.date.value = date;
+  formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
+});
+const syncTxType = () => { $("#row-cat").hidden = formTx.type.value !== "out"; };
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
