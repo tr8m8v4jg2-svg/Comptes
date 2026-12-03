@@ -150,6 +150,7 @@
       </div>
       <h3 class="sgrp">Aide</h3>
       <div class="scard">
+        <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter à utiliser l'appli</b><small>Envoyer le lien à un proche</small></span></button>
         <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel</b><small>Comment utiliser chaque fonction</small></span></button>
         <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
       </div>
@@ -246,6 +247,21 @@
           <button class="btn" id="share-new" type="button">+ Partager un compte</button>
           <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
         </div>
+      </div>
+    </div>
+    <div class="spane" data-pane="inviter" hidden>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Pour partager un compte avec lui, utilisez ensuite « Confidentialité &amp; partage ».</p>
+        <label class="field">Lien de l'appli<input id="inv-url" readonly style="max-width:none"></label>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="inv-send" type="button">Envoyer l'invitation…</button>
+          <button class="btn ghost" id="inv-copy" type="button">Copier le lien</button>
+        </div>
+      </div>
+      <h3 class="sgrp">Pour l'installer</h3>
+      <div class="scard about-sec">
+        <div class="about-item"><b>📱 iPhone / iPad</b><p>Ouvrir le lien dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».</p></div>
+        <div class="about-item"><b>🤖 Android</b><p>Ouvrir le lien dans Chrome, menu ⋮, puis « Installer l'application ».</p></div>
       </div>
     </div>
     <div class="spane" data-pane="stockage" hidden>
@@ -484,8 +500,10 @@
 <div class="modal" id="dlg-rcode" hidden>
   <form class="sheet" id="form-rcode">
     <h3>Votre code de récupération</h3>
-    <p class="muted small">Vos données sont chiffrées de bout en bout : vous seul pouvez les lire, personne d'autre, pas même le serveur. Si vous oubliez votre mot de passe, <b>ce code est le seul moyen de les retrouver</b>. Notez-le sur papier ou dans votre gestionnaire de mots de passe : il ne sera plus affiché.</p>
-    <div id="rcode-code" style="font:700 21px ui-monospace,Menlo,monospace;letter-spacing:.05em;text-align:center;user-select:all;-webkit-user-select:all;padding:14px 8px;background:var(--accent-soft);border-radius:12px;margin:10px 0"></div>
+    <p class="muted small">🔐 Vos données sont <b>chiffrées de bout en bout</b> : elles sont codées sur votre appareil avant d'être envoyées. Vous seul pouvez les lire, personne d'autre, pas même le serveur.</p>
+    <p class="muted small">Si vous oubliez votre mot de passe, <b>ce code est le seul moyen de les retrouver</b>. Il ne sera plus affiché ensuite.</p>
+    <p class="muted small">📸 <b>Conseil : faites une capture d'écran maintenant</b> pour garder ce code, puis rangez-la en lieu sûr. Notez-le aussi sur papier ou dans votre gestionnaire de mots de passe.</p>
+    <div id="rcode-code" style="font:700 19px ui-monospace,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;text-align:center;user-select:all;-webkit-user-select:all;padding:14px 8px;background:var(--accent-soft);border-radius:12px;margin:10px 0"></div>
     <div class="actions"><button type="button" class="btn ghost" id="rcode-copy">Copier</button><button type="submit" class="btn">J'ai noté mon code</button></div>
   </form>
 </div>

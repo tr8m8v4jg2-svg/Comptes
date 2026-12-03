@@ -2879,6 +2879,114 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Bereits geteilt mit:",
 "Già condiviso con:",
 "Ya compartido con:"
+],
+"Inviter à utiliser l'appli": [
+"Invite someone to use the app",
+"Zur App-Nutzung einladen",
+"Invita a usare l'app",
+"Invitar a usar la app"
+],
+"Envoyer le lien à un proche": [
+"Send the link to someone close",
+"Link an eine nahestehende Person senden",
+"Invia il link a una persona cara",
+"Enviar el enlace a un allegado"
+],
+"Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Pour partager un compte avec lui, utilisez ensuite « Confidentialité & partage ».": [
+"Introduce someone close to Rat d'Or: they install the app and create their own account, with their own private data. To share an account with them afterwards, use “Privacy & sharing”.",
+"Stellen Sie Rat d'Or einer nahestehenden Person vor: Sie installiert die App und erstellt ein eigenes Konto mit eigenen privaten Daten. Um danach ein Konto mit ihr zu teilen, nutzen Sie „Datenschutz & Teilen“.",
+"Fai conoscere Rat d'Or a una persona cara: installa l'app e crea il proprio account, con i propri dati privati. Per condividere poi un conto con lei, usa «Privacy e condivisione».",
+"Presenta Rat d'Or a un allegado: instala la app y crea su propia cuenta, con sus propios datos privados. Para compartir después una cuenta con él, usa «Privacidad y compartir»."
+],
+"Lien de l'appli": [
+"App link",
+"App-Link",
+"Link dell'app",
+"Enlace de la app"
+],
+"Envoyer l'invitation…": [
+"Send the invitation…",
+"Einladung senden …",
+"Invia l'invito…",
+"Enviar la invitación…"
+],
+"Copier le lien": [
+"Copy the link",
+"Link kopieren",
+"Copia il link",
+"Copiar el enlace"
+],
+"Pour l'installer": [
+"To install it",
+"Zum Installieren",
+"Per installarla",
+"Para instalarla"
+],
+"📱 iPhone / iPad": [
+"📱 iPhone / iPad",
+"📱 iPhone / iPad",
+"📱 iPhone / iPad",
+"📱 iPhone / iPad"
+],
+"Ouvrir le lien dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».": [
+"Open the link in Safari, tap Share, then “Add to Home Screen”.",
+"Öffnen Sie den Link in Safari, tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“.",
+"Apri il link in Safari, tocca Condividi, poi «Aggiungi alla schermata Home».",
+"Abre el enlace en Safari, toca Compartir y luego «Añadir a pantalla de inicio»."
+],
+"🤖 Android": [
+"🤖 Android",
+"🤖 Android",
+"🤖 Android",
+"🤖 Android"
+],
+"Ouvrir le lien dans Chrome, menu ⋮, puis « Installer l'application ».": [
+"Open the link in Chrome, ⋮ menu, then “Install app”.",
+"Öffnen Sie den Link in Chrome, Menü ⋮, dann „App installieren“.",
+"Apri il link in Chrome, menu ⋮, poi «Installa app».",
+"Abre el enlace en Chrome, menú ⋮ y luego «Instalar aplicación»."
+],
+"Lien copié": [
+"Link copied",
+"Link kopiert",
+"Link copiato",
+"Enlace copiado"
+],
+"Copiez le lien à la main": [
+"Copy the link manually",
+"Kopieren Sie den Link von Hand",
+"Copia il link a mano",
+"Copia el enlace a mano"
+],
+"Invitation copiée : collez-la dans un message": [
+"Invitation copied: paste it into a message",
+"Einladung kopiert: In eine Nachricht einfügen",
+"Invito copiato: incollalo in un messaggio",
+"Invitación copiada: pégala en un mensaje"
+],
+"Je te recommande Rat d'Or, une appli de suivi de comptes privée et sécurisée :": [
+"I recommend Rat d'Or, a private and secure account-tracking app:",
+"Ich empfehle dir Rat d'Or, eine private und sichere App zur Kontoverwaltung:",
+"Ti consiglio Rat d'Or, un'app di gestione dei conti privata e sicura:",
+"Te recomiendo Rat d'Or, una app de seguimiento de cuentas privada y segura:"
+],
+"🔐 Vos données sont <b>chiffrées de bout en bout</b> : elles sont codées sur votre appareil avant d'être envoyées. Vous seul pouvez les lire, personne d'autre, pas même le serveur.": [
+"🔐 Your data is <b>end-to-end encrypted</b>: it is scrambled on your device before being sent. Only you can read it, nobody else, not even the server.",
+"🔐 Ihre Daten sind <b>Ende-zu-Ende-verschlüsselt</b>: Sie werden auf Ihrem Gerät codiert, bevor sie gesendet werden. Nur Sie können sie lesen, niemand sonst, nicht einmal der Server.",
+"🔐 I tuoi dati sono <b>cifrati end-to-end</b>: vengono codificati sul tuo dispositivo prima di essere inviati. Solo tu puoi leggerli, nessun altro, nemmeno il server.",
+"🔐 Tus datos están <b>cifrados de extremo a extremo</b>: se codifican en tu dispositivo antes de enviarse. Solo tú puedes leerlos, nadie más, ni siquiera el servidor."
+],
+"Si vous oubliez votre mot de passe, <b>ce code est le seul moyen de les retrouver</b>. Il ne sera plus affiché ensuite.": [
+"If you forget your password, <b>this code is the only way to get your data back</b>. It will not be shown again.",
+"Wenn Sie Ihr Passwort vergessen, ist <b>dieser Code die einzige Möglichkeit, Ihre Daten wiederzufinden</b>. Er wird danach nicht mehr angezeigt.",
+"Se dimentichi la password, <b>questo codice è l'unico modo per ritrovare i tuoi dati</b>. Non verrà più mostrato in seguito.",
+"Si olvidas tu contraseña, <b>este código es la única forma de recuperar tus datos</b>. No se volverá a mostrar."
+],
+"📸 <b>Conseil : faites une capture d'écran maintenant</b> pour garder ce code, puis rangez-la en lieu sûr. Notez-le aussi sur papier ou dans votre gestionnaire de mots de passe.": [
+"📸 <b>Tip: take a screenshot now</b> to keep this code, then store it somewhere safe. Also write it down on paper or in your password manager.",
+"📸 <b>Tipp: Machen Sie jetzt einen Screenshot</b>, um diesen Code aufzubewahren, und legen Sie ihn sicher ab. Notieren Sie ihn auch auf Papier oder in Ihrem Passwortmanager.",
+"📸 <b>Consiglio: fai subito uno screenshot</b> per conservare questo codice, poi mettilo al sicuro. Annotalo anche su carta o nel tuo gestore di password.",
+"📸 <b>Consejo: haz una captura de pantalla ahora</b> para guardar este código y guárdala en un lugar seguro. Anótalo también en papel o en tu gestor de contraseñas."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([

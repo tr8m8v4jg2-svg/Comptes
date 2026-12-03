@@ -402,3 +402,5 @@ html.i18n-pending body{visibility:hidden}
 
 .chips-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chips-row .btn{padding:8px 12px;font-size:14px;min-height:0}
+#settings-back{white-space:nowrap;flex:none}
+#settings-title{min-width:0;text-align:right;line-height:1.15}

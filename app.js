@@ -632,7 +632,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.83";
+const APP_VERSION = "0.85";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -917,13 +917,20 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
   $("#home-about-sub").textContent = "Version " + APP_VERSION;
 }
+const appLink = () => location.origin + location.pathname.replace(/index\.html$/, "");
+$("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appLink()); toast("Lien copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
+$("#inv-send").onclick = async () => {
+  const text = window.ratTr("Je te recommande Rat d'Or, une appli de suivi de comptes privée et sécurisée :");
+  if (navigator.share) { try { await navigator.share({ title: "Rat d'Or", text, url: appLink() }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text + " " + appLink()); toast("Invitation copiée : collez-la dans un message"); } catch (e) { toast("Copiez le lien à la main"); } }
+};
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
   $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
@@ -943,7 +950,7 @@ function showPane(p) {
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
-  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout();
+  if (curPane === "home") renderHome(); else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink();
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
