@@ -238,38 +238,15 @@
         <div class="about-item"><b>📵 Aucun pistage</b><p>Pas de publicité, pas de statistiques d'usage, pas de revente de données.</p></div>
         <div class="about-item"><b>👥 Vous décidez de ce qui est partagé</b><p>Rien n'est visible par quelqu'un d'autre sans une action de votre part. Vous pouvez arrêter un partage à tout moment.</p></div>
       </div>
-      <h3 class="sgrp">Partager des comptes</h3>
-    <details class="acc">
-      <summary>👥 Partage entre personnes</summary>
-      <div class="accbody">
-        <p class="muted small" style="margin-top:0">Vos données ne sont jamais visibles par quelqu'un d'autre, sauf si vous créez un partage et lui remettez le lien <b>et</b> le code secret. Il voit uniquement les comptes cochés, en lecture seule. Vous pouvez arrêter à tout moment. Dropbox doit être connecté chez vous et chez lui.</p>
-        <h3 class="sub">Connexion Dropbox <span class="state" id="dbx-state"></span></h3>
-        <div class="panel" id="dbx-panel">
-          <div id="dbx-off">
-            <p class="muted small" style="margin-top:0">Dropbox ne sert qu'à transmettre un partage en lecture seule à une autre personne (lien + code). Vos sauvegardes et la synchronisation passent par votre compte, pas par Dropbox.</p>
-            <label class="field">Clé d'application Dropbox
-              <input id="dbx-key" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. a1b2c3d4e5f6g7h">
-            </label>
-            <button class="btn" id="dbx-open" type="button" style="margin-top:10px">1. Autoriser dans Dropbox</button>
-            <p class="muted small">Dropbox s'ouvre et affiche un code : copiez-le, revenez ici et collez-le ci-dessous.</p>
-            <label class="field">Code reçu
-              <input id="dbx-code" style="max-width:none" autocomplete="off" autocapitalize="off" spellcheck="false">
-            </label>
-            <button class="btn ghost" id="dbx-finish" type="button" style="margin-top:10px">2. Valider le code</button>
-          </div>
-          <div id="dbx-on" hidden>
-            <div id="dbx-status"></div>
-            <div class="stack" style="margin-top:12px"><button class="btn danger" id="dbx-disconnect" type="button">Déconnecter Dropbox</button></div>
-          </div>
+      <h3 class="sgrp">Compte partagé</h3>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0">Partagez un compte commun (avec votre conjoint, par exemple) : vous pouvez tous les deux l'ajouter, le modifier et le supprimer des opérations. Il reste chiffré de bout en bout, et vos autres comptes restent privés.</p>
+        <div id="share-list"></div>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="share-new" type="button">+ Partager un compte</button>
+          <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
         </div>
-        <h3 class="sub">Ce que je partage</h3>
-        <div id="share-out"></div>
-        <button class="btn" id="share-new" type="button">+ Partager mes comptes</button>
-        <h3 class="sub">Ce qu'on partage avec moi</h3>
-        <div id="share-in"></div>
-        <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
       </div>
-    </details>
     </div>
     <div class="spane" data-pane="stockage" hidden>
     <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (rubrique « Compte &amp; synchronisation »).</p>
@@ -525,24 +502,24 @@
 <!-- Nouveau partage -->
 <div class="modal" id="dlg-share-new" hidden>
   <form class="sheet" id="form-share-new">
-    <h3>Partager mes comptes</h3>
-    <label>Nom du partage (ex. « Pour Camille »)<input id="sn-label" maxlength="60"></label>
-    <p class="muted small">Comptes visibles (lecture seule) :</p>
-    <div id="sn-accounts"></div>
-    <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer le partage</button></div>
+    <h3>Partager un compte</h3>
+    <label>Compte à partager<select id="sn-acc"></select></label>
+    <label>Adresse e-mail de l'autre personne<input id="sn-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+    <p class="muted small">Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.</p>
+    <p class="neg small" id="sn-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer l'invitation</button></div>
   </form>
 </div>
 
 <!-- Invitation -->
 <div class="modal" id="dlg-share-invite" hidden>
   <div class="sheet">
-    <h3>Invitation : <span id="si-label"></span></h3>
-    <p class="muted small">Envoyez le lien, puis le code par un <b>autre</b> moyen (SMS, de vive voix). Il faut les deux pour voir vos comptes.</p>
-    <label>Lien<input id="si-url" readonly></label>
-    <p class="muted small" style="margin-bottom:4px">Code secret</p>
-    <div class="codebox" id="si-code"></div>
+    <h3>Invitation</h3>
+    <p class="muted small">Compte « <span id="si-acc" data-notr></span> » · invité : <b id="si-who" data-notr></b></p>
+    <p class="muted small">Transmettez ce code à cette personne par un <b>autre</b> moyen que l'e-mail (SMS, de vive voix). Elle devra le saisir dans Réglages › Confidentialité &amp; partage › Rejoindre un partage. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.</p>
+    <div class="codebox" id="si-code" data-notr></div>
     <div class="stack" style="margin-top:12px">
-      <button class="btn ghost" id="si-send" type="button">Envoyer le lien…</button>
+      <button class="btn ghost" id="si-send" type="button">Envoyer le code…</button>
       <button class="btn ghost" id="si-copy" type="button">Copier le code</button>
       <button class="btn" id="si-close" type="button">Terminé</button>
     </div>
@@ -553,19 +530,11 @@
 <div class="modal" id="dlg-share-join" hidden>
   <form class="sheet" id="form-share-join">
     <h3>Rejoindre un partage</h3>
-    <label>Lien reçu<input id="sj-url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-    <label>Code secret<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
-    <div class="actions"><button type="button" class="btn ghost" id="sj-cancel">Annuler</button><button type="submit" class="btn" id="sj-ok">Vérifier</button></div>
+    <label>Code d'invitation<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+    <p class="muted small">Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.</p>
+    <p class="neg small" id="sj-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="sj-cancel">Annuler</button><button type="submit" class="btn" id="sj-ok">Rejoindre</button></div>
   </form>
-</div>
-
-<!-- Consulter un partage -->
-<div class="modal" id="dlg-share-view" hidden>
-  <div class="sheet">
-    <h3 id="sv-title"></h3>
-    <div id="sv-body"></div>
-    <div class="actions"><button type="button" class="btn" id="sv-close">Fermer</button></div>
-  </div>
 </div>
 
 <div id="toast" class="toast" hidden></div>

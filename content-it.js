@@ -77,7 +77,7 @@ window.RAT_CONTENT.it = {
       "<b>2.</b> Viene mostrato un <b>codice di invito</b>. Daglielo con un mezzo diverso dall'e-mail (SMS, di persona): è ciò che permette di decifrare il conto.",
       "<b>3.</b> La persona tocca «Unisciti a una condivisione», inserisce il codice e il conto compare sul suo dispositivo.",
       "Potete entrambi aggiungere, modificare ed eliminare operazioni: le modifiche si sincronizzano tra voi. La condivisione resta cifrata end-to-end.",
-      "Per interrompere, tocca «Interrompi la condivisione» (o «Esci» lato ospite): il conto resta a te, l'altra persona perde l'accesso."] },
+      "Per interrompere, tocca «Interrompi la condivisione» (o «Esci dalla condivisione» lato ospite): il conto resta a te, l'altra persona perde l'accesso e ne conserva una copia congelata. Un conto condiviso non può essere eliminato finché è condiviso."] },
     { i: "⚙️", t: "Preferenze e schermo", p: [
       "<b>Inizio del periodo</b>: il giorno del mese in cui inizia il tuo periodo.",
       "<b>Valuta</b>: € / $ / £ (cambia il simbolo, non converte gli importi).",

@@ -77,7 +77,7 @@ window.RAT_CONTENT.en = {
       "<b>2.</b> An <b>invitation code</b> is shown. Give it to them by a means other than email (text message, in person): it is what lets them decrypt the account.",
       "<b>3.</b> They tap “Join a share”, enter the code, and the account appears on their device.",
       "You can both add, edit and delete transactions: changes sync between you. The share stays end-to-end encrypted.",
-      "To stop, tap “Stop sharing” (or “Leave” on the guest side): the account stays with you, the other person loses access."] },
+      "To stop, tap “Stop sharing” (or “Leave the share” on the guest side): the account stays with you, the other person loses access and keeps a frozen copy. A shared account cannot be deleted while it is shared."] },
     { i: "⚙️", t: "Preferences and display", p: [
       "<b>Period start</b>: the day of the month your period begins.",
       "<b>Currency</b>: € / $ / £ (changes the symbol, does not convert amounts).",

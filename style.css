@@ -156,7 +156,7 @@ h3.sub{font-size:13px;color:var(--muted);margin:16px 0 8px}
 .shr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:4px}
 .shr .row{display:flex;gap:8px;margin-top:6px}
 .shr .btn{padding:8px 12px}
-.codebox{font-family:ui-monospace,Menlo,monospace;font-size:20px;font-weight:700;text-align:center;letter-spacing:.06em;padding:12px;border:2px dashed var(--accent);border-radius:12px;user-select:all}
+.codebox{font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;text-align:center;letter-spacing:.04em;white-space:pre-line;padding:12px;border:2px dashed var(--accent);border-radius:12px;user-select:all}
 
 /* Réglages (via le logo) */
 .logo-btn{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;font-weight:inherit;padding:0;cursor:pointer}

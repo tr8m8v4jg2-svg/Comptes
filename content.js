@@ -78,7 +78,7 @@ window.RAT_CONTENT.fr = {
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
       "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout.",
-      "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès."] },
+      "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
     { i: "⚙️", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Devise</b> : € / $ / £ (change le symbole, ne convertit pas les montants).",

@@ -77,7 +77,7 @@ window.RAT_CONTENT.de = {
       "<b>2.</b> Ein <b>Einladungscode</b> wird angezeigt. Geben Sie ihn auf anderem Weg als per E-Mail weiter (SMS, persönlich): Damit wird das Konto entschlüsselt.",
       "<b>3.</b> Die Person tippt auf „Einer Freigabe beitreten“, gibt den Code ein, und das Konto erscheint auf ihrem Gerät.",
       "Sie beide können Buchungen hinzufügen, ändern und löschen: Die Änderungen werden zwischen Ihnen synchronisiert. Die Freigabe bleibt Ende-zu-Ende-verschlüsselt.",
-      "Zum Beenden tippen Sie auf „Teilen beenden“ (bzw. „Verlassen“ auf Gastseite): Das Konto bleibt bei Ihnen, die andere Person verliert den Zugriff."] },
+      "Zum Beenden tippen Sie auf „Teilen beenden“ (bzw. „Freigabe verlassen“ auf Gastseite): Das Konto bleibt bei Ihnen, die andere Person verliert den Zugriff und behält eine eingefrorene Kopie. Ein geteiltes Konto kann nicht gelöscht werden, solange es geteilt ist."] },
     { i: "⚙️", t: "Einstellungen und Anzeige", p: [
       "<b>Zeitraumbeginn</b>: der Tag des Monats, an dem Ihr Zeitraum beginnt.",
       "<b>Währung</b>: € / $ / £ (ändert das Symbol, rechnet keine Beträge um).",

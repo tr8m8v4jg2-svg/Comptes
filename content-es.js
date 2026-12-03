@@ -77,7 +77,7 @@ window.RAT_CONTENT.es = {
       "<b>2.</b> Se muestra un <b>código de invitación</b>. Dáselo por un medio distinto del correo (SMS, en persona): es lo que permite descifrar la cuenta.",
       "<b>3.</b> La persona toca «Unirse a un recurso compartido», introduce el código y la cuenta aparece en su dispositivo.",
       "Ambos podéis añadir, editar y eliminar operaciones: los cambios se sincronizan entre vosotros. Lo compartido sigue cifrado de extremo a extremo.",
-      "Para dejar de compartir, toca «Dejar de compartir» (o «Salir» en el lado del invitado): la cuenta se queda contigo, la otra persona pierde el acceso."] },
+      "Para dejar de compartir, toca «Dejar de compartir» (o «Salir de lo compartido» en el lado del invitado): la cuenta se queda contigo, la otra persona pierde el acceso y conserva una copia congelada. Una cuenta compartida no se puede eliminar mientras esté compartida."] },
     { i: "⚙️", t: "Preferencias y pantalla", p: [
       "<b>Inicio del período</b>: el día del mes en que empieza tu período.",
       "<b>Moneda</b>: € / $ / £ (cambia el símbolo, no convierte los importes).",

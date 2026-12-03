@@ -2573,6 +2573,294 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Tippen Sie auf einen Abschnitt, um ihn aufzuklappen.",
 "Tocca una voce per espanderla.",
 "Toca un apartado para desplegarlo."
+],
+"Compte partagé": [
+"Shared account",
+"Gemeinsames Konto",
+"Conto condiviso",
+"Cuenta compartida"
+],
+"Partagez un compte commun (avec votre conjoint, par exemple) : vous pouvez tous les deux l'ajouter, le modifier et le supprimer des opérations. Il reste chiffré de bout en bout, et vos autres comptes restent privés.": [
+"Share a joint account (with your partner, for example): you can both add, edit and delete its transactions. It stays end-to-end encrypted, and your other accounts stay private.",
+"Teilen Sie ein gemeinsames Konto (z. B. mit Ihrem Partner): Sie können beide dessen Buchungen hinzufügen, ändern und löschen. Es bleibt Ende-zu-Ende-verschlüsselt, Ihre anderen Konten bleiben privat.",
+"Condividi un conto in comune (con il tuo partner, ad esempio): potete entrambi aggiungere, modificare ed eliminare le sue operazioni. Resta cifrato end-to-end e gli altri tuoi conti restano privati.",
+"Comparte una cuenta común (con tu pareja, por ejemplo): ambos podéis añadir, editar y eliminar sus operaciones. Sigue cifrada de extremo a extremo y tus otras cuentas siguen siendo privadas."
+],
+"+ Partager un compte": [
+"+ Share an account",
+"+ Konto teilen",
+"+ Condividi un conto",
+"+ Compartir una cuenta"
+],
+"Rejoindre un partage": [
+"Join a share",
+"Einer Freigabe beitreten",
+"Unisciti a una condivisione",
+"Unirse a un recurso compartido"
+],
+"Partager un compte": [
+"Share an account",
+"Konto teilen",
+"Condividi un conto",
+"Compartir una cuenta"
+],
+"Compte à partager": [
+"Account to share",
+"Zu teilendes Konto",
+"Conto da condividere",
+"Cuenta a compartir"
+],
+"Adresse e-mail de l'autre personne": [
+"Other person's email address",
+"E-Mail-Adresse der anderen Person",
+"Indirizzo e-mail dell'altra persona",
+"Correo electrónico de la otra persona"
+],
+"Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.": [
+"This person must have their own Rat d'Or account, created with this email address. You will then get an invitation code to give them.",
+"Diese Person muss ein eigenes Rat-d'Or-Konto mit dieser E-Mail-Adresse haben. Sie erhalten dann einen Einladungscode, den Sie ihr weitergeben.",
+"Questa persona deve avere un proprio account Rat d'Or, creato con questo indirizzo e-mail. Riceverai poi un codice di invito da darle.",
+"Esta persona debe tener su propia cuenta de Rat d'Or, creada con este correo electrónico. Después recibirás un código de invitación para dárselo."
+],
+"Créer l'invitation": [
+"Create invitation",
+"Einladung erstellen",
+"Crea l'invito",
+"Crear invitación"
+],
+"Invitation": [
+"Invitation",
+"Einladung",
+"Invito",
+"Invitación"
+],
+"Compte « <span id=\"si-acc\" data-notr=\"\"></span> » · invité : <b id=\"si-who\" data-notr=\"\"></b>": [
+"Account “<span id=\"si-acc\" data-notr=\"\"></span>” · invited: <b id=\"si-who\" data-notr=\"\"></b>",
+"Konto „<span id=\"si-acc\" data-notr=\"\"></span>“ · eingeladen: <b id=\"si-who\" data-notr=\"\"></b>",
+"Conto «<span id=\"si-acc\" data-notr=\"\"></span>» · invitato: <b id=\"si-who\" data-notr=\"\"></b>",
+"Cuenta «<span id=\"si-acc\" data-notr=\"\"></span>» · invitado: <b id=\"si-who\" data-notr=\"\"></b>"
+],
+"Transmettez ce code à cette personne par un <b>autre</b> moyen que l'e-mail (SMS, de vive voix). Elle devra le saisir dans Réglages › Confidentialité &amp; partage › Rejoindre un partage. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.": [
+"Give this code to that person by a <b>different</b> means than email (text message, in person). They must enter it in Settings › Privacy &amp; sharing › Join a share. They need this code <b>and</b> their account to open the share.",
+"Geben Sie diesen Code der Person auf einem <b>anderen</b> Weg als per E-Mail weiter (SMS, persönlich). Sie muss ihn unter Einstellungen › Datenschutz &amp; Teilen › Einer Freigabe beitreten eingeben. Zum Öffnen der Freigabe braucht sie diesen Code <b>und</b> ihr Konto.",
+"Dai questo codice alla persona con un mezzo <b>diverso</b> dall'e-mail (SMS, di persona). Dovrà inserirlo in Impostazioni › Privacy e condivisione › Unisciti a una condivisione. Servono questo codice <b>e</b> il suo account per aprire la condivisione.",
+"Dale este código a esa persona por un medio <b>distinto</b> del correo (SMS, en persona). Deberá introducirlo en Ajustes › Privacidad y compartir › Unirse a un recurso compartido. Necesita este código <b>y</b> su cuenta para abrir lo compartido."
+],
+"Envoyer le code…": [
+"Send the code…",
+"Code senden …",
+"Invia il codice…",
+"Enviar el código…"
+],
+"Copier le code": [
+"Copy the code",
+"Code kopieren",
+"Copia il codice",
+"Copiar el código"
+],
+"Code d'invitation": [
+"Invitation code",
+"Einladungscode",
+"Codice di invito",
+"Código de invitación"
+],
+"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX": [
+"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+"XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+],
+"Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.": [
+"You received this code from the person sharing the account. It only works if they invited your account's email address.",
+"Sie haben diesen Code von der Person erhalten, die das Konto teilt. Er funktioniert nur, wenn sie die E-Mail-Adresse Ihres Kontos eingeladen hat.",
+"Hai ricevuto questo codice dalla persona che condivide il conto. Funziona solo se ha invitato l'indirizzo e-mail del tuo account.",
+"Recibiste este código de la persona que comparte la cuenta. Solo funciona si invitó al correo electrónico de tu cuenta."
+],
+"Rejoindre": [
+"Join",
+"Beitreten",
+"Unisciti",
+"Unirse"
+],
+"Aucun compte partagé pour l'instant.": [
+"No shared account yet.",
+"Noch kein Konto geteilt.",
+"Nessun conto condiviso per ora.",
+"Aún no hay ninguna cuenta compartida."
+],
+"Partagé avec": [
+"Shared with",
+"Geteilt mit",
+"Condiviso con",
+"Compartido con"
+],
+"Partagé par": [
+"Shared by",
+"Geteilt von",
+"Condiviso da",
+"Compartido por"
+],
+"✅ Partage actif · les deux personnes peuvent modifier": [
+"✅ Share active · both people can edit",
+"✅ Freigabe aktiv · beide Personen können bearbeiten",
+"✅ Condivisione attiva · entrambe le persone possono modificare",
+"✅ Compartido activo · ambas personas pueden editar"
+],
+"⏳ En attente : l'invitation n'a pas encore été acceptée": [
+"⏳ Pending: the invitation hasn't been accepted yet",
+"⏳ Ausstehend: Die Einladung wurde noch nicht angenommen",
+"⏳ In attesa: l'invito non è ancora stato accettato",
+"⏳ Pendiente: la invitación aún no ha sido aceptada"
+],
+"Nouvelle invitation": [
+"New invitation",
+"Neue Einladung",
+"Nuovo invito",
+"Nueva invitación"
+],
+"Arrêter le partage": [
+"Stop sharing",
+"Teilen beenden",
+"Interrompi la condivisione",
+"Dejar de compartir"
+],
+"Quitter le partage": [
+"Leave the share",
+"Freigabe verlassen",
+"Esci dalla condivisione",
+"Salir de lo compartido"
+],
+"Tous vos comptes sont déjà partagés": [
+"All your accounts are already shared",
+"Alle Ihre Konten sind bereits geteilt",
+"Tutti i tuoi conti sono già condivisi",
+"Todas tus cuentas ya están compartidas"
+],
+"Connectez-vous d'abord à votre compte (Compte & synchronisation)": [
+"Sign in to your account first (Account & sync)",
+"Melden Sie sich zuerst bei Ihrem Konto an (Konto & Synchronisierung)",
+"Accedi prima al tuo account (Account e sincronizzazione)",
+"Inicia sesión primero en tu cuenta (Cuenta y sincronización)"
+],
+"Compte partagé ajouté": [
+"Shared account added",
+"Gemeinsames Konto hinzugefügt",
+"Conto condiviso aggiunto",
+"Cuenta compartida añadida"
+],
+"Partage arrêté": [
+"Sharing stopped",
+"Teilen beendet",
+"Condivisione interrotta",
+"Se dejó de compartir"
+],
+"Partage quitté": [
+"You left the share",
+"Freigabe verlassen",
+"Hai lasciato la condivisione",
+"Has salido de lo compartido"
+],
+"Vous pourrez tous les deux ajouter, modifier et supprimer des opérations de ce compte.": [
+"You will both be able to add, edit and delete transactions on this account.",
+"Sie können beide Buchungen dieses Kontos hinzufügen, ändern und löschen.",
+"Potrete entrambi aggiungere, modificare ed eliminare operazioni di questo conto.",
+"Ambos podréis añadir, editar y eliminar operaciones de esta cuenta."
+],
+"Le compte reste chez vous. L'autre personne n'y aura plus accès et en gardera une copie figée.": [
+"The account stays with you. The other person will lose access and keep a frozen copy.",
+"Das Konto bleibt bei Ihnen. Die andere Person verliert den Zugriff und behält eine eingefrorene Kopie.",
+"Il conto resta a te. L'altra persona perderà l'accesso e ne conserverà una copia congelata.",
+"La cuenta se queda contigo. La otra persona perderá el acceso y conservará una copia congelada."
+],
+"Une copie du compte reste sur cet appareil, mais il ne sera plus mis à jour.": [
+"A copy of the account stays on this device, but it will no longer be updated.",
+"Eine Kopie des Kontos bleibt auf diesem Gerät, wird aber nicht mehr aktualisiert.",
+"Una copia del conto resta su questo dispositivo, ma non sarà più aggiornata.",
+"Una copia de la cuenta se queda en este dispositivo, pero ya no se actualizará."
+],
+"Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Confidentialité & partage), puis supprimez-le.": [
+"This account is shared. Stop sharing first (Settings › Privacy & sharing), then delete it.",
+"Dieses Konto ist geteilt. Beenden Sie zuerst das Teilen (Einstellungen › Datenschutz & Teilen) und löschen Sie es dann.",
+"Questo conto è condiviso. Interrompi prima la condivisione (Impostazioni › Privacy e condivisione), poi eliminalo.",
+"Esta cuenta está compartida. Deja de compartir primero (Ajustes › Privacidad y compartir) y luego elimínala."
+],
+"Invitation à partager un compte dans Rat d'Or. Code d'invitation :": [
+"Invitation to share an account in Rat d'Or. Invitation code:",
+"Einladung, ein Konto in Rat d'Or zu teilen. Einladungscode:",
+"Invito a condividere un conto in Rat d'Or. Codice di invito:",
+"Invitación para compartir una cuenta en Rat d'Or. Código de invitación:"
+],
+"Dans l'appli : Réglages › Confidentialité & partage › Rejoindre un partage.": [
+"In the app: Settings › Privacy & sharing › Join a share.",
+"In der App: Einstellungen › Datenschutz & Teilen › Einer Freigabe beitreten.",
+"Nell'app: Impostazioni › Privacy e condivisione › Unisciti a una condivisione.",
+"En la app: Ajustes › Privacidad y compartir › Unirse a un recurso compartido."
+],
+"Connectez-vous d'abord à votre compte (Réglages › Compte & synchronisation).": [
+"Sign in to your account first (Settings › Account & sync).",
+"Melden Sie sich zuerst bei Ihrem Konto an (Einstellungen › Konto & Synchronisierung).",
+"Accedi prima al tuo account (Impostazioni › Account e sincronizzazione).",
+"Inicia sesión primero en tu cuenta (Ajustes › Cuenta y sincronización)."
+],
+"Le service en ligne n'est pas configuré.": [
+"The online service is not configured.",
+"Der Online-Dienst ist nicht eingerichtet.",
+"Il servizio online non è configurato.",
+"El servicio en línea no está configurado."
+],
+"Compte introuvable.": [
+"Account not found.",
+"Konto nicht gefunden.",
+"Conto non trovato.",
+"Cuenta no encontrada."
+],
+"Saisissez l'adresse de l'autre personne, pas la vôtre.": [
+"Enter the other person's address, not yours.",
+"Geben Sie die Adresse der anderen Person ein, nicht Ihre eigene.",
+"Inserisci l'indirizzo dell'altra persona, non il tuo.",
+"Introduce el correo de la otra persona, no el tuyo."
+],
+"Ce compte est déjà partagé.": [
+"This account is already shared.",
+"Dieses Konto ist bereits geteilt.",
+"Questo conto è già condiviso.",
+"Esta cuenta ya está compartida."
+],
+"Ce partage n'existe plus.": [
+"This share no longer exists.",
+"Diese Freigabe existiert nicht mehr.",
+"Questa condivisione non esiste più.",
+"Este recurso compartido ya no existe."
+],
+"Le code d'invitation comporte 28 caractères.": [
+"The invitation code has 28 characters.",
+"Der Einladungscode hat 28 Zeichen.",
+"Il codice di invito è di 28 caratteri.",
+"El código de invitación tiene 28 caracteres."
+],
+"Vous avez déjà rejoint ce partage.": [
+"You have already joined this share.",
+"Sie sind dieser Freigabe bereits beigetreten.",
+"Hai già aderito a questa condivisione.",
+"Ya te has unido a este recurso compartido."
+],
+"Code d'invitation incorrect.": [
+"Incorrect invitation code.",
+"Falscher Einladungscode.",
+"Codice di invito errato.",
+"Código de invitación incorrecto."
+],
+"Le partage vient d'être modifié : réessayez.": [
+"The share was just modified: try again.",
+"Die Freigabe wurde gerade geändert: Versuchen Sie es erneut.",
+"La condivisione è stata appena modificata: riprova.",
+"Lo compartido acaba de modificarse: inténtalo de nuevo."
+],
+"Le compte partagé est introuvable : demandez à l'autre personne de l'ouvrir une fois dans son appli.": [
+"The shared account was not found: ask the other person to open it once in their app.",
+"Das geteilte Konto wurde nicht gefunden: Bitten Sie die andere Person, es einmal in ihrer App zu öffnen.",
+"Il conto condiviso non è stato trovato: chiedi all'altra persona di aprirlo una volta nella sua app.",
+"No se encontró la cuenta compartida: pide a la otra persona que la abra una vez en su app."
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -2592,6 +2880,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "✅ Angemeldet: <b>{1}</b><br><span class=\"muted small\">🔐 Ende-zu-Ende-verschlüsselte Daten</span><br><span class=\"muted\">Letzte Synchronisierung: {2}{3}</span>",
 "✅ Connesso: <b>{1}</b><br><span class=\"muted small\">🔐 Dati cifrati end-to-end</span><br><span class=\"muted\">Ultima sincronizzazione: {2}{3}</span>",
 "✅ Conectado: <b>{1}</b><br><span class=\"muted small\">🔐 Datos cifrados de extremo a extremo</span><br><span class=\"muted\">Última sincronización: {2}{3}</span>"
+]
+],
+[
+"Invitation introuvable. Vérifiez le code, et que l'invitation a été faite pour l'adresse e-mail de votre compte ({}).",
+[
+"Invitation not found. Check the code, and that the invitation was made for your account's email address ({1}).",
+"Einladung nicht gefunden. Prüfen Sie den Code und ob die Einladung für die E-Mail-Adresse Ihres Kontos ({1}) erstellt wurde.",
+"Invito non trovato. Controlla il codice e che l'invito sia stato fatto per l'indirizzo e-mail del tuo account ({1}).",
+"Invitación no encontrada. Comprueba el código y que la invitación se hizo para el correo de tu cuenta ({1})."
 ]
 ],
 [
@@ -2628,6 +2925,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Wiederkehrende Überweisung „{1}“ löschen? Bereits angelegte Überweisungen bleiben erhalten.",
 "Eliminare il giroconto ricorrente «{1}»? I giroconti già creati vengono conservati.",
 "¿Eliminar la transferencia recurrente «{1}»? Las transferencias ya creadas se conservan."
+]
+],
+[
+"Le partage « {} » a été arrêté. Une copie du compte reste sur cet appareil.",
+[
+"The share “{1}” was stopped. A copy of the account stays on this device.",
+"Die Freigabe „{1}“ wurde beendet. Eine Kopie des Kontos bleibt auf diesem Gerät.",
+"La condivisione «{1}» è stata interrotta. Una copia del conto resta su questo dispositivo.",
+"Se dejó de compartir «{1}». Una copia de la cuenta se queda en este dispositivo."
 ]
 ],
 [
@@ -2685,6 +2991,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"Rejoindre le partage « {} » proposé par {} ?",
+[
+"Join the share “{1}” offered by {2}?",
+"Der Freigabe „{1}“ von {2} beitreten?",
+"Unirti alla condivisione «{1}» proposta da {2}?",
+"¿Unirte a lo compartido «{1}» propuesto por {2}?"
+]
+],
+[
 "(dernière modification enregistrée à {})",
 [
 "(last change saved at {1})",
@@ -2736,6 +3051,24 @@ window.RAT_P = (window.RAT_P || []).concat([
 "{1} überschritten · {2} über 80 %",
 "{1} superati · {2} oltre l'80 %",
 "{1} superados · {2} por encima del 80 %"
+]
+],
+[
+"Arrêter le partage de « {} » ?",
+[
+"Stop sharing “{1}”?",
+"Teilen von „{1}“ beenden?",
+"Interrompere la condivisione di «{1}»?",
+"¿Dejar de compartir «{1}»?"
+]
+],
+[
+"Quitter le partage de « {} » ?",
+[
+"Leave the share of “{1}”?",
+"Freigabe von „{1}“ verlassen?",
+"Uscire dalla condivisione di «{1}»?",
+"¿Salir de lo compartido de «{1}»?"
 ]
 ],
 [
@@ -2835,6 +3168,33 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Zeitraumbeginn: am {1}.",
 "Inizio del periodo: il {1}",
 "Inicio del período: el día {1}"
+]
+],
+[
+"Partage « {} » supprimé.",
+[
+"Share “{1}” removed.",
+"Freigabe „{1}“ entfernt.",
+"Condivisione «{1}» rimossa.",
+"Recurso compartido «{1}» eliminado."
+]
+],
+[
+"Lecture impossible ({}).",
+[
+"Unable to read ({1}).",
+"Lesen nicht möglich ({1}).",
+"Lettura impossibile ({1}).",
+"No se puede leer ({1})."
+]
+],
+[
+"Envoi impossible ({}).",
+[
+"Unable to send ({1}).",
+"Senden nicht möglich ({1}).",
+"Invio impossibile ({1}).",
+"No se puede enviar ({1})."
 ]
 ],
 [

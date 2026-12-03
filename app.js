@@ -348,12 +348,71 @@ const entHash = v => hashStr(JSON.stringify(v));
 function stampSync(meta, st, now) {
   meta.stamps = meta.stamps || {}; meta.dels = meta.dels || {}; meta.snap = meta.snap || {};
   const cur = entitiesOf(st); let changed = false;
+  const shr = new Set(meta.shared || []), own = meta.own || (meta.own = {}), dOwn = meta.dOwn || (meta.dOwn = {});
   for (const [k, v] of Object.entries(cur)) {
     const h = entHash(v);
-    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = now; delete meta.dels[k]; changed = true; }
+    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = now; delete meta.dels[k]; delete dOwn[k]; changed = true; }
+    if (shr.size) { const o = entAcc(k, v); if (o && shr.has(o)) own[k] = o; else delete own[k]; }
   }
-  for (const k of Object.keys(meta.snap)) if (!(k in cur)) { delete meta.snap[k]; delete meta.stamps[k]; meta.dels[k] = now; changed = true; }
+  for (const k of Object.keys(meta.snap)) if (!(k in cur)) {
+    delete meta.snap[k]; delete meta.stamps[k]; meta.dels[k] = now; changed = true;
+    if (own[k]) { dOwn[k] = own[k]; delete own[k]; }
+  }
   return changed;
+}
+/* ----- Comptes partagés : chaque donnée appartient à un compte ; un partage ne porte que sur un compte ----- */
+function entAcc(k, v) {
+  const t = k[0];
+  if (t === "a") return k.slice(2);
+  if (t === "t" || t === "r") return v && typeof v.account === "string" ? v.account : null;
+  if (t === "b") { const i = k.indexOf("|"); return i > 2 ? k.slice(2, i) : null; }
+  return null;
+}
+const stripAcc = v => { const { inTotal, ...r } = v || {}; return r; };      // « inclure dans le total » est un réglage personnel
+function entOk(k, v, acc) {            // contrôle d'une donnée reçue de l'autre personne
+  if (entAcc(k, v) !== acc || v === null || typeof v !== "object" && k[0] !== "b") return false;
+  if (k[0] === "t") return typeof v.id === "string" && typeof v.date === "string" && Number.isFinite(+v.amount) && typeof v.label !== "object";
+  if (k[0] === "a") return typeof v.id === "string" && typeof v.name === "string";
+  if (k[0] === "r") return typeof v.id === "string" && Number.isFinite(+v.amount);
+  if (k[0] === "b") return Number.isFinite(+v);
+  return false;
+}
+// Fusionne les données du compte partagé `acc` avec celles reçues (même méthode que la synchro personnelle) ; ne touche à rien d'autre.
+function shareApply(st, meta, acc, remote, now) {
+  const all = entitiesOf(st), sub = {};
+  for (const [k, v] of Object.entries(all)) if (entAcc(k, v) === acc) sub[k] = k[0] === "a" ? stripAcc(v) : v;
+  const dOwn = meta.dOwn || {};
+  const rEnts = {}, extraDels = {}, rDels = {};
+  let foreign = false;
+  for (const [k, e] of Object.entries((remote && remote.ents) || {})) {
+    if (k in all && !(k in sub)) { extraDels[k] = now; foreign = true; continue; }       // déplacée vers un autre compte chez moi
+    if (!e || !entOk(k, k[0] === "a" ? stripAcc(e.val) : e.val, acc) || !Number.isFinite(+e.ts)) continue;
+    rEnts[k] = { ts: +e.ts, val: k[0] === "a" ? stripAcc(e.val) : e.val };
+  }
+  for (const [k, ts] of Object.entries((remote && remote.dels) || {})) {
+    if (!(k in all && !(k in sub)) && /^[atrb]:/.test(k) && Number.isFinite(+ts)) rDels[k] = +ts;
+  }
+  const subMeta = { stamps: {}, dels: {} };
+  for (const k of Object.keys(sub)) subMeta.stamps[k] = (meta.stamps || {})[k] || 0;
+  for (const [k, t] of Object.entries(meta.dels || {})) if (dOwn[k] === acc) subMeta.dels[k] = t;
+  const r = mergeEnts(sub, subMeta, { ents: rEnts, dels: rDels });
+  // nouvel ensemble de données : tout ce qui n'est pas à ce compte reste tel quel
+  const ents = {};
+  for (const [k, v] of Object.entries(all)) {
+    if (!(k in sub)) { ents[k] = v; continue; }
+    if (k in r.ordered) ents[k] = k[0] === "a" ? { ...r.ordered[k], inTotal: v.inTotal !== false } : r.ordered[k];
+  }
+  for (const [k, v] of Object.entries(r.ordered)) if (!(k in ents)) ents[k] = k[0] === "a" ? { ...v, inTotal: true } : v;
+  const state = buildFromEntities(ents, st);
+  let catAdded = false;
+  for (const t of state.transactions) if (entAcc("t:" + t.id, t) === acc && t.category && t.category !== TRANSFER && !state.categories.includes(t.category)) { state.categories.push(t.category); catAdded = true; }
+  const nm = { ...meta, stamps: { ...(meta.stamps || {}) }, dels: { ...(meta.dels || {}) }, snap: { ...(meta.snap || {}) }, own: { ...(meta.own || {}) }, dOwn: { ...dOwn } };
+  for (const k of Object.keys(sub)) { delete nm.stamps[k]; delete nm.snap[k]; delete nm.own[k]; }
+  for (const k of Object.keys(subMeta.dels)) { delete nm.dels[k]; delete nm.dOwn[k]; }
+  for (const k of Object.keys(r.ordered)) { nm.stamps[k] = r.stamps[k]; nm.snap[k] = entHash(ents[k]); nm.own[k] = acc; delete nm.dels[k]; delete nm.dOwn[k]; }
+  for (const [k, t] of Object.entries(r.dels)) { nm.dels[k] = t; nm.dOwn[k] = acc; delete nm.stamps[k]; delete nm.snap[k]; }
+  const pEnts = {}; for (const [k, v] of Object.entries(r.ordered)) pEnts[k] = { ts: r.stamps[k], val: v };
+  return { state, meta: nm, payload: { v: 1, ents: pEnts, dels: { ...r.dels, ...extraDels } }, localChanged: r.localChanged || catAdded, remoteChanged: r.remoteChanged || foreign };
 }
 function buildFromEntities(ents, base) {
   const accounts = [], transactions = [], recurring = [], budgets = {}, categories = []; let settings = (base && base.settings) || { periodStart: 1 };
@@ -367,8 +426,8 @@ function buildFromEntities(ents, base) {
   return { ...(base || {}), accounts, transactions, recurring, budgets, categories, settings };
 }
 // remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
-function mergeSync(st, meta, remote) {
-  const lents = entitiesOf(st), rents = (remote && remote.ents) || {}, rdels = (remote && remote.dels) || {};
+function mergeEnts(lents, meta, remote) {
+  const rents = (remote && remote.ents) || {}, rdels = (remote && remote.dels) || {};
   const stamps = {}, dels = {}, out = {}, keys = new Set([...Object.keys(lents), ...Object.keys(rents), ...Object.keys(meta.dels || {}), ...Object.keys(rdels)]);
   let localChanged = false, remoteChanged = false;
   for (const k of keys) {
@@ -390,6 +449,11 @@ function mergeSync(st, meta, remote) {
   }
   // ordre : éléments locaux d'abord (ordre conservé), puis les nouveaux
   const ordered = {}; for (const k of Object.keys(lents)) if (k in out) ordered[k] = out[k]; for (const k of Object.keys(out)) if (!(k in ordered)) ordered[k] = out[k];
+  return { ordered, stamps, dels, localChanged, remoteChanged };
+}
+// remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
+function mergeSync(st, meta, remote) {
+  const { ordered, stamps, dels, localChanged, remoteChanged } = mergeEnts(entitiesOf(st), meta, remote);
   const state = buildFromEntities(ordered, st);
   const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
   return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
@@ -484,7 +548,7 @@ async function hashSecret(secret, saltB64) {
   return b64e(new Uint8Array(bits));
 }
 const validPin = p => /^\d{4,8}$/.test(p);
-// Partage : code secret aléatoire (80 bits), jamais envoyé à Dropbox
+// Partage : code secret aléatoire (80 bits)
 const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function genShareCode() {
   const r = rand(16); let s = "";
@@ -600,7 +664,7 @@ function render() {
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
   $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); $("#in-lang").value = curLang(); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
-  renderDropbox();
+  renderShares();
 }
 
 function renderPeriodBar() {
@@ -659,7 +723,7 @@ function renderDashboard() {
   const t0 = today();
   $("#accounts").innerHTML = state.accounts.map(a => {
     const b = accountBalance(state, a.id, t0);
-    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span><strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+    return `<button class="card${a.id === selAcc ? " sel" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}${isShared(a.id) ? " 👥" : ""}</span><strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
   }).join("");
   renderForecast();
   // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
@@ -1190,6 +1254,7 @@ formAcc.onsubmit = e => {
 };
 $("#acc-delete").onclick = () => {
   if (!editingAcc) return;
+  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Confidentialité & partage), puis supprimez-le.");
   const n = state.transactions.filter(t => t.account === editingAcc.id).length;
   if (!confirm(`Supprimer « ${editingAcc.name} » et ses ${n} opération(s) ?`)) return;
   const ids = new Set(state.transactions.filter(t => t.account === editingAcc.id && t.transferId).map(t => t.transferId));
@@ -1614,7 +1679,9 @@ async function gzBytes(u8) {
   return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
 }
 const gunzBytes = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-const fsName = (m, d) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/sync/" + d;
+const userRoot = m => "users/" + m.uid;
+const fsNameAt = (root, d) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/" + root + "/sync/" + d;
+const fsName = (m, d) => fsNameAt(userRoot(m), d);
 // documents « clés » : enveloppes de la clé de données (mot de passe + code de récupération)
 async function fsKeysGet(m) {
   const r = await fsFetch(m, "/users/" + m.uid + "/sync/keys");
@@ -1639,32 +1706,34 @@ async function fsWipe(m) {                 // repartir de zéro : supprime clés
   if (!res.ok) throw new Error("Suppression impossible (" + res.status + ").");
 }
 // lecture : { payload | null, updateTime, parts, legacy }
-async function fsRead(m) {
-  const r = await fsFetch(m, "/users/" + m.uid + "/sync/meta");
+async function fsRead(m, root, key) {
+  root = root || userRoot(m); key = key || dek;
+  const r = await fsFetch(m, "/" + root + "/sync/meta");
   if (r.status === 404) return { payload: null, updateTime: null };
   if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
   const d = await r.json(), f = d.fields || {}, n = +((f.n || {}).integerValue || 0), z = !!(f.gz || {}).booleanValue, e = !!(f.enc || {}).booleanValue;
   let s = "";
   for (let i = 0; i < n; i++) {
-    const pr = await fsFetch(m, "/users/" + m.uid + "/sync/part" + i);
+    const pr = await fsFetch(m, "/" + root + "/sync/part" + i);
     if (!pr.ok) throw new Error("Lecture impossible (partie " + i + ").");
     s += ((((await pr.json()).fields || {}).d || {}).stringValue) || "";
   }
   let txt = "";
   if (n && e) {
-    if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
-    let bytes = await openBytes(s, dek); if (z) bytes = await gunzBytes(bytes); txt = dec8(bytes);
+    if (!key) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+    let bytes = await openBytes(s, key); if (z) bytes = await gunzBytes(bytes); txt = dec8(bytes);
   } else if (n) txt = z ? dec8(await gunzBytes(b64d(s))) : s;      // anciennes données non chiffrées (versions 0.71 à 0.73)
   return { payload: txt ? JSON.parse(txt) : null, updateTime: d.updateTime, parts: n, legacy: n > 0 && !e };
 }
-async function fsWrite(m, payload, prev) {
-  if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+async function fsWrite(m, payload, prev, root, key) {
+  root = root || userRoot(m); key = key || dek;
+  if (!key) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
   let body = enc8(JSON.stringify(payload)); const zb = await gzBytes(body); if (zb) body = zb;
-  const c = await sealBytes(body, dek), parts = [];
+  const c = await sealBytes(body, key), parts = [];
   for (let i = 0; i < c.length; i += CHUNK) parts.push(c.slice(i, i + CHUNK));
-  const writes = parts.map((s, i) => ({ update: { name: fsName(m, "part" + i), fields: { d: { stringValue: s } } } }));
-  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: fsName(m, "part" + i) });
-  writes.push({ update: { name: fsName(m, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
+  const writes = parts.map((s, i) => ({ update: { name: fsNameAt(root, "part" + i), fields: { d: { stringValue: s } } } }));
+  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: fsNameAt(root, "part" + i) });
+  writes.push({ update: { name: fsNameAt(root, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
   const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
   if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
   if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
@@ -1717,6 +1786,7 @@ async function syncNow(first) {
       if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
       break;
     }
+    const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) { const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = ""; }
   syncBusy = false; renderAcct(); return true;
@@ -1873,7 +1943,7 @@ $("#acct-out").onclick = async () => {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion).")) return;
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await syncNow(false); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 };
@@ -1934,86 +2004,31 @@ $("#btn-restore-snap").onclick = async () => {
 };
 if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 
-/* ===================== Connexion Dropbox (uniquement pour le partage) =====================
-   Autorisation unique (OAuth2 PKCE, sans redirection : Dropbox affiche un code à coller). */
-const DBX_FILE = "/rat-dor.json", DBX_LS = "rat-dropbox", DBX_PRESET_KEY = "vx3n7wqx6hphr33";   // clé d'application : peut être pré-remplie ici
-const dbxLoad = () => { try { return JSON.parse(lsGet(DBX_LS)) || {}; } catch (e) { return {}; } };
-const dbxStore = o => lsSet(DBX_LS, JSON.stringify(o));
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-
-async function dbxToken(params) {
-  const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || j.error || ("Erreur " + r.status));
-  return j;
-}
-// Le défi PKCE est préparé à l'avance : l'ouverture de Dropbox doit se faire tout de suite au toucher (sinon iOS bloque la fenêtre)
-let dbxPrep = null;
-async function dbxPrepare() {
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
-  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-  dbxPrep = { verifier, challenge };
-}
-function dbxOpenAuth() {
-  const key = $("#dbx-key").value.trim() || DBX_PRESET_KEY;
-  if (!key) return toast("Saisissez d'abord la clé d'application Dropbox");
-  if (!dbxPrep) { dbxPrepare().then(() => toast("Prêt : touchez de nouveau le bouton")); return; }
-  const { verifier, challenge } = dbxPrep; dbxPrep = null;
-  dbxStore({ ...dbxLoad(), appKey: key, verifier });
-  const url = "https://www.dropbox.com/oauth2/authorize?" + new URLSearchParams({ client_id: key, response_type: "code", code_challenge: challenge, code_challenge_method: "S256", token_access_type: "offline" });
-  dbxPrepare().catch(() => {});
-  if (!window.open(url, "_blank")) location.href = url;
-}
-dbxPrepare().catch(() => {});
-async function dbxFinish() {
-  const code = $("#dbx-code").value.trim(), d = dbxLoad();
-  if (!code || !d.verifier) return toast("Ouvrez d'abord Dropbox (étape 1), puis collez le code");
+/* ===================== Dropbox : option supprimée =====================
+   Nettoyage unique pour les appareils qui avaient connecté Dropbox : l'ancien fichier est effacé chez Dropbox,
+   puis toute trace de la connexion (jetons) est retirée de cet appareil. */
+async function dbxLegacyCleanup() {
   try {
-    const j = await dbxToken({ code, grant_type: "authorization_code", client_id: d.appKey, code_verifier: d.verifier });
-    dbxStore({ appKey: d.appKey, refresh: j.refresh_token, access: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 - 60000 });
-    $("#dbx-code").value = "";
-    toast("Dropbox connecté"); renderDropbox(); dbxCleanup();
-  } catch (e) { toast("Code refusé : " + e.message); }
+    const raw = lsGet("rat-dropbox"); if (!raw) return;
+    const d = JSON.parse(raw) || {};
+    if (d.refresh && !d.cleaned) {
+      if (navigator.onLine === false) return;
+      let tok;
+      try {
+        const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: d.refresh, client_id: d.appKey }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) tok = j.access_token; else if (r.status >= 500) return;       // jeton invalide : rien à nettoyer, on retire la trace
+      } catch (e) { return; }                                                    // pas de réseau : on réessaiera
+      if (tok) {
+        try {
+          const r = await fetch("https://api.dropboxapi.com/2/files/delete_v2", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ path: "/rat-dor.json" }) });
+          if (!r.ok && !/not_found/i.test(await r.text())) return;
+        } catch (e) { return; }
+      }
+    }
+    try { localStorage.removeItem("rat-dropbox"); } catch (e) {}
+  } catch (e) {}
 }
-async function dbxAccess(force) {
-  const d = dbxLoad();
-  if (!d.refresh) throw new Error("Dropbox n'est pas connecté");
-  if (!force && d.access && Date.now() < d.expiresAt) return d.access;
-  const j = await dbxToken({ grant_type: "refresh_token", refresh_token: d.refresh, client_id: d.appKey });
-  dbxStore({ ...dbxLoad(), access: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 - 60000 });
-  return j.access_token;
-}
-async function dbxCall(url, headers, body) {
-  for (let essai = 0; essai < 2; essai++) {
-    const token = await dbxAccess(essai > 0);          // 2e essai : jeton renouvelé de force
-    const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, ...headers }, body });
-    if (r.status === 401 && essai === 0) continue;
-    if (!r.ok) throw new Error((await r.text()).slice(0, 160) || ("Erreur " + r.status));
-    return r;
-  }
-}
-// Nettoyage unique : l'ancienne sauvegarde automatique « rat-dor.json » est supprimée du Dropbox (ce n'est plus utilisé)
-async function dbxCleanup() {
-  const d = dbxLoad(); if (!d.refresh || d.cleaned || navigator.onLine === false) return;
-  try { await dbxCall("https://api.dropboxapi.com/2/files/delete_v2", { "Content-Type": "application/json" }, JSON.stringify({ path: DBX_FILE })); }
-  catch (e) { if (!/not_found/i.test(e.message)) return; }
-  dbxStore({ ...dbxLoad(), cleaned: true });
-}
-function dbxDisconnect() {
-  if (!confirm("Déconnecter Dropbox ? Les partages en cours ne seront plus mis à jour.")) return;
-  const d = dbxLoad(); dbxStore({ appKey: d.appKey }); renderDropbox(); renderBackupInfo(); toast("Dropbox déconnecté");
-}
-function renderDropbox() {
-  const d = dbxLoad(), on = !!d.refresh;
-  $("#dbx-state").textContent = on ? "✅" : "";
-  $("#dbx-off").hidden = on; $("#dbx-on").hidden = !on;
-  if (!on) { if (!$("#dbx-key").value) $("#dbx-key").value = d.appKey || DBX_PRESET_KEY; return; }
-  $("#dbx-status").innerHTML = `✅ Dropbox connecté<br><span class="muted small">Utilisé uniquement pour les partages.</span>`;
-}
-$("#dbx-open").onclick = dbxOpenAuth;
-$("#dbx-finish").onclick = dbxFinish;
-$("#dbx-disconnect").onclick = dbxDisconnect;
 
 /* ===================== Saisie sécurisée (code, mot de passe) ===================== */
 const dlgAsk = $("#dlg-ask");
@@ -2236,184 +2251,233 @@ $("#enc-off").onclick = async () => {
   renderEnc();
 };
 
-/* ===================== Partage entre personnes (avec accord) =====================
-   Rien n'est visible par autrui sans deux choses données par vous : un lien Dropbox ET un code secret.
-   Le fichier partagé est chiffré avec ce code (jamais transmis à Dropbox) et ne contient que les comptes choisis, en lecture seule.
-   Le destinataire doit lui-même saisir le lien et le code puis accepter. Vous pouvez arrêter le partage à tout moment. */
-const SH_LS = "rat-shares";
-const shLoad = () => { try { const o = JSON.parse(lsGet(SH_LS)) || {}; return { out: o.out || [], in: o.in || [] }; } catch (e) { return { out: [], in: [] }; } };
-const shStore = o => lsSet(SH_LS, JSON.stringify(o));
-const fmtWhen = t => new Date(t).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const shPath = id => "/partage-" + id + ".json";
-const shErr = e => /missing_scope|not_permitted|insufficient/i.test(e.message)
-  ? "Autorisations Dropbox manquantes : activez sharing.write et sharing.read dans la console Dropbox (onglet Permissions), puis déconnectez et reconnectez Dropbox ici."
-  : e.message;
-const dbxJson = async (url, obj) => (await dbxCall(url, { "Content-Type": "application/json" }, JSON.stringify(obj))).json();
-async function shareEnvelope(o) {
-  return JSON.stringify(await sealWithKey({ v: 1, label: o.label, at: Date.now(), state: shareSubset(state, o.accIds) }, await shareKey(o.code), { kind: "share" }));
+/* ===================== Partage d'un compte avec une autre personne =====================
+   Le compte partagé a son propre espace chiffré, avec sa propre clé aléatoire (jamais visible du serveur).
+   - Le propriétaire saisit l'adresse e-mail de l'autre personne : seul ce compte utilisateur peut ouvrir l'invitation.
+   - Un code d'invitation (à transmettre par un autre moyen que l'e-mail) permet de déchiffrer la clé.
+   - Ensuite chacun lit et modifie le compte ; les changements se fusionnent comme entre vos propres appareils.
+   Les autres comptes restent privés. Le propriétaire peut arrêter le partage ; l'invité peut le quitter. */
+const SH_KEY = "rat-shares2";
+const shGet = () => { try { const a = JSON.parse(lsGet(SH_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function shPersist(a) {
+  lsSet(SH_KEY, JSON.stringify(a));
+  const m = syncMetaLoad();
+  if (m && m.uid) { m.shared = [...new Set(a.map(x => x.acc).filter(Boolean))]; stampSync(m, state, Date.now()); syncMetaSave(m); }
 }
-async function shareUpload(o) {
-  await dbxCall("https://content.dropboxapi.com/2/files/upload",
-    { "Dropbox-API-Arg": JSON.stringify({ path: shPath(o.id), mode: "overwrite", mute: true }), "Content-Type": "application/octet-stream" }, await shareEnvelope(o));
+const isShared = accId => shGet().some(r => r.acc === accId);
+const shGenChars = n => { const r = rand(n); let o = ""; for (let i = 0; i < n; i++) o += CODE_ALPHA[r[i] & 31]; return o; };
+const shFmt = c => c.replace(/(.{4})(?=.)/g, "$1-");
+const shDocName = sid => "projects/" + fbCfg().projectId + "/databases/(default)/documents/shares/" + sid;
+const fsArr = list => ({ arrayValue: { values: list.map(x => ({ stringValue: x })) } });
+async function shAuth() {
+  let m = syncMetaLoad();
+  if (!m || !m.uid) throw new Error("Connectez-vous d'abord à votre compte (Réglages › Compte & synchronisation).");
+  if (!fbReady()) throw new Error("Le service en ligne n'est pas configuré.");
+  if (navigator.onLine === false) throw new Error("Pas de connexion internet.");
+  await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+  return fbToken(m);
 }
-async function shareSyncAll() {
-  const sh = shLoad(); if (!sh.out.length) return;
-  for (const o of sh.out) {
-    try { await shareUpload(o); o.lastSync = Date.now(); o.error = ""; } catch (e) { o.error = shErr(e); }
+const shKeyOf = async rec => dekKey(await openBytes(rec.kw, dek));
+async function shDocGet(m, sid) {
+  const r = await fsFetch(m, "/shares/" + sid);
+  if (r.status === 404 || r.status === 403) return { gone: true };
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {}, sv = k => (f[k] || {}).stringValue || "";
+  return { owner: sv("owner"), ownerEmail: sv("ownerEmail"), guestEmail: sv("guestEmail"), label: sv("label"), inv: sv("inv"), updateTime: d.updateTime,
+    members: (((f.members || {}).arrayValue || {}).values || []).map(x => x.stringValue) };
+}
+async function shCommit(m, writes) {
+  const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
+}
+const shMemName = (m, sid) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/mem/" + sid;
+const shMemWrite = (m, rec) => ({ update: { name: shMemName(m, rec.sid), fields: { kw: { stringValue: rec.kw }, role: { stringValue: rec.role }, acc: { stringValue: rec.acc }, label: { stringValue: rec.label }, email: { stringValue: rec.email || "" } } } });
+async function shMemList(m) {
+  const r = await fsFetch(m, "/users/" + m.uid + "/mem?pageSize=100");
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json();
+  return (d.documents || []).map(x => { const f = x.fields || {}, sv = k => (f[k] || {}).stringValue || ""; return { sid: x.name.split("/").pop(), kw: sv("kw"), role: sv("role"), acc: sv("acc"), label: sv("label"), email: sv("email") }; }).filter(x => x.kw && x.acc);
+}
+// Propriétaire : crée l'espace partagé et renvoie le code d'invitation (à montrer, une fois, à l'autre personne)
+async function shareCreate(accId, email) {
+  const m = await shAuth(), acc = state.accounts.find(a => a.id === accId);
+  if (!acc) throw new Error("Compte introuvable.");
+  email = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
+  if (email === String(m.email || "").toLowerCase()) throw new Error("Saisissez l'adresse de l'autre personne, pas la vôtre.");
+  if (isShared(accId)) throw new Error("Ce compte est déjà partagé.");
+  const sk = rand(32), sid = shGenChars(12), secret = shGenChars(16);
+  const inv = JSON.stringify(await wrapDek(sk, secret));
+  await shCommit(m, [{ update: { name: shDocName(sid), fields: { owner: { stringValue: m.uid }, ownerEmail: { stringValue: String(m.email || "") }, guestEmail: { stringValue: email }, label: { stringValue: acc.name }, inv: { stringValue: inv }, members: fsArr([m.uid]) } }, currentDocument: { exists: false } }]);
+  const rec = { sid, role: "owner", acc: accId, label: acc.name, email, kw: await sealBytes(sk, dek), joined: false };
+  await shCommit(m, [shMemWrite(m, rec)]);
+  shPersist([...shGet(), rec]);
+  try { await shareSyncOne(m, rec); } catch (e) { rec.error = e.message; }
+  shPersist(shGet().map(x => x.sid === sid ? { ...x, ...rec } : x));
+  return shFmt(sid + secret);
+}
+async function shareReinvite(rec) {
+  const m = await shAuth(), secret = shGenChars(16);
+  const d = await shDocGet(m, rec.sid); if (d.gone) throw new Error("Ce partage n'existe plus.");
+  const sk = await openBytes(rec.kw, dek);
+  await shCommit(m, [{ update: { name: shDocName(rec.sid), fields: { inv: { stringValue: JSON.stringify(await wrapDek(sk, secret)) } } }, updateMask: { fieldPaths: ["inv"] } }]);
+  return shFmt(rec.sid + secret);
+}
+// Invité : saisit le code reçu ; le compte apparaît ensuite chez lui
+async function shareJoin(codeRaw, confirmFn) {
+  const c = normCode(codeRaw);
+  if (c.length !== 28) throw new Error("Le code d'invitation comporte 28 caractères.");
+  const m = await shAuth(), sid = c.slice(0, 12), secret = c.slice(12);
+  if (shGet().some(r => r.sid === sid)) throw new Error("Vous avez déjà rejoint ce partage.");
+  const d = await shDocGet(m, sid);
+  if (d.gone) throw new Error("Invitation introuvable. Vérifiez le code, et que l'invitation a été faite pour l'adresse e-mail de votre compte (" + (m.email || "") + ").");
+  let sk; try { sk = await unwrapDek(JSON.parse(d.inv), secret); } catch (e) { throw new Error("Code d'invitation incorrect."); }
+  if (confirmFn && !confirmFn(d)) return null;
+  if (!d.members.includes(m.uid)) {
+    await shCommit(m, [{ update: { name: shDocName(sid), fields: { members: fsArr([...d.members, m.uid]) } }, updateMask: { fieldPaths: ["members"] }, currentDocument: { updateTime: d.updateTime } }])
+      .catch(e => { throw e.conflict ? new Error("Le partage vient d'être modifié : réessayez.") : e; });
   }
-  const cur = shLoad(); cur.out = cur.out.map(x => sh.out.find(y => y.id === x.id) || x); shStore(cur); renderShares();
+  const key = await dekKey(sk), rem = await fsRead(m, "shares/" + sid, key);
+  const ak = rem.payload && Object.keys(rem.payload.ents || {}).find(k => k[0] === "a");
+  if (!ak) throw new Error("Le compte partagé est introuvable : demandez à l'autre personne de l'ouvrir une fois dans son appli.");
+  const rec = { sid, role: "guest", acc: ak.slice(2), label: d.label || "Compte partagé", email: d.ownerEmail, kw: await sealBytes(sk, dek), joined: true };
+  await shCommit(m, [shMemWrite(m, rec)]);
+  shPersist([...shGet(), rec]);
+  await shareSyncOne(m, rec);
+  return rec;
 }
-async function shareLink(path) {
-  try { return (await dbxJson("https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings", { path, settings: { requested_visibility: "public" } })).url; }
-  catch (e) {
-    if (/shared_link_already_exists/.test(e.message)) {
-      const j = await dbxJson("https://api.dropboxapi.com/2/sharing/list_shared_links", { path, direct_only: true });
-      if (j.links && j.links[0]) return j.links[0].url;
-    }
-    throw e;
+// Fusionne le compte partagé avec l'espace commun (appelée par la synchronisation)
+async function shareSyncOne(m, rec) {
+  const key = await shKeyOf(rec), root = "shares/" + rec.sid;
+  const d = await shDocGet(m, rec.sid);
+  if (d.gone) return "gone";
+  rec.joined = d.members.length > 1; rec.error = "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let meta = syncMetaLoad() || m; meta.shared = [...new Set(shGet().map(x => x.acc))];
+    stampSync(meta, state, Date.now());
+    const rem = await fsRead(m, root, key);
+    const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
+    if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+    syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (r.remoteChanged || !rem.payload) { try { await fsWrite(m, r.payload, rem, root, key); } catch (e) { if (e.conflict) continue; throw e; } }
+    break;
   }
+  rec.lastSync = Date.now();
+  return "ok";
+}
+function shMetaClean(acc) {
+  const m = syncMetaLoad(); if (!m) return;
+  for (const k of Object.keys(m.own || {})) if (m.own[k] === acc) delete m.own[k];
+  for (const k of Object.keys(m.dOwn || {})) if (m.dOwn[k] === acc) delete m.dOwn[k];
+  m.shared = (m.shared || []).filter(x => x !== acc); syncMetaSave(m);
+}
+async function shareDrop(m, rec) {            // oublie ce partage sur cet appareil (les données restent comme compte ordinaire)
+  const next = shGet().filter(x => x.sid !== rec.sid); lsSet(SH_KEY, JSON.stringify(next));
+  shMetaClean(rec.acc);
+  try { await shCommit(m, [{ delete: shMemName(m, rec.sid) }]); } catch (e) {}
+}
+// Synchronise tous les partages ; récupère aussi ceux créés ou rejoints depuis un autre de vos appareils
+async function shareSyncAll(m) {
+  let notes = [];
+  try {
+    const known = new Set(shGet().map(r => r.sid));
+    const add = (await shMemList(m)).filter(x => !known.has(x.sid));
+    if (add.length) shPersist([...shGet(), ...add.map(x => ({ ...x, joined: x.role === "guest" ? true : undefined }))]);
+  } catch (e) { /* pas bloquant : on réessaiera */ }
+  const list = shGet(); if (!list.length) return notes;
+  for (const rec of list) {
+    try {
+      const res = await shareSyncOne(m, rec);
+      if (res === "gone") {
+        await shareDrop(m, rec);
+        notes.push(rec.role === "owner" ? "Partage « " + rec.label + " » supprimé." : "Le partage « " + rec.label + " » a été arrêté. Une copie du compte reste sur cet appareil.");
+      } else shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, joined: rec.joined, lastSync: rec.lastSync, error: "" } : x));
+    } catch (e) { shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, error: e.message } : x)); }
+  }
+  return notes;
+}
+async function shareStop(rec) {                // propriétaire : supprime l'espace partagé
+  const m = await shAuth(), root = "shares/" + rec.sid;
+  const meta = await fsFetch(m, "/" + root + "/sync/meta");
+  if (meta.ok) {
+    const n = +((((await meta.json()).fields || {}).n || {}).integerValue || 0), w = [{ delete: fsNameAt(root, "meta") }];
+    for (let i = 0; i < n; i++) w.push({ delete: fsNameAt(root, "part" + i) });
+    await shCommit(m, w);
+  }
+  const d = await shDocGet(m, rec.sid);
+  if (!d.gone) await shCommit(m, [{ delete: shDocName(rec.sid) }]);
+  await shareDrop(m, rec);
+}
+async function shareLeave(rec) {               // invité : se retire des membres
+  const m = await shAuth(), d = await shDocGet(m, rec.sid);
+  if (!d.gone) await shCommit(m, [{ update: { name: shDocName(rec.sid), fields: { members: fsArr(d.members.filter(x => x !== m.uid)) } }, updateMask: { fieldPaths: ["members"] }, currentDocument: { updateTime: d.updateTime } }]);
+  await shareDrop(m, rec);
 }
 function renderShares() {
-  const sh = shLoad();
-  $("#share-out").innerHTML = sh.out.length ? sh.out.map(o =>
-    `<div class="shr"><b>${esc(o.label)}</b><small class="muted">${o.accIds.map(id => esc(accName(id))).join(", ")}${o.lastSync ? " · mis à jour le " + fmtWhen(o.lastSync) : ""}</small>` +
-    (o.error ? `<small class="neg">${esc(o.error)}</small>` : "") +
-    `<div class="row"><button class="btn ghost" type="button" data-sh-inv="${o.id}">Invitation</button><button class="btn danger" type="button" data-sh-stop="${o.id}">Arrêter</button></div></div>`).join("")
-    : `<p class="muted small">Vous ne partagez rien pour l'instant.</p>`;
-  $("#share-in").innerHTML = sh.in.length ? sh.in.map(o =>
-    `<div class="shr"><b>${esc(o.label)}</b><small class="muted">Lecture seule${o.lastFetch ? " · actualisé le " + fmtWhen(o.lastFetch) : ""}</small>` +
-    (o.revoked ? `<small class="neg">Partage arrêté par son propriétaire.</small>` : "") + (o.error ? `<small class="neg">${esc(o.error)}</small>` : "") +
-    `<div class="row">${o.revoked ? "" : `<button class="btn ghost" type="button" data-sh-view="${o.id}">Voir</button><button class="btn ghost" type="button" data-sh-ref="${o.id}">Actualiser</button>`}<button class="btn danger" type="button" data-sh-del="${o.id}">Retirer</button></div></div>`).join("")
-    : `<p class="muted small">Personne ne partage de comptes avec vous pour l'instant.</p>`;
+  const list = shGet(), box = $("#share-list");
+  if (!box) return;
+  box.innerHTML = list.length ? list.map(r => {
+    const owner = r.role === "owner", acc = state.accounts.find(a => a.id === r.acc);
+    return `<div class="shr"><b data-notr>${esc(acc ? acc.name : r.label)}</b>` +
+      `<small class="muted">${owner ? "Partagé avec" : "Partagé par"} <span data-notr>${esc(r.email || "?")}</span></small>` +
+      `<small class="${r.joined ? "pos" : "muted"}">${r.joined ? "✅ Partage actif · les deux personnes peuvent modifier" : "⏳ En attente : l'invitation n'a pas encore été acceptée"}</small>` +
+      (r.error ? `<small class="neg" data-notr>${esc(r.error)}</small>` : "") +
+      `<div class="row">${owner && !r.joined ? `<button class="btn ghost" type="button" data-sh-inv="${esc(r.sid)}">Nouvelle invitation</button>` : ""}` +
+      `<button class="btn danger" type="button" data-sh-stop="${esc(r.sid)}">${owner ? "Arrêter le partage" : "Quitter le partage"}</button></div></div>`;
+  }).join("") : `<p class="muted small">Aucun compte partagé pour l'instant.</p>`;
 }
-// --- Partager mes comptes
-const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join"), dlgShV = $("#dlg-share-view");
+const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
+const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Compte & synchronisation)"); return false; };
 $("#share-new").onclick = () => {
-  if (!dbxLoad().refresh) return toast("Connectez d'abord Dropbox (section ci-dessus)");
-  $("#sn-label").value = "";
-  $("#sn-accounts").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-sn="${a.id}"> <span>${esc(a.name)}</span></label>`).join("");
-  openDlg(dlgShN);
+  if (!needAcct()) return;
+  const free = state.accounts.filter(a => !isShared(a.id));
+  if (!free.length) return toast("Tous vos comptes sont déjà partagés");
+  $("#sn-acc").innerHTML = free.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  $("#sn-email").value = ""; $("#sn-msg").textContent = ""; openDlg(dlgShN);
 };
 $("#sn-cancel").onclick = () => dlgShN.close();
+function showInvite(code, who, acc) {
+  $("#si-acc").textContent = acc; $("#si-who").textContent = who; $("#si-code").textContent = code.replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n");
+  $("#si-send").hidden = !navigator.share; openDlg(dlgShI);
+}
 $("#form-share-new").onsubmit = async e => {
   e.preventDefault();
-  const label = $("#sn-label").value.trim(), accIds = [...document.querySelectorAll("[data-sn]:checked")].map(i => i.dataset.sn);
-  if (!label) return toast("Indiquez un nom pour ce partage");
-  if (!accIds.length) return toast("Cochez au moins un compte");
-  const btn = $("#sn-ok"); btn.disabled = true;
+  const btn = $("#sn-ok"), msg = $("#sn-msg"); btn.disabled = true; msg.textContent = "";
   try {
-    const o = { id: uid() + uid(), label, accIds, code: genShareCode(), url: "", lastSync: 0, error: "" };
-    await shareUpload(o);
-    o.url = await shareLink(shPath(o.id)); o.lastSync = Date.now();
-    const sh = shLoad(); sh.out.push(o); shStore(sh);
-    dlgShN.close(); renderShares(); showInvite(o);
-  } catch (err) { toast("Partage impossible : " + shErr(err)); }
+    const accId = $("#sn-acc").value, email = $("#sn-email").value, acc = accName(accId);
+    const code = await shareCreate(accId, email);
+    dlgShN.close(); renderShares(); render(); showInvite(code, email.trim().toLowerCase(), acc);
+  } catch (err) { msg.textContent = window.ratTr(err.message); }
   btn.disabled = false;
 };
-function showInvite(o) {
-  $("#si-label").textContent = o.label; $("#si-url").value = o.url; $("#si-code").textContent = o.code;
-  $("#si-send").hidden = !navigator.share;
-  dlgShI.dataset.id = o.id; openDlg(dlgShI);
-}
-$("#share-out").addEventListener("click", async e => {
-  const inv = e.target.dataset.shInv, stop = e.target.dataset.shStop;
-  if (inv) return showInvite(shLoad().out.find(o => o.id === inv));
-  if (!stop) return;
-  const o = shLoad().out.find(x => x.id === stop); if (!o) return;
-  if (!confirm(`Arrêter le partage « ${o.label} » ?\nLe fichier sera supprimé de votre Dropbox et le lien révoqué : la personne ne verra plus rien.`)) return;
-  try {
-    try { await dbxJson("https://api.dropboxapi.com/2/files/delete_v2", { path: shPath(o.id) }); } catch (err) { if (!/not_found/.test(err.message)) throw err; }
-    try { if (o.url) await dbxJson("https://api.dropboxapi.com/2/sharing/revoke_shared_link", { url: o.url }); } catch (err) { /* la suppression du fichier suffit */ }
-    const sh = shLoad(); sh.out = sh.out.filter(x => x.id !== o.id); shStore(sh); renderShares(); toast("Partage arrêté");
-  } catch (err) { toast("Arrêt impossible : " + shErr(err)); }
-});
 $("#si-close").onclick = () => dlgShI.close();
-$("#si-send").onclick = () => { const o = shLoad().out.find(x => x.id === dlgShI.dataset.id); if (o) navigator.share({ title: "Rat d'Or", text: `Invitation à consulter mes comptes (${o.label}) dans Rat d'Or. Lien : ${o.url}\nLe code secret vous sera donné séparément.` }).catch(() => {}); };
-$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#si-code").textContent); toast("Code copié"); } catch (e) { toast("Copiez le code à la main"); } };
-// --- Rejoindre un partage
-const cleanShared = p => {
-  if (!p || !p.state || !Array.isArray(p.state.accounts) || !Array.isArray(p.state.transactions)) throw new Error("Partage illisible");
-  const st = p.state;
-  st.accounts = st.accounts.map(a => ({ id: String(a.id), name: String(a.name || "?"), kind: String(a.kind || ""), opening: +a.opening || 0 }));
-  st.transactions = st.transactions.map(t => ({ id: String(t.id), date: String(t.date).slice(0, 10), label: String(t.label || ""), account: String(t.account), category: String(t.category || ""), amount: +t.amount || 0, transferId: t.transferId ? String(t.transferId) : undefined }));
-  st.settings = { periodStart: +(st.settings && st.settings.periodStart) || 1 };
-  p.label = String(p.label || "Partage").slice(0, 80);
-  return p;
-};
-async function shareFetch(url, code) {
-  const r = await dbxCall("https://content.dropboxapi.com/2/sharing/get_shared_link_file", { "Dropbox-API-Arg": JSON.stringify({ url }) });
-  const env = JSON.parse(await r.text());
-  if (!isEnvelope(env) || env.kind !== "share") throw new Error("Ce lien n'est pas un partage Rat d'Or");
-  return cleanShared(await openWithKey(env, await shareKey(code)));
-}
-$("#share-join").onclick = () => {
-  if (!dbxLoad().refresh) return toast("Connectez d'abord Dropbox (section ci-dessus)");
-  $("#sj-url").value = ""; $("#sj-code").value = ""; openDlg(dlgShJ);
-};
+$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#si-code").textContent.replace("\n", "-")); toast("Code copié"); } catch (e) { toast("Copiez le code à la main"); } };
+$("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: window.ratTr("Invitation à partager un compte dans Rat d'Or. Code d'invitation :") + " " + $("#si-code").textContent.replace("\n", "-") + "\n" + window.ratTr("Dans l'appli : Réglages › Confidentialité & partage › Rejoindre un partage.") }); } catch (e) {} };
+$("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; openDlg(dlgShJ); };
 $("#sj-cancel").onclick = () => dlgShJ.close();
 $("#form-share-join").onsubmit = async e => {
   e.preventDefault();
-  const url = $("#sj-url").value.trim(), code = $("#sj-code").value;
-  if (!/^https:\/\/(www\.)?dropbox\.com\//.test(url)) return toast("Le lien doit être un lien Dropbox");
-  if (normCode(code).length !== 16) return toast("Le code comporte 16 caractères");
-  const btn = $("#sj-ok"); btn.disabled = true;
+  const btn = $("#sj-ok"), msg = $("#sj-msg"); btn.disabled = true; msg.textContent = "";
   try {
-    const p = await shareFetch(url, code);
-    const sh = shLoad();
-    if (confirm(`« ${p.label} » partage ${p.state.accounts.length} compte(s) avec vous, en lecture seule (${p.state.accounts.map(a => a.name).join(", ")}).\n\nAccepter ce partage ?`)) {
-      const o = { id: uid(), label: p.label, url, code: genShareCodeNorm(code), lastFetch: Date.now(), revoked: false, error: "" };
-      await idb.set("share-" + o.id, JSON.stringify(p));
-      sh.in.push(o); shStore(sh); dlgShJ.close(); renderShares(); toast("Partage accepté");
-    }
-  } catch (err) { toast("Impossible de rejoindre : " + shErr(err)); }
+    const rec = await shareJoin($("#sj-code").value, d => confirm(`Rejoindre le partage « ${d.label} » proposé par ${d.ownerEmail} ?\n\nVous pourrez tous les deux ajouter, modifier et supprimer des opérations de ce compte.`));
+    if (rec) { dlgShJ.close(); renderShares(); render(); toast("Compte partagé ajouté"); }
+  } catch (err) { msg.textContent = window.ratTr(err.message); }
   btn.disabled = false;
 };
-const genShareCodeNorm = c => normCode(c).replace(/(.{4})(?=.)/g, "$1-");
-async function shareRefresh(o) {
+$("#share-list").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const rec = shGet().find(r => r.sid === (t.dataset.shInv || t.dataset.shStop)); if (!rec) return;
+  t.disabled = true;
   try {
-    const p = await shareFetch(o.url, o.code);
-    await idb.set("share-" + o.id, JSON.stringify(p)); o.lastFetch = Date.now(); o.error = ""; o.revoked = false;
-  } catch (e) {
-    if (/not_found|access_denied|shared_link/i.test(e.message)) { o.revoked = true; try { await idb.del("share-" + o.id); } catch (x) {} }
-    else o.error = shErr(e);
-  }
-}
-async function shareRefreshAll(force) {
-  if (!dbxLoad().refresh || navigator.onLine === false) return;
-  const sh = shLoad(); let changed = false;
-  for (const o of sh.in) {
-    if (o.revoked || (!force && Date.now() - (o.lastFetch || 0) < 300000)) continue;
-    await shareRefresh(o); changed = true;
-  }
-  if (changed) { const cur = shLoad(); cur.in = cur.in.map(x => sh.in.find(y => y.id === x.id) || x); shStore(cur); renderShares(); }
-}
-$("#share-in").addEventListener("click", async e => {
-  const d = e.target.dataset, sh = shLoad();
-  if (d.shDel) {
-    const o = sh.in.find(x => x.id === d.shDel); if (!o || !confirm(`Retirer « ${o.label} » de votre appli ? (Le propriétaire n'est pas prévenu.)`)) return;
-    sh.in = sh.in.filter(x => x.id !== o.id); shStore(sh); try { await idb.del("share-" + o.id); } catch (x) {} renderShares(); return;
-  }
-  const o = sh.in.find(x => x.id === (d.shView || d.shRef)); if (!o) return;
-  if (d.shRef) { await shareRefresh(o); const cur = shLoad(); cur.in = cur.in.map(x => x.id === o.id ? o : x); shStore(cur); renderShares(); toast(o.revoked ? "Partage arrêté" : o.error || "Actualisé"); return; }
-  if (d.shView) {
-    let p; try { p = JSON.parse(await idb.get("share-" + o.id)); } catch (x) {}
-    if (!p) return toast("Aucune donnée : actualisez d'abord");
-    $("#sv-title").textContent = p.label; $("#sv-body").innerHTML = shareViewHtml(p, o); openDlg(dlgShV);
-  }
+    if (t.dataset.shInv) { const code = await shareReinvite(rec); showInvite(code, rec.email, accName(rec.acc)); }
+    else if (rec.role === "owner") {
+      if (confirm(`Arrêter le partage de « ${accName(rec.acc)} » ?\n\nLe compte reste chez vous. L'autre personne n'y aura plus accès et en gardera une copie figée.`)) { await shareStop(rec); toast("Partage arrêté"); }
+    } else if (confirm(`Quitter le partage de « ${accName(rec.acc)} » ?\n\nUne copie du compte reste sur cet appareil, mais il ne sera plus mis à jour.`)) { await shareLeave(rec); toast("Partage quitté"); }
+  } catch (err) { toast(window.ratTr(err.message)); }
+  t.disabled = false; renderShares(); render();
 });
-function shareViewHtml(p, o) {
-  const s = normalize(p.state), key = periodKey(s, today()), name = id => (s.accounts.find(a => a.id === id) || { name: "?" }).name;
-  const accs = s.accounts.map(a => {
-    let inc = 0, out = 0;
-    for (const t of s.transactions) if (t.account === a.id && !isTransfer(t) && periodKey(s, t.date) === key) { if (t.amount >= 0) inc += t.amount; else out -= t.amount; }
-    return `<div class="fc"><div class="fc-head"><b>${esc(a.name)}</b><span class="fc-reste">${eur(accountBalance(s, a.id, today()))}</span></div>` +
-      `<div class="fc-line"><span>Entrées de la période</span><span class="pos">${eur(round2(inc))}</span></div><div class="fc-line"><span>Dépenses de la période</span><span class="neg">${eur(round2(out))}</span></div></div>`;
-  }).join("");
-  const rec = s.transactions.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(t =>
-    `<li><div class="l"><b>${esc(t.label)}</b><small>${esc(fmtDate(t.date))} · ${esc(name(t.account))} · ${esc(t.category)}</small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${sgn(t.amount)}</div></li>`).join("");
-  return `<p class="muted small">Lecture seule · actualisé le ${o.lastFetch ? fmtWhen(o.lastFetch) : "?"}</p>${accs}<h2>Dernières opérations</h2><ul class="tx-list">${rec || '<li class="empty">Aucune opération</li>'}</ul>`;
-}
-$("#sv-close").onclick = () => dlgShV.close();
 
 /* ===================== Démarrage ===================== */
 const hadStored = lsGet(KEY) !== null;
@@ -2422,11 +2486,11 @@ viewKey = periodKey(state, today());
 { const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
 render();
 renderBackupInfo();
-dbxCleanup();
-renderLock(); renderEnc(); renderShares(); renderDropbox(); renderAcct(); syncNow(false);
+dbxLegacyCleanup();
+{ const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }
+renderLock(); renderEnc(); renderShares(); renderAcct(); syncNow(false);
 if (lockCfg()) lockShow(false);
 setTimeout(maybeWelcome, 600);
-shareRefreshAll(false);
 // Le stockage principal est vide (nettoyage par le téléphone ?) mais la copie de secours existe : on la récupère
 if (!hadStored && window.indexedDB) {
   idb.get("state").then(raw => {
@@ -2440,7 +2504,7 @@ if (!hadStored && window.indexedDB) {
 }
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } shareRefreshAll(false); }
+  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
 });
 
 /* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
