@@ -496,3 +496,4 @@ img.emo{width:2em;height:2em;vertical-align:middle;margin:-.5em .25em -.5em 0}
 .card.shr{padding-right:46px}
 .card-sh{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;line-height:1;display:flex;align-items:center}
 .card-sh img.emo{width:2em;height:2em;margin:0}
+.by-ago{color:var(--accent);font-weight:600}

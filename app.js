@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.19";
+const APP_VERSION = "0.26.12.03.20";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -843,7 +843,11 @@ function renderFilters() {
 }
 
 let onlyOpen = false, onlyHidden = false, selMode = false; const selIds = new Set();
-const byBadge = t => (t.by && me0 && t.by !== me0 && isShared(t.account)) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
+const agoTxt = at => { const mn = Math.max(0, Math.floor((Date.now() - at) / 60000)); return mn < 1 ? "à l'instant" : mn < 60 ? "il y a " + mn + " min" : "il y a " + Math.floor(mn / 60) + " h"; };
+// Ajoutée par l'autre personne dans un compte partagé : badge + « il y a 2 min », uniquement pendant les 24 premières heures
+const byRecent = t => !!(t.by && t.at && me0 && t.by !== me0 && isShared(t.account) && Date.now() - t.at < 864e5 && Date.now() - t.at > -6e4);
+const byBadge = t => byRecent(t) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
+const byAgo = t => byRecent(t) ? ` · <span class="by-ago">${agoTxt(t.at)}</span>` : "";   // « il y a 2 min » : seulement pendant les 24 premières heures
 let me0 = "";
 function renderTransactions() {
   me0 = meId();
@@ -861,7 +865,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span></small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -1283,7 +1287,7 @@ formTx.onsubmit = e => {
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
-  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ...(meId() ? { by: meId() } : {}) });
+  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ...(meId() ? { by: meId(), at: Date.now() } : {}) });
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
@@ -1358,7 +1362,7 @@ formVir.onsubmit = e => {
   if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
-  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId() } : {}) };
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
   state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
   save(); render(); dlgVir.close(); toast("Enregistré");
 };
@@ -1785,7 +1789,7 @@ $("#in-csv").onchange = async e => {
     if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
     let category = guessCategory(r.label, r.amount, state.categories);
     if (!state.categories.includes(category)) category = "Autre";
-    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ...(meId() ? { by: meId() } : {}) };
+    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
     state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
   }
   // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour
@@ -2162,6 +2166,8 @@ $("#acct-out").onclick = async () => {
 };
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
+// Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose
+setInterval(() => { if (document.visibilityState === "visible" && shGet().length && !syncBusy && !gated && !document.querySelector("dialog[open]") && !selMode) syncNow(false); }, 30000);
 
 window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); syncQueue(); };
 

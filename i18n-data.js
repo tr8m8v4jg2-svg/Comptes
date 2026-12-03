@@ -3431,6 +3431,12 @@ window.RAT_T = Object.assign(window.RAT_T || {}, {
 "Anzeigen",
 "Vedi",
 "Ver"
+],
+"à l'instant": [
+"just now",
+"gerade eben",
+"proprio ora",
+"ahora mismo"
 ]
 });
 window.RAT_P = (window.RAT_P || []).concat([
@@ -3984,6 +3990,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 ]
 ],
 [
+"il y a {} min",
+[
+"{1} min ago",
+"vor {1} Min.",
+"{1} min fa",
+"hace {1} min"
+]
+],
+[
 "{} dépassées",
 [
 "{1} exceeded",
@@ -4008,6 +4023,15 @@ window.RAT_P = (window.RAT_P || []).concat([
 "Währung: {1}",
 "Valuta: {1}",
 "Moneda: {1}"
+]
+],
+[
+"il y a {} h",
+[
+"{1} h ago",
+"vor {1} Std.",
+"{1} h fa",
+"hace {1} h"
 ]
 ],
 [
