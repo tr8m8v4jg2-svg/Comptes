@@ -645,7 +645,7 @@ select[name=category] option[value=""]{color:#8a9a95}
 .ops-mode{grid-column:1/-1}
 #ops-rec{display:none}
 #view-transactions.rec-mode #ops-rec{display:block}
-#view-transactions.rec-mode #f-search,#view-transactions.rec-mode #f-category,#view-transactions.rec-mode #f-period,#view-transactions.rec-mode #tx-summary,#view-transactions.rec-mode #f-saved,#view-transactions.rec-mode .tx-tools,#view-transactions.rec-mode #tx-list{display:none}
+#view-transactions.rec-mode #f-category,#view-transactions.rec-mode #f-period,#view-transactions.rec-mode #tx-summary,#view-transactions.rec-mode #f-saved,#view-transactions.rec-mode .tx-tools,#view-transactions.rec-mode #tx-list{display:none}
 #ops-rec .rec-actions{margin-top:4px}
 
 /* Boîte à outils : réservée à la bêta tant qu'elle n'est pas validée */

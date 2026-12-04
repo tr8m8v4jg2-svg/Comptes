@@ -6,7 +6,7 @@ window.RAT_CONTENT.fr = {
     why: [
       ["Simple", "Comptes, opérations, budgets, récurrents, épargne : l'essentiel, présenté clairement, pensé pour le téléphone et la tablette. En français et en euros."],
       ["Privé", "Vos chiffres vous appartiennent. Aucune publicité, aucun outil de suivi, aucune revente."],
-      ["Partout", "Même compte sur l'iPhone, l'iPad et la tablette Android. L'appli fonctionne aussi sans connexion internet."],
+      ["Partout", "Même compte sur votre téléphone et votre tablette. L'appli fonctionne aussi sans connexion internet."],
       ["Toujours à jour", "L'appli se met à jour automatiquement, et une fenêtre « Nouveautés » vous explique chaque changement."]
     ],
     secTitle: "Une sécurité de niveau bancaire",
@@ -91,7 +91,7 @@ window.RAT_CONTENT.fr = {
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
     { i: "⚙️", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
-      "<b>Affichage</b> : choisissez iPhone, iPad, téléphone ou tablette Android (paysage) pour une mise en page adaptée à votre écran.",
+      "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
