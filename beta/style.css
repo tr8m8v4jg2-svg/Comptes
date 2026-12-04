@@ -601,3 +601,8 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 .fc-line.avenir{margin-top:-4px;padding-bottom:6px;border-bottom:1px dashed var(--line);color:var(--muted)}
 .fc-line.avenir b{font-weight:600;color:var(--ink)}
 .fc-line.avenir small{display:block;font-size:.78em;font-weight:400}
+
+/* Carte de compte : solde à venir en petit sous le solde */
+.card .cav{display:block;margin-top:2px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.card .cav.neg{color:var(--neg,#c0392b)}
+#accounts .card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
