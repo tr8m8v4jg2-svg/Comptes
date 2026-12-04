@@ -102,3 +102,48 @@
     var d = $("#xt-tip") || build(); d.hidden = false;
   }, 800);
 })();
+
+/* Listes déroulantes : un nouveau toucher sur la liste (ou ailleurs) la referme */
+(function () {
+  var pop = null, cur = null;
+  var css = document.createElement("style");
+  css.textContent = ".xs-pop{position:fixed;z-index:9500;background:var(--card,#fff);color:var(--ink,#16302a);border:1px solid var(--line,#d5dcd9);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.xs-pop button{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid var(--line,#e6ebe9);background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}.xs-pop button:last-child{border-bottom:0}.xs-pop button[aria-selected=true]{font-weight:700;background:rgba(46,125,100,.12)}.xs-pop button[disabled]{opacity:.45}";
+  document.head.appendChild(css);
+  function close() { if (pop) { pop.remove(); pop = null; } cur = null; }
+  function open(sel) {
+    close(); cur = sel;
+    var host = sel.closest("dialog,.modal") || document.body, r = sel.getBoundingClientRect(), vh = window.innerHeight;
+    pop = document.createElement("div"); pop.className = "xs-pop"; pop.setAttribute("role", "listbox");
+    Array.prototype.forEach.call(sel.options, function (o, i) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent; b.disabled = o.disabled;
+      b.setAttribute("role", "option"); b.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
+      b.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var ch = sel.selectedIndex !== i; sel.selectedIndex = i; close();
+        if (ch) { sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+      });
+      pop.appendChild(b);
+    });
+    host.appendChild(pop);
+    var h = Math.min(pop.scrollHeight, Math.floor(vh * 0.5)), below = vh - r.bottom - 8, top = below >= h || below >= r.top ? r.bottom + 4 : r.top - h - 4;
+    if (top + h > vh - 8) { h = vh - 8 - top; } if (top < 8) { top = 8; h = Math.min(h, vh - 16); }
+    pop.style.cssText += ";left:" + Math.max(8, Math.min(r.left, window.innerWidth - r.width - 8)) + "px;width:" + r.width + "px;top:" + top + "px;max-height:" + h + "px";
+    var sb = pop.querySelector("[aria-selected=true]"); if (sb) pop.scrollTop = Math.max(0, sb.offsetTop - 44);
+  }
+  function selOf(e) { var t = e.target; return t && t.closest ? t.closest("select") : null; }
+  function intercept(e) { var s = selOf(e); if (s && !s.disabled && !s.hidden && s.options.length) e.preventDefault(); }
+  document.addEventListener("mousedown", intercept, true);
+  document.addEventListener("touchstart", function (e) { if (pop && !pop.contains(e.target) && !selOf(e)) close(); }, true);
+  document.addEventListener("click", function (e) {
+    var s = selOf(e);
+    if (s && !s.disabled && !s.hidden && s.options.length) { e.preventDefault(); e.stopPropagation(); if (cur === s) close(); else open(s); return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && pop) { close(); return; }
+    var s = e.target && e.target.tagName === "SELECT" ? e.target : null;
+    if (s && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cur === s ? close() : open(s); }
+  }, true);
+  window.addEventListener("scroll", function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
+  window.addEventListener("resize", close);
+})();
