@@ -724,3 +724,12 @@ summary::marker{content:""}
 #sav-root .sav-card{margin-bottom:12px}
 #sav-root .sav-row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
 #sav-root .sav-ops li{cursor:pointer}
+
+#ops-mode{margin:0 0 10px}
+#sav-root .sav-card>summary{list-style:none;cursor:pointer;min-height:28px;align-items:center}
+#sav-root .sav-card>summary::-webkit-details-marker{display:none}
+#sav-root .sav-card>summary::after{content:none}
+#sav-root .sav-card[open]>summary{margin-bottom:6px}
+#sav-root .sav-ops li{display:block;padding:0}
+body:has(#view-savings.active) .fab{display:none}
+#sav-root .sav-row .linkbtn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 2px}

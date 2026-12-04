@@ -1,8 +1,9 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir. */
 window.RAT_NEWS = {
-  id: "2026-12-07",
+  id: "2026-12-08",
   title: "Rat d'Or a été mis à jour",
   items: [
+    { t: "Épargne plus compacte", d: "Dans l'onglet Épargne, chaque compte se réduit à son nom et son solde : touchez-le pour voir le détail. Les boutons Opérations | Récurrentes | Budgets restent en haut de la page Opérations." },
     { t: "Opérations par pages", d: "La liste des opérations affiche 10 opérations par page, avec Précédent / Suivant : fini les très longues listes." },
     { t: "Budgets dans Opérations", d: "L'onglet Budgets est intégré à Opérations : choisissez « Budgets » en haut, à côté de « Récurrentes »." },
     { t: "Nouvel onglet Épargne", d: "Tout pour votre épargne au même endroit : soldes, taux et intérêts, projets, virements et dernières opérations. Opérations se concentre sur les comptes courants." },
