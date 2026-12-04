@@ -183,7 +183,7 @@
   });
 
   /* ---------- rendu ---------- */
-  var html = "<h2>Boîte à outils</h2><p class=\"muted\">Des petits calculateurs. Rien n'est enregistré dans vos comptes.</p>";
+  var html = "";
   tools.forEach(function (t) {
     html += '<details class="acc tool" id="tl-' + t.id + '"><summary>' + t.ico + " " + t.title + '</summary><div class="accbody">' + t.fields.map(function (f) { return fieldHtml(t.id, f); }).join("") +
       '<div class="tl-out" id="tlo-' + t.id + '" aria-live="polite"></div>' + (t.note ? hint(t.note) : "") + "</div></details>";
@@ -203,7 +203,7 @@
     '<div class="tl-sp-add"><select id="sp-payer" aria-label="Qui a payé"></select><input id="sp-amt" type="text" inputmode="decimal" placeholder="Montant (€)" autocomplete="off" aria-label="Montant"><input id="sp-lab" type="text" placeholder="Pour quoi ?" autocomplete="off" aria-label="Libellé"><button type="button" id="sp-add" class="btn">+ Ajouter</button></div>' +
     '<ul id="sp-list" class="tl-sp-list"></ul><div class="tl-out" id="sp-out" aria-live="polite"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
     hint("Chaque dépense est partagée à parts égales entre tous les participants. L'outil indique qui doit rembourser combien, avec le moins de virements possible.") + "</div></details>";
-  root.innerHTML = html;
+  root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
   var $ = function (s) { return root.querySelector(s); };
 
   tools.forEach(function (t) {
@@ -276,4 +276,85 @@
   $("#sp-list").addEventListener("click", function (e) { var b = e.target.closest("[data-del]"); if (!b) return; sp.items.splice(+b.dataset.del, 1); spSave(); spRender(); });
   $("#sp-reset").addEventListener("click", function () { if (!confirm("Effacer tous les participants et dépenses ?")) return; sp = { who: "", items: [] }; $("#sp-who").value = ""; spSave(); spRender(); });
   spRender();
+
+  /* ---------- choix et ordre des outils ---------- */
+  var ALL = tools.map(function (t) { return { id: t.id, title: t.ico + " " + t.title }; });
+  ALL.splice(ALL.findIndex(function (t) { return t.id === "voyage"; }) + 1, 0, { id: "conv", title: "💱 Convertisseur de devises" });
+  ALL.push({ id: "split", title: "👥 Partage de dépenses" });
+  var PK = "rat-tools", DEF_ON = ["credit", "conv", "epargne"];
+  var prefs = { order: ALL.map(function (t) { return t.id; }), on: DEF_ON.slice() };
+  try { var p0 = JSON.parse(localStorage.getItem(PK) || "null"); if (p0 && Array.isArray(p0.order) && Array.isArray(p0.on)) { prefs.on = p0.on; prefs.order = p0.order.filter(function (i) { return ALL.some(function (t) { return t.id === i; }); }); ALL.forEach(function (t) { if (prefs.order.indexOf(t.id) < 0) prefs.order.push(t.id); }); } } catch (e) {}
+  function pSave() { try { localStorage.setItem(PK, JSON.stringify(prefs)); } catch (e) {} }
+  var list = document.getElementById("tl-list");
+  function applyPrefs() {
+    var n = 0;
+    prefs.order.forEach(function (id, i) {
+      var el = document.getElementById("tl-" + id); if (!el) return;
+      var on = prefs.on.indexOf(id) >= 0; el.hidden = !on; el.style.order = i; if (on) n++;
+    });
+    document.getElementById("tl-empty").hidden = n > 0;
+    renderPick();
+  }
+  var pick = document.getElementById("tools-pick");
+  function renderPick() {
+    if (!pick) return;
+    pick.innerHTML = '<div class="scard tl-pick">' + prefs.order.map(function (id, i) {
+      var t = ALL.filter(function (x) { return x.id === id; })[0], on = prefs.on.indexOf(id) >= 0;
+      return '<div class="tl-prow"><label><input type="checkbox" data-on="' + id + '"' + (on ? " checked" : "") + "><span>" + t.title + '</span></label><span class="tl-mv"><button type="button" data-mv="' + id + '" data-d="-1" aria-label="Monter"' + (i === 0 ? " disabled" : "") + '>▲</button><button type="button" data-mv="' + id + '" data-d="1" aria-label="Descendre"' + (i === prefs.order.length - 1 ? " disabled" : "") + ">▼</button></span></div>";
+    }).join("") + "</div>" + '<p class="muted small">' + prefs.on.length + " outil" + (prefs.on.length > 1 ? "s" : "") + " affiché" + (prefs.on.length > 1 ? "s" : "") + ".</p>";
+  }
+  if (pick) {
+    pick.addEventListener("change", function (e) {
+      var c = e.target.closest("[data-on]"); if (!c) return; var id = c.dataset.on, k = prefs.on.indexOf(id);
+      if (c.checked && k < 0) prefs.on.push(id); else if (!c.checked && k >= 0) prefs.on.splice(k, 1);
+      pSave(); applyPrefs();
+    });
+    pick.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-mv]"); if (!b || b.disabled) return; var id = b.dataset.mv, i = prefs.order.indexOf(id), j = i + (+b.dataset.d);
+      if (j < 0 || j >= prefs.order.length) return; prefs.order.splice(i, 1); prefs.order.splice(j, 0, id); pSave(); applyPrefs();
+    });
+  }
+  document.getElementById("tl-choose").addEventListener("click", function () {
+    var b = document.querySelector('[data-go="outils"]');
+    var m = document.getElementById("mascot"); if (m) m.click();
+    setTimeout(function () { var r = document.querySelector('[data-go="outils"]'); if (r) r.click(); }, 0);
+  });
+  applyPrefs();
+
+  /* appui long sur un outil : on le glisse pour changer l'ordre */
+  var drag = null, press = null, swallow = false;
+  function visibles() { return Array.prototype.filter.call(list.children, function (c) { return !c.hidden; }).sort(function (a, b) { return (+a.style.order) - (+b.style.order); }); }
+  list.addEventListener("pointerdown", function (e) {
+    var s = e.target.closest("summary"); if (!s || e.button > 0) return;
+    var el = s.parentNode, x = e.clientX, y = e.clientY, pid = e.pointerId;
+    clearTimeout(press);
+    press = setTimeout(function () {
+      drag = { el: el, pid: pid, y: y }; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+      if (el.open) el.open = false;
+    }, 450);
+    var cancel = function (ev) { if (!drag && Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) > 8) { clearTimeout(press); } };
+    document.addEventListener("pointermove", cancel, { once: false });
+    var up = function () { clearTimeout(press); document.removeEventListener("pointermove", cancel); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up); };
+    document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return; var el = drag.el, vs = visibles(), i = vs.indexOf(el);
+    el.style.transform = "translateY(" + (e.clientY - drag.y) + "px)";
+    var r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+    var o = vs[i - 1], n = vs[i + 1];
+    if (o && mid < o.getBoundingClientRect().top + o.getBoundingClientRect().height / 2) swap(el, o, e);
+    else if (n && mid > n.getBoundingClientRect().top + n.getBoundingClientRect().height / 2) swap(el, n, e);
+  });
+  function swap(a, b, e) {
+    var ia = prefs.order.indexOf(a.id.slice(3)), ib = prefs.order.indexOf(b.id.slice(3));
+    prefs.order[ia] = b.id.slice(3); prefs.order[ib] = a.id.slice(3);
+    var oa = a.style.order; a.style.order = b.style.order; b.style.order = oa;
+    drag.y = e.clientY; a.style.transform = "";
+  }
+  function endDrag() { if (!drag) return; drag.el.classList.remove("tl-drag"); drag.el.style.transform = ""; drag = null; pSave(); renderPick(); setTimeout(function () { swallow = false; }, 80); }
+  document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+  document.addEventListener("touchmove", function (e) { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
+  list.addEventListener("contextmenu", function (e) { if (e.target.closest("summary")) e.preventDefault(); });
+  /* le clic qui suit un glissement ne doit pas ouvrir/fermer la rubrique : on le bloque avant le gestionnaire d'ouverture */
+  list.addEventListener("click", function (e) { if (swallow && e.target.closest("summary")) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();

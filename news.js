@@ -8,6 +8,7 @@ window.RAT_NEWS = {
     { t: "À associer à un budget", d: "Une dépense sans catégorie reste en gris « à associer à un budget ». Onglet Budgets, touchez le bandeau orange, puis l'opération pour lui choisir son budget." },
     { t: "Opérations plus simples", d: "Touchez un compte pour ne voir que lui (retouchez pour tout revoir). Le compte choisi est proposé d'office quand vous ajoutez une opération, et la dernière saisie apparaît en premier." },
     { t: "Récurrents dans Opérations", d: "L'onglet Récurrents disparaît : dans Opérations, choisissez « Récurrentes » en haut pour les voir et les ajouter. Les onglets sont maintenant Accueil, Opérations, Budgets." },
+    { t: "Rubriques plus sobres", d: "Les petites flèches blanches des rubriques ont disparu : touchez une rubrique pour l'ouvrir, touchez-la encore pour la refermer." },
     { t: "Nouvelles icônes", d: "De nouveaux rats d'Or illustrent les comptes courant et épargne, les messages, l'aide au signalement et les autres écrans." },
     { t: "Listes déroulantes", d: "Retouchez la liste (ou touchez ailleurs) pour la refermer." },
     { t: "Graphique Évolution", d: "Touchez une barre verte ou rouge pour voir son montant." }

@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120436";
+const APP_VERSION = "0.26120437";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1081,7 +1081,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();

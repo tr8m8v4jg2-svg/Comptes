@@ -167,6 +167,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <h3 class="sgrp">Application</h3>
       <div class="scard">
         <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois, devise</small></span></button>
+        <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small>Choisir et ranger mes outils</small></span></button>
         <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>iPhone, iPad, Android</small></span></button>
       </div>
       <h3 class="sgrp">Données &amp; sécurité</h3>
@@ -211,6 +212,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
     <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
+    </div>
+    <div class="spane" data-pane="outils" hidden>
+      <h3 class="sgrp">Mes outils</h3>
+      <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Les flèches changent leur ordre (vous pouvez aussi garder le doigt appuyé sur un outil, dans l'onglet Outils, puis le glisser).</p>
+      <div id="tools-pick"></div>
     </div>
     <div class="spane" data-pane="affichage" hidden>
     <label class="field rowfield">Appareil
