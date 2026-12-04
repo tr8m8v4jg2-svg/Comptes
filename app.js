@@ -630,8 +630,8 @@ applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
 const curLang = () => window.ratLang || "fr";
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
-const CURS = { EUR: "€", USD: "$", GBP: "£" };
-const curCode = () => { const c = state && state.settings && state.settings.currency; return CURS[c] ? c : "EUR"; };
+const CURS = { EUR: "€" };                                                   // euro uniquement pour l'instant
+const curCode = () => "EUR";
 const numLocale = () => window.ratLocale ? window.ratLocale() : "fr-FR";
 const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: curCode(), currencyDisplay: "narrowSymbol" });
 const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120431";
+const APP_VERSION = "0.26120433";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -681,7 +681,7 @@ function render() {
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
-  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); applyCur();
+  $("#in-period-start").value = startDay(state); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
 }
@@ -913,7 +913,7 @@ function renderAccChips() {                                          // comptes 
 $("#f-acc-chips").addEventListener("click", e => {
   const b = e.target.closest("[data-fa]"); if (!b) return;
   const sel = $("#f-account"); sel.value = sel.value === b.dataset.fa ? "" : b.dataset.fa;
-  renderAccChips(); renderTransactions();
+  renderAccChips(); renderTransactions(); renderRecurring();
 });
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
@@ -1103,7 +1103,7 @@ function guideSteps() {
     { t: "Fixer un budget", d: "Un plafond par catégorie : l'appli vous prévient quand vous approchez de la limite.", btn: "Voir les budgets",
       done: Object.values(state.budgets || {}).some(m => m && Object.keys(m).length), go: () => goTab("budgets") },
     { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
-      done: state.recurring.length > 0, go: () => goTab("recurring") },
+      done: state.recurring.length > 0, go: () => { goTab("transactions"); setOpsMode("rec"); } },
     { t: "Verrouiller l'appli", d: "Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
       done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
     { t: "Créer votre compte en ligne", d: "Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.", btn: "Créer mon compte",
@@ -1179,7 +1179,6 @@ function showPane(p) {
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#in-cur").onchange = e => { state.settings.currency = e.target.value; save(); render(); toast("Devise : " + CURS[curCode()]); };
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
@@ -1469,7 +1468,7 @@ function openVir(tx, rec) {
   fillVirCat("");
   formVir.date.value = today(); formVir.label.value = "Virement";
   $("#vir-delete").hidden = !(tx || rec);
-  $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis l'onglet Récurrents
+  $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis Opérations › Récurrentes
   $("#vir-title").textContent = "Virement entre comptes";
   if (rec) {
     $("#vir-title").textContent = "Virement récurrent";
@@ -1700,18 +1699,25 @@ phBind(formRec);
 let editingRec = null;
 
 function renderRecurring() {
-  const t = today();
-  const list = state.recurring.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
-  const monthly = round2(state.recurring.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
-  $("#rec-summary").textContent = state.recurring.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
+  const t = today(), fa = $("#f-account").value, recs = fa ? state.recurring.filter(r => r.account === fa || r.to === fa) : state.recurring;      // le compte touché dans Opérations filtre aussi les récurrents
+  const list = recs.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
+  const monthly = round2(recs.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
+  $("#rec-summary").textContent = recs.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
   $("#rec-list").innerHTML = list.length
     ? list.map(r => {
         const nx = nextOccurrence(r, t);
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
         return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
       }).join("")
-    : `<li class="empty">Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…</li>`;
+    : `<li class="empty">${fa ? "Aucune opération récurrente pour ce compte." : "Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…"}</li>`;
 }
+let opsMode = "ops";
+function setOpsMode(m) {                                                      // Opérations | Récurrentes : même onglet, le compte touché reste sélectionné
+  opsMode = m; $("#view-transactions").classList.toggle("rec-mode", m === "rec");
+  document.querySelectorAll("#ops-mode button").forEach(b => { const on = b.dataset.opsmode === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  renderRecurring();
+}
+$("#ops-mode").addEventListener("click", e => { const b = e.target.closest("[data-opsmode]"); if (b) setOpsMode(b.dataset.opsmode); });
 function syncRecFreq() { $("#row-rec-day").hidden = formRec.freq.value === "weekly"; }
 formRec.freq.addEventListener("change", syncRecFreq);
 function openRec(rec) {
@@ -1730,6 +1736,7 @@ function openRec(rec) {
   } else {
     // début = premier jour de la période affichée : l'échéance déjà passée est comptée dans la période
     formRec.start.value = periodRange(state, periodKey(state, today()))[0]; formRec.day.value = new Date().getDate();
+    const fa = $("#f-account").value; if (fa && state.accounts.some(x => x.id === fa)) formRec.account.value = fa;      // le compte choisi dans Opérations est proposé d'office
   }
   syncRecFreq();
   openDlg(dlgRec);

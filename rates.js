@@ -1,0 +1,2 @@
+/* Taux de change de référence de la Banque centrale européenne (1 € = X devise). Mis à jour à chaque mise à jour du soir. */
+window.RAT_RATES = { date: "2026-12-03", source: "BCE", rates: { USD: 1.0827, GBP: 0.834, CHF: 0.9187, CAD: 1.5439, AUD: 1.6363, JPY: 173.61, CNY: 7.2094, SEK: 11.2225, NOK: 10.677, DKK: 7.4733, PLN: 4.4325, CZK: 24.331, HUF: 369.48, RON: 5.342, TRY: 55.0911, INR: 100.6625, BRL: 6.0878, MXN: 21.2791, ZAR: 18.7806, SGD: 1.4007, HKD: 8.4807, KRW: 1430.79, NZD: 2.0041, ILS: 3.537 } };

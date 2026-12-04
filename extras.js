@@ -12,6 +12,10 @@
     "@keyframes xtpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
     "#xt-tip h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-tip .xt-m{width:64px;height:auto;flex:none}#xt-tip p{margin:0 0 10px;line-height:1.45;font-size:.98rem}#xt-tip ol{margin:0 0 14px;padding-left:1.3em;line-height:1.5;font-size:.98rem}" +
     "#xt-tip .xt-act{display:flex;flex-direction:column;gap:8px}#xt-tip button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#e0f1ec;color:#00614f;transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s}" +
+    "#xt-news{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,26,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}#xt-news[hidden]{display:none}" +
+    "#xt-news .xt-box{background:#fff;color:#16302a;border-radius:20px;padding:22px 20px 18px;max-width:400px;width:100%;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit}" +
+    "#xt-news h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-news .xt-m{width:64px;height:auto;flex:none}#xt-news p{margin:0 0 6px}#xt-news ul{margin:0;padding-left:1.1em;line-height:1.45;font-size:.95rem}#xt-news li{margin-bottom:8px}#xt-news .xt-act{margin-top:12px}" +
+    "#xt-news button{width:100%;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#00836a;color:#fff;transition:transform .16s,filter .16s}#xt-news button:active{transform:scale(.94);filter:brightness(.82)}" +
     "#xt-tip button.pri{background:#00836a;color:#fff}#xt-tip button:active{transform:scale(.94);filter:brightness(.82)}";
   document.head.appendChild(st);
 
@@ -67,7 +71,31 @@
     };
     return d;
   }
+  /* ---- (3) « Rat d'Or a été mis à jour » : une seule fois après chaque mise à jour du soir ---- */
+  var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false, newsDone = false;
+  try {
+    if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
+      if (localStorage.getItem(nkey) === null && localStorage.getItem("suivi-comptes-v1") === null) localStorage.setItem(nkey, NEWS.id);   // première installation : rien à annoncer
+      else newsPending = true;
+    }
+  } catch (x) {}
+  function buildNews() {
+    var d = document.createElement("div"); d.id = "xt-news"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.hidden = true;
+    var h = '<div class="xt-box"><h3><img src="mascot-accueil.png" alt="" class="xt-m"><span>' + NEWS.title + '</span></h3>';
+    if (NEWS.items && NEWS.items.length) h += '<p style="margin-bottom:4px"><b>Du nouveau :</b></p><ul class="xt-list">' + NEWS.items.map(function (i) { return "<li><b>" + i.t + "</b><br>" + i.d + "</li>"; }).join("") + "</ul>";
+    if (NEWS.fixes && NEWS.fixes.length) h += '<p style="margin:10px 0 4px"><b>Corrections :</b></p><ul class="xt-list">' + NEWS.fixes.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>";
+    d.innerHTML = h + '<div class="xt-act"><button type="button" class="pri" id="xt-news-ok">Compris</button></div></div>';
+    document.body.appendChild(d);
+    $("#xt-news-ok").onclick = function () { d.hidden = true; newsDone = true; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} };
+    return d;
+  }
+  var ntries = 0, niv = setInterval(function () {
+    if (!newsPending || ++ntries > 600) { newsDone = true; return clearInterval(niv); }
+    if (!ready() || !document.body) return;
+    clearInterval(niv); (document.getElementById("xt-news") || buildNews()).hidden = false;
+  }, 800);
   var tries = 0, iv = setInterval(function () {
+    if (newsPending && !newsDone) return;
     if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
     if (!ready() || !document.body) return;
     clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {}
