@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120420";
+const APP_VERSION = "0.26120421";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1030,7 +1030,7 @@ function renderHome() {
   const m = syncMetaLoad();
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
   $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
-  $("#home-about-sub").textContent = "Version " + APP_VERSION;
+  $("#home-about-sub").textContent = "Version " + APP_VERSION + (isBeta() ? " · bêta" : "");
 }
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
 const guideGet = () => { try { return JSON.parse(lsGet("rat-guide")) || null; } catch (e) { return null; } };
@@ -3109,7 +3109,7 @@ document.addEventListener("visibilitychange", () => {
 let storageOk = true;
 try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); } catch (e) { storageOk = false; }
 $("#gate-version").textContent = "Version " + APP_VERSION + (document.documentElement.classList.contains("is-beta") ? " · bêta" : "");
-$("#app-version").textContent = "Version " + APP_VERSION + (storageOk ? " · stockage OK" : " · STOCKAGE BLOQUÉ");
+$("#app-version").textContent = "Version " + APP_VERSION + (isBeta() ? " · bêta" : "") + (storageOk ? " · stockage OK" : " · STOCKAGE BLOQUÉ");
 if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne seront pas conservées. Ouvrez l'appli depuis l'icône de l'écran d'accueil, hors navigation privée.");
 
 /* ===================== Hors ligne ===================== */
