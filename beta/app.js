@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.04.04";
+const APP_VERSION = "0.26.12.04.05";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2876,7 +2876,7 @@ function bugAdminChan() {
   const beta = isBeta();
   $("#ba-chan").textContent = beta ? "Vous êtes sur la version BÊTA (visible par vous seul). Les utilisateurs ont la version publique." : "Vous êtes sur la version PUBLIQUE (celle des utilisateurs). La version bêta, avec les nouveautés, est à part.";
   $("#ba-chan-link").textContent = beta ? "Ouvrir la version publique" : "Ouvrir la version bêta";
-  $("#ba-chan-link").href = beta ? baseUrl() : baseUrl() + "beta/";
+  $("#ba-chan-link").href = beta ? baseUrl() + "?public" : baseUrl() + "beta/";
 }
 function bugAdminRender() {
   bugAdminChan();

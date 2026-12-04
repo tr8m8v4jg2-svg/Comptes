@@ -19,6 +19,11 @@
 (function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;R.classList.add("beta-lock");
 try{var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";
 if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")R.classList.remove("beta-lock")})}catch(_){}})();</script>
+<script>/* Compte développeur : ouvre automatiquement la bêta (lien « ?public » dans la bêta pour revenir à la version publique) */
+(function(){try{if(/\/beta\/?(index\.html)?$/.test(location.pathname))return;if(/[?&]public\b/.test(location.search))sessionStorage.setItem("rat-nobeta","1");var last="";
+function chk(){try{if(sessionStorage.getItem("rat-nobeta"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
+crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")location.replace("beta/")})}catch(_){}}
+chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}catch(_){}})();</script>
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
