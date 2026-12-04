@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120408";
+const APP_VERSION = "0.26120409";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3030,6 +3030,7 @@ document.addEventListener("visibilitychange", () => {
 /* ===================== Diagnostic ===================== */
 let storageOk = true;
 try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); } catch (e) { storageOk = false; }
+$("#gate-version").textContent = "Version " + APP_VERSION + (document.documentElement.classList.contains("is-beta") ? " · bêta" : "");
 $("#app-version").textContent = "Version " + APP_VERSION + (storageOk ? " · stockage OK" : " · STOCKAGE BLOQUÉ");
 if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne seront pas conservées. Ouvrez l'appli depuis l'icône de l'écran d'accueil, hors navigation privée.");
 
