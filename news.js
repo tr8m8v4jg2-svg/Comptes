@@ -12,5 +12,5 @@ window.RAT_NEWS = {
     { t: "Listes déroulantes", d: "Retouchez la liste (ou touchez ailleurs) pour la refermer." },
     { t: "Graphique Évolution", d: "Touchez une barre verte ou rouge pour voir son montant." }
   ],
-  fixes: ["Les bugs d'affichage remontés ont été corrigés.", "L'application est pour l'instant en français et en euros."]
+  fixes: ["Les onglets du bas ne flottent plus au-dessus du clavier : ils se cachent pendant la saisie.", "Les bugs d'affichage remontés ont été corrigés.", "L'application est pour l'instant en français et en euros."]
 };
