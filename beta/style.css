@@ -703,3 +703,24 @@ summary::marker{content:""}
 .ba-dot[hidden]{display:none}
 .ba-new{font-style:normal;background:#e03131;color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:auto;align-self:center;white-space:nowrap}
 .ba-new[hidden]{display:none}
+/* Opérations : modes Récurrentes / Budgets, pages de 10 opérations */
+#ops-bud{display:none}
+#view-transactions.bud-mode #ops-bud{display:block}
+#view-transactions.bud-mode #f-search,#view-transactions.bud-mode #f-acc-chips,#view-transactions.bud-mode #f-category,#view-transactions.bud-mode #f-period,#view-transactions.bud-mode #tx-summary,#view-transactions.bud-mode #f-saved,#view-transactions.bud-mode .tx-tools,#view-transactions.bud-mode #tx-list,#view-transactions.bud-mode #tx-pager,#view-transactions.bud-mode #sel-bar{display:none}
+#view-transactions.rec-mode #tx-pager{display:none}
+#ops-bud .bud-h{margin:6px 2px 4px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px}
+.pager[hidden]{display:none}
+.pager span{font-size:14px;color:var(--muted);text-align:center;flex:1}
+.pager button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pager button[disabled]{opacity:.35;cursor:default}
+.ops-mode button{font-size:13.5px}
+#ops-mode button.alert-warn::after,#ops-mode button.alert-over::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:middle;background:#e69a1a}
+#ops-mode button.alert-over::after{background:var(--neg)}
+/* Épargne */
+#sav-root .sav-total{margin-bottom:10px}
+#sav-root .sav-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+#sav-root .sav-actions .btn{flex:1;min-width:150px}
+#sav-root .sav-card{margin-bottom:12px}
+#sav-root .sav-row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+#sav-root .sav-ops li{cursor:pointer}

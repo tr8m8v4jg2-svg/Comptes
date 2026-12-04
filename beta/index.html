@@ -62,7 +62,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
+  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="savings"><img src="mascot-budgets.png" alt=""></span></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -123,7 +123,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div class="filters">
       <input type="search" id="f-search" placeholder="Rechercher…">
       <div id="f-acc-chips" class="acc-chips" role="group" aria-label="Compte"></div>
-      <div class="seg2 ops-mode" id="ops-mode" role="group" aria-label="Type d'opérations"><button type="button" data-opsmode="ops" class="on">Opérations</button><button type="button" data-opsmode="rec">Récurrentes</button></div>
+      <div class="seg2 ops-mode" id="ops-mode" role="group" aria-label="Type d'opérations"><button type="button" data-opsmode="ops" class="on">Opérations</button><button type="button" data-opsmode="rec">Récurrentes</button><button type="button" data-opsmode="bud">Budgets</button></div>
       <select id="f-account" hidden></select>
       <select id="f-category"></select>
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
@@ -132,17 +132,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div id="f-saved" class="f-saved"></div>
     <div class="tx-tools"><button type="button" class="pill" id="f-select" aria-pressed="false">☑ Sélectionner</button><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
     <ul id="tx-list" class="tx-list"></ul>
-    <div id="ops-rec">
-    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
-    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
-    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
-    <ul id="rec-list" class="tx-list"></ul>
-    </div>
-  </section>
-
-  <!-- Budgets -->
-  <section id="view-budgets" class="view">
-    <h2>Budget de la période</h2>
+    <div id="tx-pager" class="pager" hidden></div>
+    <div id="ops-bud">
+    <h3 class="bud-h">Budget de la période</h3>
     <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</p>
     <div id="budget-alert" class="alert" hidden></div>
     <ul id="budget-alert-list" class="alert-list" hidden></ul>
@@ -155,7 +147,17 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button class="btn">Ajouter</button>
       </form>
     </div></details>
+    </div>
+    <div id="ops-rec">
+    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
+    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
+    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
+    <ul id="rec-list" class="tx-list"></ul>
+    </div>
   </section>
+
+  <!-- Épargne -->
+  <section id="view-savings" class="view"><div id="sav-root"></div></section>
 
   <!-- Données -->
   <section id="view-tools" class="view"><div id="tools-root"></div></section>
@@ -371,7 +373,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <nav class="tabs">
   <button data-view="dashboard" class="active" style="--c:#00836a;--ix:-15;--iy:-10;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8v8H3Z" fill="#00836a"/><path d="M12 4 3 12h3l6-5.3L18 12h3Z" fill="#e69a1a"/><rect x="10" y="14" width="4" height="6" fill="#fff"/></svg></span><span class="lb">Accueil</span></button>
   <button data-view="transactions" style="--c:#2f8fd8;--ix:-30;--iy:-20;--is:100"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2f8fd8"/><path d="M6 9h10M13 6l3 3-3 3M18 15H8M11 12l-3 3 3 3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Opérations</span></button>
-  <button data-view="budgets" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v9.5h9.5A9.5 9.5 0 1 1 12 2.5Z" fill="#8a5cf6"/><path d="M14.5 2.8a9.5 9.5 0 0 1 6.7 6.7h-6.7Z" fill="#e69a1a"/><circle cx="9" cy="14" r="2.3" fill="#fff" opacity=".9"/></svg></span><span class="lb">Budgets</span></button>
+  <button data-view="savings" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11.5" cy="13.5" rx="8" ry="6.2" fill="#8a5cf6"/><circle cx="19" cy="11" r="2.6" fill="#8a5cf6"/><circle cx="9" cy="6" r="2.4" fill="#e69a1a"/><rect x="7" y="18" width="2.4" height="3" rx="1" fill="#8a5cf6"/><rect x="13.5" y="18" width="2.4" height="3" rx="1" fill="#8a5cf6"/><circle cx="16" cy="12" r="1" fill="#fff"/></svg></span><span class="lb">Épargne</span></button>
   <button data-view="tools" style="--c:#e69a1a;--ix:-14;--iy:-8;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="3.2" fill="#e69a1a"/><rect x="6.2" y="5.6" width="11.6" height="4.4" rx="1.2" fill="#fff" opacity=".92"/><g fill="#fff"><circle cx="8" cy="13.4" r="1.15"/><circle cx="12" cy="13.4" r="1.15"/><circle cx="16" cy="13.4" r="1.15"/><circle cx="8" cy="17.2" r="1.15"/><circle cx="12" cy="17.2" r="1.15"/><circle cx="16" cy="17.2" r="1.15"/></g></svg></span><span class="lb">Outils</span></button>
 </nav>
 
