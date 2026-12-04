@@ -606,3 +606,9 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 .card .cav{display:block;margin-top:2px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:0}
 .card .cav.neg{color:var(--neg,#c0392b)}
 #accounts .card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+
+/* Évolution : échelle + info au toucher */
+#trend-svg text.ax{font-size:8.5px;fill:var(--muted);opacity:.9}
+.trend-info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;min-height:22px;margin:6px 2px 4px;font-size:13px;color:var(--muted)}
+.trend-info b{color:var(--ink)}
+.trend-info .pos{color:var(--pos);font-weight:600}.trend-info .neg{color:var(--neg);font-weight:600}
