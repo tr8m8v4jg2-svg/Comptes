@@ -7,7 +7,6 @@ const TRANSFER = "Virement";
 
 const NOCAT = "À définir";                                          // dépense sans catégorie choisie : à associer à un budget plus tard
 const isNoCat = c => !c || c === NOCAT || c === "Hors budget";       // « Hors budget » = ancien nom, repris tel quel
-const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</span>` : esc(c);
 const created = t => t.ts || t.at || 0;                 // moment où l'opération a été saisie (pour l'ordre d'affichage à date égale)
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100 + 0; // « + 0 » évite l'affichage de -0
@@ -638,6 +637,7 @@ const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: cu
 const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</span>` : esc(c);
 const today = () => ymd(new Date()); // date locale (et non UTC)
 const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
 const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120430";
+const APP_VERSION = "0.26120431";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
