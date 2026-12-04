@@ -95,7 +95,7 @@ window.RAT_CONTENT.fr = {
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
-    { i: "🧮", beta: true, t: "La boîte à outils", p: [
+    { i: "🧮", t: "La boîte à outils", p: [
       "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes.",
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
