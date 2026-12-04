@@ -553,3 +553,183 @@ img{-webkit-user-drag:none}
 .ba-it .chk{flex:1;min-width:0;word-break:break-word}
 .ba-it .linkbtn{flex:none;color:#cf4040}
 .btn:disabled{opacity:.45}
+/* Version bêta (réservée au développeur) : bandeau discret en haut à gauche */
+/* la version bêta a exactement le même affichage que la publique : elle se reconnaît à « · bêta » dans le numéro de version */
+/* Bêta verrouillée tant que le compte développeur n'est pas reconnu */
+#beta-block{display:none}
+html.beta-lock body>*:not(#beta-block):not(script),html.beta-lock.gated body>*:not(#beta-block):not(script){display:none!important}
+html.beta-lock body>#beta-block#beta-block{display:flex!important;position:fixed;inset:0;z-index:2147483647;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b3d33;color:#fff;font-family:system-ui,sans-serif}
+#beta-block a{color:#fff;text-decoration:underline;font-weight:700}
+.goal .goalmo{margin-top:6px}.goal .goalmo b{color:var(--accent,#00614f)}
+.projets{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#d5e3de)}
+.projets .proj{padding:10px 0;border-top:1px solid var(--line,#e3ece8);cursor:pointer}
+.projets .proj:first-of-type{border-top:0}
+.projets .pn{font-weight:700}
+.projets .goalmo.tot{margin-top:6px;padding-top:8px;border-top:1px solid var(--line,#e3ece8)}
+.modal .actions #proj-del{margin-right:auto;color:#cf4040}
+.projets>.fc-line:first-child{align-items:center}
+.projets .linkbtn[data-proj-add]{color:#00614f;font-weight:700;text-decoration:none;background:#e0f1ec;border:0;border-radius:999px;padding:4px 14px;min-height:36px}
+/* Retour visuel à l'appui (ajouté par app.js : classe .pressed ; :active en complément pour la souris) */
+button,.srow,.card,.chip-f,a[href],summary,[role="button"],.tabs button,.proj,li[data-edit-tx]{transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s ease,background-color .16s ease,box-shadow .16s ease}
+.pressed,button:not(:disabled):active{transform:scale(.94);filter:brightness(.86);transition-duration:.06s}
+.btn.pressed,.btn:not(:disabled):active{transform:scale(.95) translateY(1px);filter:brightness(.8);box-shadow:inset 0 3px 8px rgba(0,0,0,.28)}
+.btn.ghost.pressed,.btn.ghost:active{filter:brightness(.9);box-shadow:inset 0 3px 8px rgba(0,60,50,.22)}
+.srow.pressed,.srow:active{transform:scale(.985);filter:none;background:var(--accent-soft);box-shadow:inset 0 0 0 2px rgba(0,131,106,.28)}
+.card.pressed,.card:active{transform:scale(.965);filter:brightness(.93)}
+.tabs .pressed,.tabs button:active{transform:scale(.86);filter:brightness(.8)}
+.fab.pressed,.fab:active,#fab.pressed,#fab:active{transform:scale(.88);filter:brightness(.8)}
+li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;background:var(--accent-soft)}
+.linkbtn.pressed,.chip-f.pressed{transform:scale(.92);filter:brightness(.82)}
+@media (prefers-reduced-motion:reduce){.pressed,button:active{transform:none!important}button,.srow,.card{transition:filter .1s,background-color .1s}}
+.ver-foot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;color:rgba(255,255,255,.65);font-size:12px;letter-spacing:.03em;pointer-events:none}
+
+/* Compte épargne : taux d'intérêt */
+.ratein{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted,#5b7a72)}
+.ratein input{width:5.2em;padding:6px 8px;border:1px solid rgba(0,0,0,.18);border-radius:10px;font:inherit;text-align:right;background:var(--card,#fff);color:inherit}
+
+/* Rubriques repliables de l'accueil : zone de toucher confortable + bouton Fermer */
+.fold>summary{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fold-close{display:block;width:100%;margin-top:8px;padding:11px 12px;border:0;border-radius:12px;background:var(--accent-soft,#e0f1ec);color:var(--accent,#00836a);font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
+
+/* Opération pas encore arrivée */
+.soon{color:var(--muted,#6b8780);font-style:italic}
+
+/* Barre d'onglets toujours au-dessus du contenu qui défile (rien ne doit déborder dessus) */
+.tabs{z-index:9}
+
+/* Solde à venir, sous le solde du compte */
+.fc-line.avenir{margin-top:-4px;padding-bottom:6px;border-bottom:1px dashed var(--line);color:var(--muted)}
+.fc-line.avenir b{font-weight:600;color:var(--ink)}
+.fc-line.avenir small{display:block;font-size:.78em;font-weight:400}
+
+/* Carte de compte : solde à venir en petit sous le solde */
+.card .cav{display:block;margin-top:2px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.card .cav.neg{color:var(--neg,#c0392b)}
+#accounts .card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+
+/* Évolution : échelle + info au toucher */
+#trend-svg text.ax{font-size:8.5px;fill:var(--muted);opacity:.9}
+.trend-info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;min-height:22px;margin:6px 2px 4px;font-size:13px;color:var(--muted)}
+.trend-info b{color:var(--ink)}
+.trend-info .pos{color:var(--pos);font-weight:600}.trend-info .neg{color:var(--neg);font-weight:600}
+
+/* Version bêta : liseré orange + pastille « BÊTA » collés à la barre d'onglets (net, hors de la zone de l'heure) */
+html.is-beta .tabs{border-top:3px solid #d9822b}
+html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;transform:translateX(-50%);background:#d9822b;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;padding:3px 9px;border-radius:8px 8px 0 0;pointer-events:none}
+
+/* Opérations : comptes à toucher */
+.acc-chips{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;margin:0 0 2px;scrollbar-width:none;flex:1 1 100%}
+.acc-chips::-webkit-scrollbar{display:none}
+.acc-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;max-width:70vw}
+.acc-chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.acc-chip .ci img.emo{width:1.5em;height:1.5em;margin:-.2em 0}
+
+/* Budgets : rubrique « À associer à un budget » (hors liste des budgets) */
+.aclasser-box{margin:10px 0 12px;border:1.5px dashed #d9822b;background:rgba(217,130,43,.09);border-radius:14px;padding:4px 10px 8px}
+.acl-btn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.acl-btn b{display:block;color:#b8651a}
+.acl-btn small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.acl-btn i{font-style:normal;color:#b8651a;font-size:1.1rem}
+.acl-grp .catdet{margin:4px 0 8px}
+.hors-lbl{font-weight:600;color:var(--muted)}
+.hors-lbl small{font-weight:400;font-size:.8em}
+
+/* Pas encore de catégorie : gris, comme un champ à remplir */
+select[name=category].ph{color:var(--muted)}
+select[name=category] option{color:var(--ink,#16302a)}
+select[name=category] option[value=""]{color:#8a9a95}
+.nocat{color:var(--muted);font-style:italic}
+
+/* Opérations | Récurrentes */
+.ops-mode{grid-column:1/-1}
+#ops-rec{display:none}
+#view-transactions.rec-mode #ops-rec{display:block}
+#view-transactions.rec-mode #f-category,#view-transactions.rec-mode #f-period,#view-transactions.rec-mode #tx-summary,#view-transactions.rec-mode #f-saved,#view-transactions.rec-mode .tx-tools,#view-transactions.rec-mode #tx-list{display:none}
+#ops-rec .rec-actions{margin-top:4px}
+
+/* Boîte à outils : réservée à la bêta tant qu'elle n'est pas validée */
+#tools-root h2{margin:14px 2px 4px}
+.tool{margin-top:10px}
+.tool .accbody label{display:block;margin-top:10px;font-size:14px}
+.tool .accbody input,.tool .accbody select{display:block;width:100%;margin-top:4px;box-sizing:border-box}
+.tl-out{margin-top:12px}
+.tl-big{background:var(--accent-soft,#e0f1ec);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:center}
+.tl-big b{display:block;font-size:1.7rem;color:var(--accent,#00836a);line-height:1.2}
+.tl-big small{display:block;color:var(--muted);font-size:12.5px}
+.tl-line{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line)}
+.tl-line span{color:var(--muted)}
+.tl-line b{text-align:right;flex:none}
+.tl-line.tot{border-bottom:0;font-size:1.02rem}.tl-line.tot span{color:inherit;font-weight:600}
+.tl-det{margin-top:10px}.tl-det summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}
+.tl-tw{overflow-x:auto}.tl-tw table{width:100%;border-collapse:collapse;font-size:13px}
+.tl-tw th,.tl-tw td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}.tl-tw th:first-child,.tl-tw td:first-child{text-align:left}
+.tl-conv{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:8px}
+.tl-conv input,.tl-conv select{margin-top:0!important}
+.tl-swap{text-align:center;margin:6px 0 0}.tl-swap button{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.tl-sp-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tl-sp-add input,.tl-sp-add select{margin-top:0!important}.tl-sp-add .btn{grid-column:1/-1}
+.tl-sp-list{list-style:none;margin:10px 0 0;padding:0}
+.tl-sp-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.tl-sp-list button{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 10px;cursor:pointer}
+body:has(#view-tools.active) .fab{display:none}
+/* flèches des rubriques masquées (la rubrique s'ouvre et se ferme toujours en la touchant) */
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
+.fold>summary::after,.fcd>summary::before{content:none!important;display:none!important}
+/* boîte à outils : liste ordonnable */
+#tl-list{display:flex;flex-direction:column}
+#tl-list>details[hidden]{display:none}
+#tl-list>details.tool>summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#tl-list>details.tl-drag{position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.35);transform-origin:center;opacity:.96;outline:2px solid var(--accent)}
+#tl-list>details.tl-drag>summary{touch-action:none}
+.tl-empty{padding:18px 4px}
+#tl-choose{margin:14px 0 6px;width:100%}
+.tl-prow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tl-prow:last-child{border-bottom:0}
+.tl-prow label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-weight:600;cursor:pointer}
+.tl-prow input[type=checkbox]{width:22px;height:22px;flex:none}
+.tl-mv{display:flex;gap:6px;flex:none}
+.tl-mv button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px}
+.tl-mv button[disabled]{opacity:.3}
+/* Opérations : bascule sur toute la largeur, filtres alignés */
+.ops-mode{display:flex;width:100%;box-sizing:border-box}
+.ops-mode button{flex:1;padding-left:8px;padding-right:8px}
+.filters #f-category{grid-column:1/-1}
+
+/* pastille « nouveau signalement » (développeur seulement) */
+.ba-dot{position:absolute;top:10px;left:10px;z-index:6;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e03131;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #0c3b2e;pointer-events:none}
+.ba-dot[hidden]{display:none}
+.ba-new{font-style:normal;background:#e03131;color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:auto;align-self:center;white-space:nowrap}
+.ba-new[hidden]{display:none}
+/* Opérations : modes Récurrentes / Budgets, pages de 10 opérations */
+#ops-bud{display:none}
+#view-transactions.bud-mode #ops-bud{display:block}
+#view-transactions.bud-mode #f-search,#view-transactions.bud-mode #f-acc-chips,#view-transactions.bud-mode #f-category,#view-transactions.bud-mode #f-period,#view-transactions.bud-mode #tx-summary,#view-transactions.bud-mode #f-saved,#view-transactions.bud-mode .tx-tools,#view-transactions.bud-mode #tx-list,#view-transactions.bud-mode #tx-pager,#view-transactions.bud-mode #sel-bar{display:none}
+#view-transactions.rec-mode #tx-pager{display:none}
+#ops-bud .bud-h{margin:6px 2px 4px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px}
+.pager[hidden]{display:none}
+.pager span{font-size:14px;color:var(--muted);text-align:center;flex:1}
+.pager button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.pager button[disabled]{opacity:.35;cursor:default}
+.ops-mode button{font-size:13.5px}
+#ops-mode button.alert-warn::after,#ops-mode button.alert-over::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:middle;background:#e69a1a}
+#ops-mode button.alert-over::after{background:var(--neg)}
+/* Épargne */
+#sav-root .sav-total{margin-bottom:10px}
+#sav-root .sav-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+#sav-root .sav-actions .btn{flex:1;min-width:150px}
+#sav-root .sav-card{margin-bottom:12px}
+#sav-root .sav-row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+#sav-root .sav-ops li{cursor:pointer}
+
+#ops-mode{margin:0 0 10px}
+#sav-root .sav-card>summary{list-style:none;cursor:pointer;min-height:28px;align-items:center}
+#sav-root .sav-card>summary::-webkit-details-marker{display:none}
+#sav-root .sav-card>summary::after{content:none}
+#sav-root .sav-card[open]>summary{margin-bottom:6px}
+#sav-root .sav-ops li{display:block;padding:0}
+body:has(#view-savings.active) .fab{display:none}
+#sav-root .sav-row .linkbtn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 2px}

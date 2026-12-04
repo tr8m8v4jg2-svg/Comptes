@@ -12,6 +12,10 @@
     "@keyframes xtpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
     "#xt-tip h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-tip .xt-m{width:64px;height:auto;flex:none}#xt-tip p{margin:0 0 10px;line-height:1.45;font-size:.98rem}#xt-tip ol{margin:0 0 14px;padding-left:1.3em;line-height:1.5;font-size:.98rem}" +
     "#xt-tip .xt-act{display:flex;flex-direction:column;gap:8px}#xt-tip button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#e0f1ec;color:#00614f;transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s}" +
+    "#xt-news{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,26,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}#xt-news[hidden]{display:none}" +
+    "#xt-news .xt-box{background:#fff;color:#16302a;border-radius:20px;padding:22px 20px 18px;max-width:400px;width:100%;max-height:86vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit}" +
+    "#xt-news h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-news .xt-m{width:64px;height:auto;flex:none}#xt-news p{margin:0 0 6px}#xt-news ul{margin:0;padding-left:1.1em;line-height:1.45;font-size:.95rem}#xt-news li{margin-bottom:8px}#xt-news .xt-act{margin-top:12px}" +
+    "#xt-news button{width:100%;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#00836a;color:#fff;transition:transform .16s,filter .16s}#xt-news button:active{transform:scale(.94);filter:brightness(.82)}" +
     "#xt-tip button.pri{background:#00836a;color:#fff}#xt-tip button:active{transform:scale(.94);filter:brightness(.82)}";
   document.head.appendChild(st);
 
@@ -67,10 +71,97 @@
     };
     return d;
   }
+  /* ---- (3) « Rat d'Or a été mis à jour » : une seule fois après chaque mise à jour du soir ---- */
+  var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false, newsDone = false;
+  try {
+    if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
+      if (localStorage.getItem(nkey) === null && localStorage.getItem("suivi-comptes-v1") === null) localStorage.setItem(nkey, NEWS.id);   // première installation : rien à annoncer
+      else newsPending = true;
+    }
+  } catch (x) {}
+  function buildNews() {
+    var d = document.createElement("div"); d.id = "xt-news"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.hidden = true;
+    var h = '<div class="xt-box"><h3><img src="mascot-accueil.png" alt="" class="xt-m"><span>' + NEWS.title + '</span></h3>';
+    if (NEWS.items && NEWS.items.length) h += '<p style="margin-bottom:4px"><b>Du nouveau :</b></p><ul class="xt-list">' + NEWS.items.map(function (i) { return "<li><b>" + i.t + "</b><br>" + i.d + "</li>"; }).join("") + "</ul>";
+    if (NEWS.fixes && NEWS.fixes.length) h += '<p style="margin:10px 0 4px"><b>Corrections :</b></p><ul class="xt-list">' + NEWS.fixes.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>";
+    d.innerHTML = h + '<div class="xt-act"><button type="button" class="pri" id="xt-news-ok">Compris</button></div></div>';
+    document.body.appendChild(d);
+    $("#xt-news-ok").onclick = function () { d.hidden = true; newsDone = true; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} };
+    return d;
+  }
+  var ntries = 0, niv = setInterval(function () {
+    if (!newsPending || ++ntries > 600) { newsDone = true; return clearInterval(niv); }
+    if (!ready() || !document.body) return;
+    clearInterval(niv); (document.getElementById("xt-news") || buildNews()).hidden = false;
+  }, 800);
   var tries = 0, iv = setInterval(function () {
+    if (newsPending && !newsDone) return;
     if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
     if (!ready() || !document.body) return;
     clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {}
     var d = $("#xt-tip") || build(); d.hidden = false;
   }, 800);
+})();
+
+/* Listes déroulantes : un nouveau toucher sur la liste (ou ailleurs) la referme */
+(function () {
+  var pop = null, cur = null;
+  var css = document.createElement("style");
+  css.textContent = ".xs-pop{position:fixed;z-index:9500;background:var(--card,#fff);color:var(--ink,#16302a);border:1px solid var(--line,#d5dcd9);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.xs-pop button{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid var(--line,#e6ebe9);background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}.xs-pop button:last-child{border-bottom:0}.xs-pop button[aria-selected=true]{font-weight:700;background:rgba(46,125,100,.12)}.xs-pop button[disabled]{opacity:.45}";
+  document.head.appendChild(css);
+  function close() { if (pop) { pop.remove(); pop = null; } cur = null; }
+  function open(sel) {
+    close(); cur = sel;
+    var host = sel.closest("dialog,.modal") || document.body, r = sel.getBoundingClientRect(), vh = window.innerHeight;
+    pop = document.createElement("div"); pop.className = "xs-pop"; pop.setAttribute("role", "listbox");
+    Array.prototype.forEach.call(sel.options, function (o, i) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent; b.disabled = o.disabled;
+      b.setAttribute("role", "option"); b.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
+      b.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var ch = sel.selectedIndex !== i; sel.selectedIndex = i; close();
+        if (ch) { sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+      });
+      pop.appendChild(b);
+    });
+    host.appendChild(pop);
+    var h = Math.min(pop.scrollHeight, Math.floor(vh * 0.5)), below = vh - r.bottom - 8, top = below >= h || below >= r.top ? r.bottom + 4 : r.top - h - 4;
+    if (top + h > vh - 8) { h = vh - 8 - top; } if (top < 8) { top = 8; h = Math.min(h, vh - 16); }
+    pop.style.cssText += ";left:" + Math.max(8, Math.min(r.left, window.innerWidth - r.width - 8)) + "px;width:" + r.width + "px;top:" + top + "px;max-height:" + h + "px";
+    var sb = pop.querySelector("[aria-selected=true]"); if (sb) pop.scrollTop = Math.max(0, sb.offsetTop - 44);
+  }
+  function selOf(e) { var t = e.target; return t && t.closest ? t.closest("select") : null; }
+  function intercept(e) { var s = selOf(e); if (s && !s.disabled && !s.hidden && s.options.length) e.preventDefault(); }
+  document.addEventListener("mousedown", intercept, true);
+  document.addEventListener("touchstart", function (e) { if (pop && !pop.contains(e.target) && !selOf(e)) close(); }, true);
+  document.addEventListener("click", function (e) {
+    var s = selOf(e);
+    if (s && !s.disabled && !s.hidden && s.options.length) { e.preventDefault(); e.stopPropagation(); if (cur === s) close(); else open(s); return; }
+    if (pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && pop) { close(); return; }
+    var s = e.target && e.target.tagName === "SELECT" ? e.target : null;
+    if (s && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cur === s ? close() : open(s); }
+  }, true);
+  window.addEventListener("scroll", function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
+  window.addEventListener("resize", close);
+})();
+
+/* Clavier ouvert : la barre d'onglets (et le bouton +) se cachent au lieu de flotter au-dessus du clavier */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = "body.kb-open .tabs,body.kb-open .fab{display:none!important}";
+  document.head.appendChild(st);
+  var TXT = /^(text|search|number|tel|email|url|password|date|time|datetime-local|month|week|)$/;
+  var timer = null;
+  function isField(e) { var t = e && e.tagName; return t === "TEXTAREA" || (t === "INPUT" && TXT.test((e.getAttribute("type") || "text").toLowerCase())); }
+  function set(on) { if (document.body) document.body.classList.toggle("kb-open", on); }
+  document.addEventListener("focusin", function (e) { clearTimeout(timer); set(isField(e.target)); });
+  document.addEventListener("focusout", function (e) { clearTimeout(timer); if (isField(e.relatedTarget)) return; timer = setTimeout(function () { set(isField(document.activeElement)); }, 150); });
+  /* filet de sécurité : fenêtre visuelle nettement plus petite que l'écran = clavier */
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
+    var kb = window.visualViewport.height < window.innerHeight * 0.8 && isField(document.activeElement);
+    if (!kb && !isField(document.activeElement)) set(false);
+  });
 })();

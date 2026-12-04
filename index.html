@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rat d'Or</title>
@@ -14,7 +14,11 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try{var _l=localStorage.getItem("rat-lang");if(_l&&_l!=="fr"){document.documentElement.classList.add("i18n-pending");setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},3000)}}catch(e){}</script>
+<script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
+<script>/* Version bêta : réservée au développeur (compte vérifié par empreinte, l'adresse n'apparaît pas dans le code) */
+(function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;R.classList.add("beta-lock");
+try{var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";
+if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")R.classList.remove("beta-lock")})}catch(_){}})();</script>
 <script>/* Compte développeur : ouvre automatiquement la bêta (lien « ?public » dans la bêta pour revenir à la version publique) */
 (function(){try{if(/\/beta\/?(index\.html)?$/.test(location.pathname))return;if(/[?&]public\b/.test(location.search))sessionStorage.setItem("rat-nobeta","1");var last="";
 function chk(){try{if(sessionStorage.getItem("rat-nobeta")||document.documentElement.classList.contains("gated"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
@@ -23,6 +27,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
+<div id="beta-block"><div><h2>Version bêta</h2><p>Cette version est réservée au développeur de l'application.</p><p>Si c'est vous : connectez-vous d'abord dans l'application publique avec votre compte, puis revenez ici.</p><p><a href="../">Ouvrir l'application</a></p></div></div>
 <div id="lock" hidden>
   <div class="lock-box">
     <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
@@ -53,10 +58,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </form>
     <button class="linkbtn dark" id="gate-forgot" type="button">Mot de passe oublié ?</button>
   </div>
+  <small class="ver-foot" id="gate-version"></small>
 </div>
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="recurring"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
+  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="savings"><img src="mascot-budgets.png" alt=""></span></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -114,9 +120,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 
   <!-- Transactions -->
   <section id="view-transactions" class="view">
+    <div class="seg2 ops-mode" id="ops-mode" role="group" aria-label="Type d'opérations"><button type="button" data-opsmode="ops" class="on">Opérations</button><button type="button" data-opsmode="rec">Récurrentes</button><button type="button" data-opsmode="bud">Budgets</button></div>
     <div class="filters">
+      <div id="f-acc-chips" class="acc-chips" role="group" aria-label="Compte"></div>
       <input type="search" id="f-search" placeholder="Rechercher…">
-      <select id="f-account"></select>
+      <select id="f-account" hidden></select>
       <select id="f-category"></select>
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
     </div>
@@ -124,23 +132,13 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div id="f-saved" class="f-saved"></div>
     <div class="tx-tools"><button type="button" class="pill" id="f-select" aria-pressed="false">☑ Sélectionner</button><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
     <ul id="tx-list" class="tx-list"></ul>
-  </section>
-
-  <!-- Récurrents -->
-  <section id="view-recurring" class="view">
-    <h2>Opérations récurrentes</h2>
-    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
-    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
-    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
-    <ul id="rec-list" class="tx-list"></ul>
-  </section>
-
-  <!-- Budgets -->
-  <section id="view-budgets" class="view">
-    <h2>Budget de la période</h2>
+    <div id="tx-pager" class="pager" hidden></div>
+    <div id="ops-bud">
+    <h3 class="bud-h">Budget de la période</h3>
     <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</p>
     <div id="budget-alert" class="alert" hidden></div>
     <ul id="budget-alert-list" class="alert-list" hidden></ul>
+    <div id="aclasser-box" class="aclasser-box" hidden></div>
     <div id="budgets"></div>
     <details class="acc store" id="cat-menu"><summary>🏷️ Catégories <span class="state" id="cat-count"></span></summary><div class="accbody">
       <div id="cat-manage" class="chips"></div>
@@ -149,17 +147,30 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button class="btn">Ajouter</button>
       </form>
     </div></details>
+    </div>
+    <div id="ops-rec">
+    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
+    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
+    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
+    <ul id="rec-list" class="tx-list"></ul>
+    </div>
   </section>
 
+  <!-- Épargne -->
+  <section id="view-savings" class="view"><div id="sav-root"></div></section>
+
   <!-- Données -->
+  <section id="view-tools" class="view"><div id="tools-root"></div></section>
+
   <section id="view-data" class="view">
     <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
     <div class="spane" data-pane="home">
       <div class="scard"><button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b>Compte &amp; synchronisation</b><small id="home-acct-sub"></small></span></button><button type="button" class="srow" id="home-logout" hidden><i class="sic" style="background:#cf4040">↪</i><span><b>Se déconnecter</b><small id="home-logout-sub"></small></span></button></div>
       <h3 class="sgrp">Application</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois, devise</small></span></button>
-        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>iPhone, iPad, Android</small></span></button>
+        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois</small></span></button>
+        <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small>Choisir et ranger mes outils</small></span></button>
+        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>Téléphone, tablette</small></span></button>
       </div>
       <h3 class="sgrp">Données &amp; sécurité</h3>
       <div class="scard">
@@ -176,12 +187,12 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
       </div>
 <h3 class="sgrp" id="home-dev-h" hidden>Développeur</h3>
-      <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin"><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span></button></div>
+      <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin" hidden><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span><em class="ba-new" id="home-bugadmin-new" hidden></em></button></div>
     </div>
     <div class="spane" data-pane="compte" hidden>
 <span class="state" id="acct-state" hidden></span>
     <div id="acct-off">
-      <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (iPhone, iPad…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
+      <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
       <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
       <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
@@ -203,15 +214,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
     <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
-      <h3 class="sgrp">Langue</h3>
-      <label class="field rowfield">Langue de l'appli
-        <select id="in-lang" data-notr><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="es">Español</option></select>
-      </label>
-      <h3 class="sgrp">Devise</h3>
-      <label class="field rowfield">Affichage des montants
-        <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
-      </label>
-      <p class="muted small">Change uniquement le symbole affiché : aucun montant n'est converti.</p>
+    </div>
+    <div class="spane" data-pane="outils" hidden>
+      <h3 class="sgrp">Mes outils</h3>
+      <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Pour changer l'ordre, gardez le doigt appuyé sur un outil, dans l'onglet Outils, puis glissez-le : sa place est mémorisée.</p>
+      <div id="tools-pick"></div>
     </div>
     <div class="spane" data-pane="affichage" hidden>
     <label class="field rowfield">Appareil
@@ -304,6 +311,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <p class="muted small" style="margin-top:0" id="ba-info"></p>
         <div class="stack"><button type="button" class="btn" id="ba-copy">Copier la sélection</button><button type="button" class="btn ghost" id="ba-clear">Supprimer la sélection</button><button type="button" class="btn ghost" id="ba-all">Tout sélectionner</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button></div>
       </div>
+      <div class="panel"><p class="muted small" style="margin-top:0" id="ba-chan"></p><div class="stack"><a class="btn ghost" id="ba-chan-link" href="#">Ouvrir</a></div></div>
       <div class="scard about-sec" id="ba-list"></div>
     </div>
     <div class="spane" data-pane="stockage" hidden>
@@ -365,8 +373,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <nav class="tabs">
   <button data-view="dashboard" class="active" style="--c:#00836a;--ix:-15;--iy:-10;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8v8H3Z" fill="#00836a"/><path d="M12 4 3 12h3l6-5.3L18 12h3Z" fill="#e69a1a"/><rect x="10" y="14" width="4" height="6" fill="#fff"/></svg></span><span class="lb">Accueil</span></button>
   <button data-view="transactions" style="--c:#2f8fd8;--ix:-30;--iy:-20;--is:100"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2f8fd8"/><path d="M6 9h10M13 6l3 3-3 3M18 15H8M11 12l-3 3 3 3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Opérations</span></button>
-  <button data-view="recurring" style="--c:#e69a1a;--ix:-12;--iy:-6;--is:60"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3" fill="#e69a1a"/><rect x="3" y="4.5" width="18" height="5" rx="2.5" fill="#c97d0b"/><path d="M8.5 13a3.8 3.8 0 0 1 6.6-1.4M15.5 16a3.8 3.8 0 0 1-6.6 1.4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M15.4 9.8v2.2h-2.2M8.6 19.2V17h2.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Récurrents</span></button>
-  <button data-view="budgets" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v9.5h9.5A9.5 9.5 0 1 1 12 2.5Z" fill="#8a5cf6"/><path d="M14.5 2.8a9.5 9.5 0 0 1 6.7 6.7h-6.7Z" fill="#e69a1a"/><circle cx="9" cy="14" r="2.3" fill="#fff" opacity=".9"/></svg></span><span class="lb">Budgets</span></button>
+  <button data-view="savings" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11.5" cy="13.5" rx="8" ry="6.2" fill="#8a5cf6"/><circle cx="19" cy="11" r="2.6" fill="#8a5cf6"/><circle cx="9" cy="6" r="2.4" fill="#e69a1a"/><rect x="7" y="18" width="2.4" height="3" rx="1" fill="#8a5cf6"/><rect x="13.5" y="18" width="2.4" height="3" rx="1" fill="#8a5cf6"/><circle cx="16" cy="12" r="1" fill="#fff"/></svg></span><span class="lb">Épargne</span></button>
+  <button data-view="tools" style="--c:#e69a1a;--ix:-14;--iy:-8;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="3.2" fill="#e69a1a"/><rect x="6.2" y="5.6" width="11.6" height="4.4" rx="1.2" fill="#fff" opacity=".92"/><g fill="#fff"><circle cx="8" cy="13.4" r="1.15"/><circle cx="12" cy="13.4" r="1.15"/><circle cx="16" cy="13.4" r="1.15"/><circle cx="8" cy="17.2" r="1.15"/><circle cx="12" cy="17.2" r="1.15"/><circle cx="16" cy="17.2" r="1.15"/></g></svg></span><span class="lb">Outils</span></button>
 </nav>
 
 <!-- Modale transaction -->
@@ -433,7 +441,6 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </select>
     </label>
     <label>Solde initial (<span class="cur">€</span>)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
-    <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
     <button type="button" class="btn ghost" id="acc-share" hidden style="width:100%;margin-top:14px">👥 Partager ce compte</button>
     <div class="actions">
       <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
@@ -547,6 +554,18 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 
 <!-- Ajout d'un budget -->
+<div class="modal" id="dlg-proj" hidden>
+  <form class="sheet" id="form-proj">
+    <h3 id="proj-title">Nouveau projet</h3>
+    <label>Nom du projet<input name="pname" maxlength="40" required placeholder="Ex. Vacances, voiture…"></label>
+    <label>Montant à atteindre (<span class="cur">€</span>)<input name="target" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="Ex. 5000"></label>
+    <label>Date à laquelle l'atteindre<input name="pdate" type="date"><small class="muted">Facultatif : sans date, c'est le 31 décembre de cette année.</small></label>
+    <label>Déjà mis de côté pour ce projet (<span class="cur">€</span>)<input name="saved" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <p class="muted small" style="margin:0">Solde du compte : <b id="proj-bal"></b> <button type="button" class="linkbtn" id="proj-bal-btn">Utiliser le solde</button></p>
+    <div class="actions"><button type="button" class="btn ghost" id="proj-del" hidden>Supprimer</button><button type="button" class="btn ghost" id="proj-cancel">Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
+  </form>
+</div>
+
 <div class="modal" id="dlg-bud" hidden>
   <form class="sheet" id="form-bud">
     <h3>Ajouter un budget</h3>
@@ -655,10 +674,13 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script>(function(){var l="";try{l=localStorage.getItem("rat-lang")||""}catch(e){}if(!/^(fr|en|de|it|es)$/.test(l)){l=String(navigator.language||"fr").slice(0,2).toLowerCase();if(!/^(en|de|it|es)$/.test(l))l="fr"}
-/* le français (langue des sources) n'a besoin d'aucune table de traduction : on évite ~160 Ko de script */
-var f=l==="fr"?["i18n.js","content.js"]:["i18n-data.js","i18n.js","content.js","content-"+l+".js"];f.push("app.js");f.forEach(function(s){document.write('<script src="'+s+'"><\/script>')})})()</script>
+<script src="i18n.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
 <script src="emo.js"></script>
+<script src="news.js"></script>
+<script src="rates.js"></script>
+<script src="tools.js"></script>
 <script src="extras.js"></script>
 </body>
 </html>
