@@ -596,3 +596,8 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 
 /* Barre d'onglets toujours au-dessus du contenu qui défile (rien ne doit déborder dessus) */
 .tabs{z-index:9}
+
+/* Solde à venir, sous le solde du compte */
+.fc-line.avenir{margin-top:-4px;padding-bottom:6px;border-bottom:1px dashed var(--line);color:var(--muted)}
+.fc-line.avenir b{font-weight:600;color:var(--ink)}
+.fc-line.avenir small{display:block;font-size:.78em;font-weight:400}
