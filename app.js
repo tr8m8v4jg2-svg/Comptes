@@ -5,6 +5,9 @@ const DEFAULT_CATS = ["Alimentation","Logement","Transports","Loisirs","Santé",
 const INCOME_CATS = ["Salaire", "Remboursement"];
 const TRANSFER = "Virement";
 
+const NOCAT = "À définir";                                          // dépense sans catégorie choisie : à associer à un budget plus tard
+const isNoCat = c => !c || c === NOCAT || c === "Hors budget";       // « Hors budget » = ancien nom, repris tel quel
+const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</span>` : esc(c);
 const created = t => t.ts || t.at || 0;                 // moment où l'opération a été saisie (pour l'ordre d'affichage à date égale)
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100 + 0; // « + 0 » évite l'affichage de -0
@@ -508,8 +511,8 @@ function normalize(s) {
   if (Object.values(budgets).some(v => typeof v === "number")) budgets = accounts[0] ? { [accounts[0].id]: budgets } : {};
   return {
     categories: [...DEFAULT_CATS], ...s, accounts, budgets,
-    transactions: Array.isArray(s.transactions) ? s.transactions : [],
-    recurring: Array.isArray(s.recurring) ? s.recurring : [],
+    transactions: Array.isArray(s.transactions) ? s.transactions.map(t => t && t.category === "Hors budget" ? { ...t, category: NOCAT } : t) : [],
+    recurring: Array.isArray(s.recurring) ? s.recurring.map(r => r && r.category === "Hors budget" ? { ...r, category: NOCAT } : r) : [],
     settings: { periodStart: 1, ...(s.settings || {}) },
   };
 }
@@ -648,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120429";
+const APP_VERSION = "0.26120430";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -944,7 +947,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${catLbl(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -960,7 +963,7 @@ function catTxHtml(accId, cat) {
   if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
   const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
   const ovHtml = ov.map(o => `<li><span><b data-notr>${esc(o.c)}</b><small>Dépassement du budget</small></span><span class="neg">-${eur(o.x)}</span></li>`).join("");
-  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + catLbl(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
 }
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
@@ -1020,7 +1023,7 @@ function renderAClasser() {
   box.hidden = !n; if (!n) { aclOpen = false; return; }
   const t0 = today(), many = state.accounts.filter(a => a.kind !== "epargne").length > 1;
   box.innerHTML = `<button type="button" class="acl-btn" id="acl-toggle" aria-expanded="${aclOpen}"><span><b>${n} opération${n > 1 ? "s" : ""} à associer à un budget</b><small>${aclOpen ? "Touchez une opération pour choisir son budget" : "Touchez pour les voir"}</small></span><i>${aclOpen ? "▴" : "▾"}</i></button>` +
-    (aclOpen ? groups.map(g => `<div class="acl-grp">${many ? `<div class="muted small" data-notr>${esc(g.acc.name)}</div>` : ""}<ul class="catdet">${g.txs.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${t.category && t.category !== NOCAT ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}</ul></div>`).join("") : "");
+    (aclOpen ? groups.map(g => `<div class="acl-grp">${many ? `<div class="muted small" data-notr>${esc(g.acc.name)}</div>` : ""}<ul class="catdet">${g.txs.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${!isNoCat(t.category) ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}</ul></div>`).join("") : "");
 }
 $("#aclasser-box").addEventListener("click", e => {
   const ed = e.target.closest("[data-edit-tx]");
@@ -1220,10 +1223,14 @@ function fillTxCats(keep) {
   if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
   if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
   const cur = keep || formTx.category.value;
-  formTx.category.innerHTML = `<option value="">Aucune catégorie (hors budget)</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  formTx.category.innerHTML = `<option value="">À associer à un budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   if (list.includes(cur)) formTx.category.value = cur;
+  phSync(formTx.category);
 }
 formTx.account.addEventListener("change", () => fillTxCats());
+const phSync = sel => sel.classList.toggle("ph", !sel.value);                 // « À associer à un budget » : texte gris, comme un champ pas encore rempli
+const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
+phBind(formTx);
 
 function renderQuick() {
   const seen = new Set(), items = [];
@@ -1272,7 +1279,6 @@ function openTx(tx) {
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
-const NOCAT = "Hors budget";                                           // dépense sans catégorie choisie : rangée « hors budget » du compte
 const txCat = (f, type) => type !== "in" ? (f.category.value || NOCAT) : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
 // « Virement » : un virement n'est pas forcément dans un budget → il s'ouvre dans sa fenêtre dédiée (montant et libellé repris)
 formTx.querySelector("[name=type][value=transfer]").addEventListener("change", () => {
@@ -1690,6 +1696,7 @@ $("#reminders").addEventListener("click", e => {
 /* ===================== Récurrents ===================== */
 const FREQ = { monthly: "chaque mois", weekly: "chaque semaine", yearly: "chaque année" };
 const dlgRec = $("#dlg-rec"), formRec = $("#form-rec");
+phBind(formRec);
 let editingRec = null;
 
 function renderRecurring() {
@@ -1711,13 +1718,13 @@ function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formRec.category.innerHTML = `<option value="">Aucune catégorie (hors budget)</option>` + sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  formRec.category.innerHTML = `<option value="">À associer à un budget</option>` + sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
     formRec.type.value = rec.amount >= 0 ? "in" : "out";
     formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
-    formRec.account.value = rec.account; formRec.category.value = rec.category === NOCAT ? "" : rec.category;
+    formRec.account.value = rec.account; formRec.category.value = isNoCat(rec.category) ? "" : rec.category; phSync(formRec.category);
     formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
     formRec.start.value = rec.start; formRec.end.value = rec.end || "";
   } else {

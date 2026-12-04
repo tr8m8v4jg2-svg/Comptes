@@ -634,3 +634,9 @@ html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;
 .acl-grp .catdet{margin:4px 0 8px}
 .hors-lbl{font-weight:600;color:var(--muted)}
 .hors-lbl small{font-weight:400;font-size:.8em}
+
+/* Pas encore de catégorie : gris, comme un champ à remplir */
+select[name=category].ph{color:var(--muted)}
+select[name=category] option{color:var(--ink,#16302a)}
+select[name=category] option[value=""]{color:#8a9a95}
+.nocat{color:var(--muted);font-style:italic}
