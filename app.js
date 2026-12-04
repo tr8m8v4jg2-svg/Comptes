@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120444";
+const APP_VERSION = "0.26120445";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -797,6 +797,7 @@ function renderForecast() {
 
 
 /* ===================== Onglet Épargne : tout pour gérer ses comptes d'épargne ===================== */
+const savOpen = new Set();
 function renderSavings() {
   const root = $("#sav-root"); if (!root) return;
   const sv = state.accounts.filter(a => a.kind === "epargne"), t0 = today();
@@ -809,12 +810,12 @@ function renderSavings() {
   root.innerHTML = `<h2>Épargne</h2>
     <div class="fc sav-total"><div class="fc-head"><b>Épargne totale</b><b>${eur(tot)}</b></div></div>
     <div class="row sav-actions"><button class="btn" type="button" data-sav-vir>⇄ Virement vers l'épargne</button><button class="btn ghost" type="button" data-sav-new>+ Compte épargne</button></div>` +
-    sv.map(a => { const b = bal(a); return `<div class="fc sav-card" data-sav="${a.id}">
-      <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${b < 0 ? "neg" : ""}">${eur(b)}</b></div>
-      ${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
-      <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}">Voir ses opérations</button></div></div>`; }).join("") +
+    sv.map(a => { const b = bal(a); return `<details class="fc sav-card" data-sav="${a.id}"${savOpen.has(a.id) ? " open" : ""}>
+      <summary class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${b < 0 ? "neg" : ""}">${eur(b)}</b></summary>
+      <div class="sav-body">${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
+      <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}">Voir ses opérations</button></div></div></details>`; }).join("") +
     `<h3 class="sgrp">Dernières opérations d'épargne</h3>` +
-    (last.length ? `<ul class="tx-list sav-ops">${last.map(t => `<li data-edit-tx="${t.id}"><div class="tx-main"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><span class="${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</span></li>`).join("")}</ul>` : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
+    (last.length ? `<ul class="tx-list sav-ops">${last.map(t => `<li data-edit-tx="${t.id}"><div class="pt-body"><div class="l"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")}</ul>` : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
 }
 {
   const root = $("#sav-root");
@@ -825,6 +826,7 @@ function renderSavings() {
     if (round2(v) === (+a.rate || 0)) return;
     a.rate = round2(v); save(); setTimeout(render, 0);
   });
+  root.addEventListener("toggle", e => { const d = e.target.closest && e.target.closest("details[data-sav]"); if (d) { if (d.open) savOpen.add(d.dataset.sav); else savOpen.delete(d.dataset.sav); } }, true);
   root.addEventListener("click", e => {
     const acc = (e.target.closest("[data-sav]") || {}).dataset ? e.target.closest("[data-sav]").dataset.sav : null;
     const ad = e.target.closest("[data-proj-add]"); if (ad) return openProj(ad.dataset.projAdd);
