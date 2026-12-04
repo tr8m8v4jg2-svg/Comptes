@@ -147,3 +147,21 @@
   window.addEventListener("scroll", function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
   window.addEventListener("resize", close);
 })();
+
+/* Clavier ouvert : la barre d'onglets (et le bouton +) se cachent au lieu de flotter au-dessus du clavier */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = "body.kb-open .tabs,body.kb-open .fab{display:none!important}";
+  document.head.appendChild(st);
+  var TXT = /^(text|search|number|tel|email|url|password|date|time|datetime-local|month|week|)$/;
+  var timer = null;
+  function isField(e) { var t = e && e.tagName; return t === "TEXTAREA" || (t === "INPUT" && TXT.test((e.getAttribute("type") || "text").toLowerCase())); }
+  function set(on) { if (document.body) document.body.classList.toggle("kb-open", on); }
+  document.addEventListener("focusin", function (e) { clearTimeout(timer); set(isField(e.target)); });
+  document.addEventListener("focusout", function (e) { clearTimeout(timer); if (isField(e.relatedTarget)) return; timer = setTimeout(function () { set(isField(document.activeElement)); }, 150); });
+  /* filet de sécurité : fenêtre visuelle nettement plus petite que l'écran = clavier */
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
+    var kb = window.visualViewport.height < window.innerHeight * 0.8 && isField(document.activeElement);
+    if (!kb && !isField(document.activeElement)) set(false);
+  });
+})();
