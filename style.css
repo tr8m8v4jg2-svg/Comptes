@@ -649,7 +649,6 @@ select[name=category] option[value=""]{color:#8a9a95}
 #ops-rec .rec-actions{margin-top:4px}
 
 /* Boîte à outils : réservée à la bêta tant qu'elle n'est pas validée */
-html:not(.is-beta) .tabs [data-view="tools"],html:not(.is-beta) #view-tools{display:none!important}
 #tools-root h2{margin:14px 2px 4px}
 .tool{margin-top:10px}
 .tool .accbody label{display:block;margin-top:10px;font-size:14px}
@@ -694,7 +693,6 @@ summary::marker{content:""}
 .tl-mv{display:flex;gap:6px;flex:none}
 .tl-mv button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px}
 .tl-mv button[disabled]{opacity:.3}
-html:not(.is-beta) [data-go="outils"],html:not(.is-beta) .spane[data-pane="outils"]{display:none!important}
 /* Opérations : bascule sur toute la largeur, filtres alignés */
 .ops-mode{display:flex;width:100%;box-sizing:border-box}
 .ops-mode button{flex:1;padding-left:8px;padding-right:8px}

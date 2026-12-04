@@ -9,6 +9,7 @@ window.RAT_NEWS = {
     { t: "Opérations plus simples", d: "Touchez un compte pour ne voir que lui (retouchez pour tout revoir). Le compte choisi est proposé d'office quand vous ajoutez une opération, et la dernière saisie apparaît en premier." },
     { t: "Récurrents dans Opérations", d: "L'onglet Récurrents disparaît : dans Opérations, choisissez « Récurrentes » en haut pour les voir et les ajouter. Les onglets sont maintenant Accueil, Opérations, Budgets." },
     { t: "Rubriques plus sobres", d: "Les petites flèches blanches des rubriques ont disparu : touchez une rubrique pour l'ouvrir, touchez-la encore pour la refermer." },
+    { t: "Boîte à outils", d: "Un nouvel onglet « Outils » : simulateur de crédit, épargne, convertisseur de devises, partage de dépenses… Choisissez ceux que vous voulez dans Réglages › Boîte à outils, et gardez le doigt appuyé sur un outil pour changer leur ordre." },
     { t: "Tutoriel mis à jour", d: "Réglages › Tutoriel explique maintenant toutes les fonctions : comptes épargne, solde à venir, récurrentes dans Opérations, budgets à associer… Le guide de démarrage reste facultatif." },
     { t: "Nouvelles icônes", d: "De nouveaux rats d'Or illustrent les comptes courant et épargne, les messages, l'aide au signalement et les autres écrans." },
     { t: "Listes déroulantes", d: "Retouchez la liste (ou touchez ailleurs) pour la refermer." },
