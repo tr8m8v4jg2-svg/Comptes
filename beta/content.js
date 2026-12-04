@@ -44,9 +44,9 @@ window.RAT_CONTENT.fr = {
     { i: "⇄", t: "Virements entre comptes", p: [
       "Depuis l'accueil, <b>« ⇄ Virement entre comptes »</b> déplace de l'argent d'un compte à l'autre : une seule saisie crée les deux opérations, liées entre elles.",
       "Un virement ne compte ni comme dépense ni comme revenu dans vos statistiques, sauf si vous le rattachez à une catégorie de budget : sa sortie compte alors comme une dépense de cette catégorie.",
-      "Pour un virement qui se répète (épargne mensuelle…), utilisez <b>« ⇄ Virement récurrent »</b> dans l'onglet Récurrents."] },
+      "Pour un virement qui se répète (épargne mensuelle…), utilisez <b>« ⇄ Virement récurrent »</b> dans l'onglet Opérations › Récurrentes."] },
     { i: "🔁", t: "Opérations récurrentes", p: [
-      "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Récurrents</b> (tous les mois, semaines ou ans).",
+      "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, rubrique <b>Récurrentes</b> (tous les mois, semaines ou ans).",
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli. Les prochaines alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé."] },
     { i: "🎯", t: "Budgets et catégories", p: [

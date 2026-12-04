@@ -21,9 +21,9 @@ try{var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?Stri
 if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")R.classList.remove("beta-lock")})}catch(_){}})();</script>
 <script>/* Compte développeur : ouvre automatiquement la bêta (lien « ?public » dans la bêta pour revenir à la version publique) */
 (function(){try{if(/\/beta\/?(index\.html)?$/.test(location.pathname))return;if(/[?&]public\b/.test(location.search))sessionStorage.setItem("rat-nobeta","1");var last="";
-function chk(){try{if(sessionStorage.getItem("rat-nobeta"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
+function chk(){try{if(sessionStorage.getItem("rat-nobeta")||document.documentElement.classList.contains("gated"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
 crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")location.replace("beta/")})}catch(_){}}
-chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}catch(_){}})();</script>
+setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}catch(_){}})();</script>
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
@@ -62,7 +62,7 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
 </div>
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="recurring"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
+  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -123,6 +123,7 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
     <div class="filters">
       <input type="search" id="f-search" placeholder="Rechercher…">
       <div id="f-acc-chips" class="acc-chips" role="group" aria-label="Compte"></div>
+      <div class="seg2 ops-mode" id="ops-mode" role="group" aria-label="Type d'opérations"><button type="button" data-opsmode="ops" class="on">Opérations</button><button type="button" data-opsmode="rec">Récurrentes</button></div>
       <select id="f-account" hidden></select>
       <select id="f-category"></select>
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
@@ -131,15 +132,12 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
     <div id="f-saved" class="f-saved"></div>
     <div class="tx-tools"><button type="button" class="pill" id="f-select" aria-pressed="false">☑ Sélectionner</button><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
     <ul id="tx-list" class="tx-list"></ul>
-  </section>
-
-  <!-- Récurrents -->
-  <section id="view-recurring" class="view">
-    <h2>Opérations récurrentes</h2>
+    <div id="ops-rec">
     <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
     <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
     <ul id="rec-list" class="tx-list"></ul>
+    </div>
   </section>
 
   <!-- Budgets -->
@@ -160,6 +158,8 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
   </section>
 
   <!-- Données -->
+  <section id="view-tools" class="view"><div id="tools-root"></div></section>
+
   <section id="view-data" class="view">
     <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
     <div class="spane" data-pane="home">
@@ -211,11 +211,6 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
     <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
-      <h3 class="sgrp">Devise</h3>
-      <label class="field rowfield">Affichage des montants
-        <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
-      </label>
-      <p class="muted small">Change uniquement le symbole affiché : aucun montant n'est converti.</p>
     </div>
     <div class="spane" data-pane="affichage" hidden>
     <label class="field rowfield">Appareil
@@ -370,8 +365,8 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
 <nav class="tabs">
   <button data-view="dashboard" class="active" style="--c:#00836a;--ix:-15;--iy:-10;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8v8H3Z" fill="#00836a"/><path d="M12 4 3 12h3l6-5.3L18 12h3Z" fill="#e69a1a"/><rect x="10" y="14" width="4" height="6" fill="#fff"/></svg></span><span class="lb">Accueil</span></button>
   <button data-view="transactions" style="--c:#2f8fd8;--ix:-30;--iy:-20;--is:100"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2f8fd8"/><path d="M6 9h10M13 6l3 3-3 3M18 15H8M11 12l-3 3 3 3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Opérations</span></button>
-  <button data-view="recurring" style="--c:#e69a1a;--ix:-12;--iy:-6;--is:60"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3" fill="#e69a1a"/><rect x="3" y="4.5" width="18" height="5" rx="2.5" fill="#c97d0b"/><path d="M8.5 13a3.8 3.8 0 0 1 6.6-1.4M15.5 16a3.8 3.8 0 0 1-6.6 1.4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M15.4 9.8v2.2h-2.2M8.6 19.2V17h2.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Récurrents</span></button>
   <button data-view="budgets" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v9.5h9.5A9.5 9.5 0 1 1 12 2.5Z" fill="#8a5cf6"/><path d="M14.5 2.8a9.5 9.5 0 0 1 6.7 6.7h-6.7Z" fill="#e69a1a"/><circle cx="9" cy="14" r="2.3" fill="#fff" opacity=".9"/></svg></span><span class="lb">Budgets</span></button>
+  <button data-view="tools" style="--c:#e69a1a;--ix:-14;--iy:-8;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="3.2" fill="#e69a1a"/><rect x="6.2" y="5.6" width="11.6" height="4.4" rx="1.2" fill="#fff" opacity=".92"/><g fill="#fff"><circle cx="8" cy="13.4" r="1.15"/><circle cx="12" cy="13.4" r="1.15"/><circle cx="16" cy="13.4" r="1.15"/><circle cx="8" cy="17.2" r="1.15"/><circle cx="12" cy="17.2" r="1.15"/><circle cx="16" cy="17.2" r="1.15"/></g></svg></span><span class="lb">Outils</span></button>
 </nav>
 
 <!-- Modale transaction -->
@@ -675,6 +670,9 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
 <script src="content.js"></script>
 <script src="app.js"></script>
 <script src="emo.js"></script>
+<script src="news.js"></script>
+<script src="rates.js"></script>
+<script src="tools.js"></script>
 <script src="extras.js"></script>
 </body>
 </html>
