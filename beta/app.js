@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.04.06";
+const APP_VERSION = "0.26.12.04.07";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -683,25 +683,28 @@ function renderPeriodBar() {
   $("#p-now").textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours";
 }
 
-/* Objectif d'épargne à une date choisie (par défaut le 31/12 de l'année en cours) :
-   mensualité = (objectif − solde actuel) / nombre de mois restants jusqu'à cette date (mois en cours et mois de la date inclus) */
-function goalInfo(a, bal, d = new Date()) {
-  const goal = a.goal || 0; if (a.kind !== "epargne" || goal <= 0) return null;
-  const ds = /^\d{4}-\d{2}-\d{2}$/.test(a.goalDate || "") ? a.goalDate : d.getFullYear() + "-12-31";
+/* Projets d'épargne (comptes épargne) : chaque projet a un nom, un montant à atteindre, une date et ce qui est déjà mis de côté.
+   mensualité = (montant − déjà de côté) / nombre de mois jusqu'à la date (mois en cours et mois de la date inclus) */
+function projectsOf(a) {
+  if (Array.isArray(a.projects)) return a.projects;
+  return a.goal > 0 ? [{ id: "legacy", name: "Objectif", target: a.goal, date: a.goalDate || "", saved: null }] : [];       // ancien « objectif » du compte
+}
+function projInfo(a, p, bal, d = new Date()) {
+  const target = p.target || 0, ds = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : d.getFullYear() + "-12-31";
   const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
-  const over = new Date(ty, tm, td, 23, 59, 59) < d;
-  const months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(goal - bal);
-  return { goal, left, months, over, date: ds, monthly: left > 0 ? Math.ceil((left / months) * 100) / 100 : 0, pct: Math.max(0, Math.min(100, bal / goal * 100)) };
+  const saved = p.saved == null ? (projectsOf(a).length === 1 ? Math.max(0, bal) : 0) : p.saved;
+  const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
+  return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
 function goalHtml(a, bal) {
-  const g = goalInfo(a, bal); if (!g) return "";
-  const dt = fmtDate(g.date);
-  const txt = g.left <= 0 ? "Objectif atteint, bravo !" : g.over ? `La date de l'objectif (${dt}) est dépassée : il reste ${eur(g.left)} à épargner. Modifiez la date dans les réglages du compte.` : `Pour atteindre ${eur(g.goal)} le ${dt}, il reste ${eur(g.left)} à épargner : <b>${eur(g.monthly)} par mois</b> pendant ${g.months} mois (mois en cours inclus).`;
-  return `<div class="goal"><div class="fc-line"><span>Objectif au ${dt} <button type="button" class="qm" data-goalhelp aria-label="Détail de l'objectif">?</button></span><span>${eur(g.goal)}</span></div>
-    <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
-    <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
-    ${g.left > 0 && !g.over ? `<div class="fc-line goalmo"><span>À épargner par mois</span><b>${eur(g.monthly)}</b></div>` : ""}
-    <div class="goalhelp" hidden>${txt}</div></div>`;
+  if (a.kind !== "epargne") return "";
+  const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
+  return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
+    (ps.length ? ps.map(({ p, g }) => `<div class="proj" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
+      <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
+      <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
+      ${g.left <= 0 ? `<div class="fc-line goalmo"><span>Projet atteint, bravo !</span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
+    : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
 }
 const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
   try { const v = JSON.parse(localStorage.getItem("rat-hero") || "null"), ok = Array.isArray(v) ? v.filter(id => state.accounts.some(a => a.id === id)) : []; return ok.length ? ok : null; } catch (_) { return null; }
@@ -1419,19 +1422,56 @@ $("#vir-delete").onclick = () => {
 /* ===================== Comptes ===================== */
 const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
-const syncGoalRow = () => { $("#row-goal").hidden = $("#row-goaldate").hidden = formAcc.kind.value !== "epargne"; };
+const syncGoalRow = () => {};
 formAcc.kind.addEventListener("change", syncGoalRow);
 function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
   { const b = $("#acc-share"); b.hidden = !acc; if (acc) b.textContent = isShared(acc.id) ? "👥 Compte partagé : gérer" : "👥 Partager ce compte"; }
-  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; formAcc.goalDate.value = acc.goalDate || ""; }
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; }
   syncGoalRow();
   openDlg(dlgAcc);
 }
 $("#btn-add-account").onclick = () => openAcc();
-$("#forecast").addEventListener("click", e => { const q = e.target.closest("[data-goalhelp]"); if (!q) return; const h = q.closest(".goal").querySelector(".goalhelp"); h.hidden = !h.hidden; });
+
+/* ---- Projets d'épargne : ajout / modification / suppression ---- */
+const dlgProj = $("#dlg-proj"), formProj = $("#form-proj"); let projAcc = null, projEdit = null;
+function openProj(accId, id) {
+  projAcc = state.accounts.find(x => x.id === accId); if (!projAcc) return;
+  projEdit = id ? projectsOf(projAcc).find(p => p.id === id) : null;
+  const bal = accountBalance(state, accId, today()), g = projEdit ? projInfo(projAcc, projEdit, bal) : null;
+  $("#proj-title").textContent = projEdit ? "Modifier le projet" : "Nouveau projet";
+  formProj.reset(); $("#proj-del").hidden = !projEdit;
+  if (projEdit) { formProj.pname.value = projEdit.name; formProj.target.value = projEdit.target; formProj.pdate.value = projEdit.date || ""; formProj.saved.value = g.saved; }
+  else formProj.saved.value = projectsOf(projAcc).length ? 0 : Math.max(0, round2(bal));
+  $("#proj-bal").textContent = eur(Math.max(0, round2(bal)));
+  openDlg(dlgProj); setTimeout(() => formProj.pname.focus(), 80);
+}
+function projCommit(list) {                                        // enregistre la liste (et retire l'ancien « objectif » du compte)
+  projAcc.projects = list; if (projAcc.goal) { projAcc.goal = 0; projAcc.goalDate = ""; }
+  save(); render(); dlgProj.close();
+}
+$("#proj-bal-btn").onclick = () => { formProj.saved.value = Math.max(0, round2(accountBalance(state, projAcc.id, today()))); };
+$("#proj-cancel").onclick = () => dlgProj.close();
+formProj.onsubmit = e => {
+  e.preventDefault();
+  const name = formProj.pname.value.trim(), target = round2(parseFloat(formProj.target.value) || 0), date = formProj.pdate.value, saved = round2(Math.max(0, parseFloat(formProj.saved.value) || 0));
+  if (!name || target <= 0) return;
+  if (date && date <= today() && !(projEdit && projEdit.date === date)) return toast("Choisissez une date à venir");
+  const bal0 = Math.max(0, round2(accountBalance(state, projAcc.id, today()))), list = projectsOf(projAcc).map(p => ({ ...p, id: p.id === "legacy" ? uid() : p.id, saved: p.saved == null ? bal0 : p.saved }));
+  const idOf = projEdit ? (projEdit.id === "legacy" ? list[0].id : projEdit.id) : null, rec = { id: idOf || uid(), name, target, date, saved };
+  projCommit(idOf ? list.map(p => p.id === idOf ? rec : p) : [...list, rec]);
+};
+$("#proj-del").onclick = () => {
+  if (!projEdit || !confirm("Supprimer ce projet ?")) return;
+  const list = projectsOf(projAcc).filter(p => p.id !== projEdit.id);
+  projCommit(list); toast("Projet supprimé");
+};
+$("#forecast").addEventListener("click", e => {
+  const ad = e.target.closest("[data-proj-add]"); if (ad) return openProj(ad.dataset.projAdd);
+  const ed = e.target.closest("[data-proj-edit]"); if (ed) openProj(selAcc, ed.dataset.projEdit);
+});
 $("#acc-cancel").onclick = () => dlgAcc.close();
 // Toucher un compte = afficher son détail ; appui prolongé = modifier le compte
 {
@@ -1454,10 +1494,7 @@ $("#acc-cancel").onclick = () => dlgAcc.close();
 formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
-  v.goal = v.kind === "epargne" ? round2(Math.max(0, parseFloat(formAcc.goal.value) || 0)) : 0;
-  v.goalDate = v.goal > 0 ? formAcc.goalDate.value : "";
   if (!v.name) return;
-  if (v.goalDate && v.goalDate <= today() && !(editingAcc && editingAcc.goalDate === v.goalDate)) return toast("Choisissez une date d'objectif à venir");
   if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
   save(); render(); dlgAcc.close();
 };
