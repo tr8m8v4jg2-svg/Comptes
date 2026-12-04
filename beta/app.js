@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.04.05";
+const APP_VERSION = "0.26.12.04.06";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -683,18 +683,24 @@ function renderPeriodBar() {
   $("#p-now").textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours";
 }
 
-/* Objectif d'épargne au 31/12 : mensualité = (objectif − solde actuel) / nombre de mois restants (mois en cours inclus) */
+/* Objectif d'épargne à une date choisie (par défaut le 31/12 de l'année en cours) :
+   mensualité = (objectif − solde actuel) / nombre de mois restants jusqu'à cette date (mois en cours et mois de la date inclus) */
 function goalInfo(a, bal, d = new Date()) {
   const goal = a.goal || 0; if (a.kind !== "epargne" || goal <= 0) return null;
-  const months = 12 - d.getMonth(), left = round2(goal - bal);
-  return { goal, left, months, monthly: left > 0 ? Math.ceil((left / months) * 100) / 100 : 0, pct: Math.max(0, Math.min(100, bal / goal * 100)), year: d.getFullYear() };
+  const ds = /^\d{4}-\d{2}-\d{2}$/.test(a.goalDate || "") ? a.goalDate : d.getFullYear() + "-12-31";
+  const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
+  const over = new Date(ty, tm, td, 23, 59, 59) < d;
+  const months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(goal - bal);
+  return { goal, left, months, over, date: ds, monthly: left > 0 ? Math.ceil((left / months) * 100) / 100 : 0, pct: Math.max(0, Math.min(100, bal / goal * 100)) };
 }
 function goalHtml(a, bal) {
   const g = goalInfo(a, bal); if (!g) return "";
-  const txt = g.left <= 0 ? "Objectif atteint, bravo !" : `Pour atteindre ${eur(g.goal)} au 31/12/${g.year}, il reste ${eur(g.left)} à épargner : <b>${eur(g.monthly)} par mois</b> pendant ${g.months} mois (mois en cours inclus).`;
-  return `<div class="goal"><div class="fc-line"><span>Objectif au 31/12 <button type="button" class="qm" data-goalhelp aria-label="Mensualité à mettre de côté">?</button></span><span>${eur(g.goal)}</span></div>
+  const dt = fmtDate(g.date);
+  const txt = g.left <= 0 ? "Objectif atteint, bravo !" : g.over ? `La date de l'objectif (${dt}) est dépassée : il reste ${eur(g.left)} à épargner. Modifiez la date dans les réglages du compte.` : `Pour atteindre ${eur(g.goal)} le ${dt}, il reste ${eur(g.left)} à épargner : <b>${eur(g.monthly)} par mois</b> pendant ${g.months} mois (mois en cours inclus).`;
+  return `<div class="goal"><div class="fc-line"><span>Objectif au ${dt} <button type="button" class="qm" data-goalhelp aria-label="Détail de l'objectif">?</button></span><span>${eur(g.goal)}</span></div>
     <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
     <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
+    ${g.left > 0 && !g.over ? `<div class="fc-line goalmo"><span>À épargner par mois</span><b>${eur(g.monthly)}</b></div>` : ""}
     <div class="goalhelp" hidden>${txt}</div></div>`;
 }
 const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
@@ -1413,14 +1419,14 @@ $("#vir-delete").onclick = () => {
 /* ===================== Comptes ===================== */
 const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
-const syncGoalRow = () => { $("#row-goal").hidden = formAcc.kind.value !== "epargne"; };
+const syncGoalRow = () => { $("#row-goal").hidden = $("#row-goaldate").hidden = formAcc.kind.value !== "epargne"; };
 formAcc.kind.addEventListener("change", syncGoalRow);
 function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
   $("#acc-delete").hidden = !acc;
   { const b = $("#acc-share"); b.hidden = !acc; if (acc) b.textContent = isShared(acc.id) ? "👥 Compte partagé : gérer" : "👥 Partager ce compte"; }
-  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; }
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; formAcc.goalDate.value = acc.goalDate || ""; }
   syncGoalRow();
   openDlg(dlgAcc);
 }
@@ -1449,7 +1455,9 @@ formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
   v.goal = v.kind === "epargne" ? round2(Math.max(0, parseFloat(formAcc.goal.value) || 0)) : 0;
+  v.goalDate = v.goal > 0 ? formAcc.goalDate.value : "";
   if (!v.name) return;
+  if (v.goalDate && v.goalDate <= today() && !(editingAcc && editingAcc.goalDate === v.goalDate)) return toast("Choisissez une date d'objectif à venir");
   if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
   save(); render(); dlgAcc.close();
 };
