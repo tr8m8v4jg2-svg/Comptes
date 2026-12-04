@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120409";
+const APP_VERSION = "0.26120410";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2931,7 +2931,29 @@ function bugAdminRender() {
   $("#ba-all").textContent = window.ratTr(baSel.size === bugList.length && bugList.length ? "Tout désélectionner" : "Tout sélectionner");
   $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item ba-it"><label class="chk"><input type="checkbox" data-ba="${esc(b.id)}"${baSel.has(b.id) ? " checked" : ""}><span><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><br><span data-notr>${esc(b.text)}</span><br><small class="muted" data-notr>${esc(b.tech)}</small></span></label><button type="button" class="linkbtn" data-ba-del="${esc(b.id)}">Supprimer</button></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
 }
-function devVis() { const adm = isBeta() && lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; }
+const DEV_HASH = "07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff";                                              // empreinte du compte développeur (l'adresse n'apparaît pas dans le code)
+let devEmail = null, devOk = false;
+async function devCheck() {
+  const m = syncMetaLoad(), e = m && m.email ? String(m.email).trim().toLowerCase() : "";
+  if (e === devEmail) return devOk;
+  devEmail = e; devOk = false;
+  try { if (e && window.crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(e)); devOk = Array.prototype.map.call(new Uint8Array(b), v => ("0" + v.toString(16)).slice(-2)).join("") === DEV_HASH; } } catch (x) {}
+  return devOk;
+}
+function devVis() {                                                   // groupe « Développeur » : réservé au compte développeur (version publique ET bêta)
+  devCheck().then(ok => {
+    $("#home-dev").hidden = $("#home-dev-h").hidden = !ok;
+    $("#home-bugadmin").hidden = !(ok && isBeta() && lsGet("rat-admin") === "1");
+    const b = isBeta();
+    $("#home-switch-t").textContent = b ? "Passer à la version publique" : "Passer à la version bêta";
+    $("#home-switch-s").textContent = b ? "Voir l'application comme vos utilisateurs" : "Les nouveautés, avant leur publication";
+  });
+}
+$("#home-switch").onclick = () => {
+  if (!devOk) return;
+  if (isBeta()) location.href = baseUrl() + "?public";
+  else { try { sessionStorage.removeItem("rat-nobeta"); } catch (e) {} location.href = baseUrl() + "beta/"; }
+};
 async function bugAdminLoad() { if (!isBeta()) return; try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} devVis(); $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
 $("#ba-refresh").onclick = bugAdminLoad;
 $("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
