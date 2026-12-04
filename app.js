@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120425";
+const APP_VERSION = "0.26120426";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -875,35 +875,25 @@ function renderSuivi() {
   } else {
     recentPeriods(lastB, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), full: periodLabel(m), inc: x.inc, out: x.out }); });
   }
-  const n = bars.length, rawMax = Math.max(1, ...bars.flatMap(x => [x.inc, x.out]));
-  // échelle « ronde » (0, 10, 20…) : 3 à 4 repères horizontaux avec leur valeur
-  const pw = 10 ** Math.floor(Math.log10(rawMax / 3)), stepN = [1, 2, 2.5, 5, 10].map(k => k * pw).find(v => rawMax / v <= 4) || 10 * pw;
-  const nTick = Math.max(1, Math.ceil(rawMax / stepN - 1e-9)), max = nTick * stepN, ML = 38, CW = W - ML - 4;
-  const short = v => v >= 1000 ? (Math.round(v / 100) / 10).toString().replace(".", ",") + " k€" : String(Math.round(v * 10) / 10).replace(".", ",") + " €";
+  const n = bars.length, max = Math.max(1, ...bars.flatMap(x => [x.inc, x.out])), ML = 4, CW = W - ML - 4;
   const slot = CW / n, bw = Math.max(1.5, Math.min(14, slot / 2.5)), mid = ML + slot / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H + 30}" width="100%" role="img" aria-label="Revenus et dépenses" id="trend-svg" style="touch-action:pan-y;-webkit-user-select:none;user-select:none"><g transform="translate(0,8)">`;
-  for (let k = 0; k <= nTick; k++) {
-    const y = H - (k * stepN / max) * H;
-    svg += `<line x1="${ML}" x2="${W - 2}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity="${k ? .13 : .3}" stroke-width="${k ? .6 : .8}"${k ? ' stroke-dasharray="2 3"' : ""}/>` +
-      `<text class="ax" x="${ML - 4}" y="${y + 3}" text-anchor="end">${short(k * stepN)}</text>`;
-  }
+  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses" id="trend-svg" style="touch-action:pan-y;-webkit-user-select:none;user-select:none"><line x1="${ML}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="currentColor" stroke-opacity=".25" stroke-width=".8"/>`;
   bars.forEach((x, i) => {
     const cx = mid + i * slot, hi = (x.inc / max) * H, ho = (x.out / max) * H;
     svg += `<g data-i="${i}"><rect class="hit" x="${cx - slot / 2}" y="0" width="${slot}" height="${H + 22}" fill="transparent"/>` +
-      `<rect class="hl" x="${cx - slot / 2}" y="0" width="${slot}" height="${H}" fill="currentColor" opacity="0"/>` +
-      `<rect x="${cx - bw}" y="${H - hi}" width="${bw}" height="${hi}" rx="1.2" fill="var(--pos)"/>` +
-      `<rect x="${cx}" y="${H - ho}" width="${bw}" height="${ho}" rx="1.2" fill="var(--neg)"/>`;
+      `<rect class="bi" x="${cx - bw}" y="${H - hi}" width="${bw}" height="${hi}" rx="1.2" fill="var(--pos)"/>` +
+      `<rect class="bo" x="${cx}" y="${H - ho}" width="${bw}" height="${ho}" rx="1.2" fill="var(--neg)"/>`;
     const show = trendMode === "month" ? (i === 0 || (parseInt(x.label, 10) % 5 === 0 && i < n - 2) || i === n - 1) : true;
     if (show) svg += `<text x="${cx}" y="${H + 15}" text-anchor="middle">${x.label}</text>`;
     svg += `</g>`;
   });
-  svg += `</g></svg><div id="trend-info" class="trend-info" aria-live="polite">Touchez ou glissez le doigt sur le graphique pour voir les montants.</div><div class="muted small">Vert : revenus · Rouge : dépenses${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
+  svg += `</svg><div id="trend-info" class="trend-info" aria-live="polite">Touchez une barre pour voir son montant.</div><div class="muted small">Vert : revenus · Rouge : dépenses${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
   $("#trend-chart").innerHTML = svg;
   const tsvg = $("#trend-svg"), tinfo = $("#trend-info");
-  const pick = e => {
-    const r = tsvg.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * W, i = Math.max(0, Math.min(n - 1, Math.floor((xv - ML) / slot))), b = bars[i];
-    tsvg.querySelectorAll(".hl").forEach(h => h.setAttribute("opacity", h.parentNode.dataset.i == i ? ".09" : "0"));
-    tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b><span class="pos">Revenus +${eur(round2(b.inc))}</span><span class="neg">Dépenses −${eur(round2(b.out))}</span>`;
+  const pick = e => {                                                           // moitié gauche du jour = barre verte (revenus), moitié droite = barre rouge (dépenses)
+    const r = tsvg.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
+    tsvg.querySelectorAll("g[data-i]").forEach(g => { const on = +g.dataset.i === i; g.querySelector(".bi").style.opacity = on && !inc ? .3 : 1; g.querySelector(".bo").style.opacity = on && inc ? .3 : 1; });
+    tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b>` + (inc ? `<span class="pos">Revenus +${eur(round2(b.inc))}</span>` : `<span class="neg">Dépenses −${eur(round2(b.out))}</span>`);
   };
   let down = false;
   tsvg.addEventListener("pointerdown", e => { down = true; pick(e); });
