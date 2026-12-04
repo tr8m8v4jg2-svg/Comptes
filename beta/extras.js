@@ -10,7 +10,7 @@
     "#xt-tip{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,26,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}" +
     "#xt-tip[hidden]{display:none}#xt-tip .xt-box{background:#fff;color:#16302a;border-radius:20px;padding:22px 20px 18px;max-width:380px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit;animation:xtpop .28s cubic-bezier(.2,.8,.3,1.2)}" +
     "@keyframes xtpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
-    "#xt-tip h3{margin:0 0 8px;font-size:1.2rem}#xt-tip p{margin:0 0 10px;line-height:1.45;font-size:.98rem}#xt-tip ol{margin:0 0 14px;padding-left:1.3em;line-height:1.5;font-size:.98rem}" +
+    "#xt-tip h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-tip .xt-m{width:64px;height:auto;flex:none}#xt-tip p{margin:0 0 10px;line-height:1.45;font-size:.98rem}#xt-tip ol{margin:0 0 14px;padding-left:1.3em;line-height:1.5;font-size:.98rem}" +
     "#xt-tip .xt-act{display:flex;flex-direction:column;gap:8px}#xt-tip button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#e0f1ec;color:#00614f;transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s}" +
     "#xt-tip button.pri{background:#00836a;color:#fff}#xt-tip button:active{transform:scale(.94);filter:brightness(.82)}";
   document.head.appendChild(st);
@@ -54,7 +54,7 @@
   }
   function build() {
     var d = document.createElement("div"); d.id = "xt-tip"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.hidden = true;
-    d.innerHTML = '<div class="xt-box"><h3>Aidez-nous à améliorer Rat d\'Or 🐀</h3>' +
+    d.innerHTML = '<div class="xt-box"><h3><img src="mascot-accueil.png" alt="" class="xt-m"><span>Aidez-nous à améliorer Rat d\'Or</span></h3>' +
       '<p>Vous avez repéré un bug, un souci d\'affichage ou quelque chose qui ne va pas ? Votre retour nous aide beaucoup à améliorer l\'application, merci d\'avance !</p>' +
       '<p style="margin-bottom:4px"><b>Pour nous le signaler :</b></p>' +
       '<ol><li>Touchez la mascotte en haut à gauche pour ouvrir les <b>Réglages</b></li><li>Allez dans <b>Aide</b></li><li>Touchez <b>Signaler un problème</b>, décrivez-le, puis envoyez</li></ol>' +
