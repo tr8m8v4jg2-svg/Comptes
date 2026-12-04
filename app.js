@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120421";
+const APP_VERSION = "0.26120422";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -792,12 +792,17 @@ function renderForecast() {
     </div>` : "");
 }
 
+function cardAvenir(id, b, t0) {                      // petit « Solde à venir » sous le solde de la carte du compte
+  if (!state.transactions.some(t => t.account === id && t.date > t0)) return "";
+  const end = accountBalance(state, id);
+  return end === b ? "" : `<small class="cav${end < 0 ? " neg" : ""}">Solde à venir ${eur(end)}</small>`;
+}
 function renderDashboard() {
   const t0 = today();
   $("#accounts").innerHTML = state.accounts.map(a => {
     const b = accountBalance(state, a.id, t0);
     const shr = isShared(a.id);
-    return `<button class="card${a.id === selAcc ? " sel" : ""}${shr ? " shr" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span>${shr ? `<i class="card-sh" aria-label="Compte partagé">👥</i>` : ""}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+    return `<button class="card${a.id === selAcc ? " sel" : ""}${shr ? " shr" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span>${shr ? `<i class="card-sh" aria-label="Compte partagé">👥</i>` : ""}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong>${cardAvenir(a.id, b, t0)}</button>`;
   }).join("");
   renderForecast();
   // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
