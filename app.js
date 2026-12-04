@@ -5,6 +5,7 @@ const DEFAULT_CATS = ["Alimentation","Logement","Transports","Loisirs","Santé",
 const INCOME_CATS = ["Salaire", "Remboursement"];
 const TRANSFER = "Virement";
 
+const created = t => t.ts || t.at || 0;                 // moment où l'opération a été saisie (pour l'ordre d'affichage à date égale)
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100 + 0; // « + 0 » évite l'affichage de -0
 const pad = n => String(n).padStart(2, "0");
@@ -647,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120417";
+const APP_VERSION = "0.26120418";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -895,7 +896,7 @@ function renderTransactions() {
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
     .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
+    .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a) || (b.id > a.id ? 1 : -1));
   const sum = round2(list.reduce((s, t) => s + t.amount, 0));                   // somme exacte des lignes affichées (virements compris)
   $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
   const acc = fa && state.accounts.find(a => a.id === fa);
@@ -916,7 +917,7 @@ const horsOver = (accId, spent) => { const bd = state.budgets[accId] || {}; retu
 const HORS = "__hors";                                                           // catégorie « Hors budget » créée d'office : toutes les dépenses sans budget
 function catTxHtml(accId, cat) {
   const bd = state.budgets[accId] || {}, inCat = t => cat === HORS ? !(bd[t.category] > 0) : t.category === cat;
-  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date));
+  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
   const ov = cat === HORS ? horsOver(accId, spentByCat(state, accId, viewKey)) : [];
   if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
   const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
@@ -1360,7 +1361,7 @@ formTx.onsubmit = e => {
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
-  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ...(meId() ? { by: meId(), at: Date.now() } : {}) });
+  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) });
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
@@ -1436,7 +1437,7 @@ formVir.onsubmit = e => {
     dropPending(state, editingVirRec.id, today());
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
-  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) };
   state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
   save(); render(); dlgVir.close(); toast("Enregistré");
 };
@@ -1909,7 +1910,7 @@ $("#in-csv").onchange = async e => {
     if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
     let category = guessCategory(r.label, r.amount, state.categories);
     if (!state.categories.includes(category)) category = "Autre";
-    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ts: Date.now() + added, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
     state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
   }
   // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour
