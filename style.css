@@ -616,3 +616,11 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 /* Version bêta : liseré orange + pastille « BÊTA » collés à la barre d'onglets (net, hors de la zone de l'heure) */
 html.is-beta .tabs{border-top:3px solid #d9822b}
 html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;transform:translateX(-50%);background:#d9822b;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;padding:3px 9px;border-radius:8px 8px 0 0;pointer-events:none}
+
+/* Opérations : comptes à toucher */
+.acc-chips{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;margin:0 0 2px;scrollbar-width:none;flex:1 1 100%}
+.acc-chips::-webkit-scrollbar{display:none}
+.acc-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;max-width:70vw}
+.acc-chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.acc-chip .ci img.emo{width:1.5em;height:1.5em;margin:-.2em 0}
