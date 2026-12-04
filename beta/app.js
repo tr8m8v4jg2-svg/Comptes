@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120414";
+const APP_VERSION = "0.26120415";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -696,6 +696,27 @@ function projInfo(a, p, bal, d = new Date()) {
   const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
   return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
+/* Intérêts d'un compte épargne : taux annuel saisi par l'utilisateur ; intérêts simples mois par mois sur le solde actuel
+   (comme les livrets : versés au 31 décembre). Mois en cours calculé au prorata des jours restants. */
+function interestInfo(a, bal, d = new Date()) {
+  const rate = +a.rate > 0 ? +a.rate : 0, base = Math.max(0, bal), rows = []; let cum = 0;
+  for (let m = d.getMonth(); m < 12; m++) {
+    const dim = new Date(d.getFullYear(), m + 1, 0).getDate(), frac = m === d.getMonth() ? (dim - d.getDate() + 1) / dim : 1;
+    const it = base * rate / 100 / 12 * frac; cum += it;
+    rows.push({ label: new Date(d.getFullYear(), m, 1).toLocaleDateString("fr-FR", { month: "long" }), it: round2(it), cum: round2(cum) });
+  }
+  return { rate, rows, total: round2(cum), year: round2(base * rate / 100), end: round2(base + cum) };
+}
+function interestHtml(a, bal) {
+  const g = interestInfo(a, bal);
+  return `<div class="goal interets"><div class="fc-line"><b>Intérêts</b><label class="ratein">Taux annuel <input type="text" inputmode="decimal" autocomplete="off" data-rate="${a.id}" value="${g.rate ? String(g.rate).replace(".", ",") : ""}" placeholder="ex. 1,7"> %</label></div>` +
+    (g.rate ? g.rows.map(r => `<div class="fc-line muted"><span style="text-transform:capitalize">${r.label}</span><span>+${eur(r.it)} <small>cumulé ${eur(r.cum)}</small></span></div>`).join("") +
+      `<div class="fc-line goalmo"><span>Intérêts d'ici le 31 décembre</span><b>${eur(g.total)}</b></div>
+       <div class="fc-line sub"><span>Solde estimé au 31 décembre</span><span>${eur(g.end)}</span></div>
+       <div class="fc-line muted"><span>Sur 12 mois à ce solde</span><span>${eur(g.year)}</span></div>
+       <p class="muted small">Estimation sur le solde actuel, sans nouveau versement ni retrait.</p>`
+     : `<p class="muted small">Renseignez le taux de votre compte (ex. 1,7 %) pour voir les intérêts estimés mois par mois jusqu'à la fin de l'année.</p>`) + `</div>`;
+}
 function goalHtml(a, bal) {
   if (a.kind !== "epargne") return "";
   const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
@@ -729,6 +750,9 @@ function renderForecast() {
     }
   }
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
+    if (a.kind === "epargne") return `<div class="fc">
+      <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
+      ${interestHtml(a, f.balanceNow)}${goalHtml(a, f.balanceNow)}</div>`;
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
@@ -1468,6 +1492,13 @@ $("#proj-del").onclick = () => {
   const list = projectsOf(projAcc).filter(p => p.id !== projEdit.id);
   projCommit(list); toast("Projet supprimé");
 };
+$("#forecast").addEventListener("change", e => {
+  const r = e.target.closest("[data-rate]"); if (!r) return;
+  const a = state.accounts.find(x => x.id === r.dataset.rate); if (!a) return;
+  const v = Math.min(100, Math.max(0, parseFloat(String(r.value).replace(",", ".")) || 0));
+  if (round2(v) === (+a.rate || 0)) return;
+  a.rate = round2(v); save(); setTimeout(render, 0);
+});
 $("#forecast").addEventListener("click", e => {
   const ad = e.target.closest("[data-proj-add]"); if (ad) return openProj(ad.dataset.projAdd);
   const ed = e.target.closest("[data-proj-edit]"); if (ed) openProj(selAcc, ed.dataset.projEdit);
