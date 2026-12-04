@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120428";
+const APP_VERSION = "0.26120429";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1002,6 +1002,31 @@ $("#budget-alert-list").addEventListener("click", catDetClick);
 $("#budgets").addEventListener("click", e => { if (e.target.closest(".catdet,.cat-name")) catDetClick(e); });
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
 const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
+/* « À associer à un budget » : les dépenses des comptes à budgets qui n'ont pas (encore) de budget. Rubrique à part, ce n'est pas un budget. */
+let aclOpen = false;
+function toClassify() {
+  const out = [];
+  for (const acc of state.accounts.filter(a => a.kind !== "epargne")) {
+    const bud = state.budgets[acc.id] || {};
+    if (!Object.keys(bud).some(c => bud[c] > 0 && !INCOME_CATS.includes(c))) continue;      // aucun budget sur ce compte : rien à quoi associer
+    const txs = state.transactions.filter(t => t.account === acc.id && t.amount < 0 && !(isTransfer(t) && !budgetedOut(t)) && inPeriod(state, t.date, viewKey) && !(bud[t.category] > 0) && !INCOME_CATS.includes(t.category))
+      .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
+    if (txs.length) out.push({ acc, txs });
+  }
+  return out;
+}
+function renderAClasser() {
+  const box = $("#aclasser-box"), groups = toClassify(), n = groups.reduce((s, g) => s + g.txs.length, 0);
+  box.hidden = !n; if (!n) { aclOpen = false; return; }
+  const t0 = today(), many = state.accounts.filter(a => a.kind !== "epargne").length > 1;
+  box.innerHTML = `<button type="button" class="acl-btn" id="acl-toggle" aria-expanded="${aclOpen}"><span><b>${n} opération${n > 1 ? "s" : ""} à associer à un budget</b><small>${aclOpen ? "Touchez une opération pour choisir son budget" : "Touchez pour les voir"}</small></span><i>${aclOpen ? "▴" : "▾"}</i></button>` +
+    (aclOpen ? groups.map(g => `<div class="acl-grp">${many ? `<div class="muted small" data-notr>${esc(g.acc.name)}</div>` : ""}<ul class="catdet">${g.txs.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${t.category && t.category !== NOCAT ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}</ul></div>`).join("") : "");
+}
+$("#aclasser-box").addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit-tx]");
+  if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return; }
+  if (e.target.closest("#acl-toggle")) { aclOpen = !aclOpen; renderAClasser(); }
+});
 function renderBudgets() {
   const cats = budCats();
   const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
@@ -1012,21 +1037,20 @@ function renderBudgets() {
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
     const ovs = horsOver(acc.id, spent), hors = Object.keys(spent).filter(c => !(bud[c] > 0) && !INCOME_CATS.includes(c)).reduce((s, c) => s + (spent[c] || 0), 0) + ovs.reduce((s, o) => s + o.x, 0);
     const rest = round2(totB - totS);
-    const toClass = totB > 0 ? state.transactions.filter(t => t.account === acc.id && t.amount < 0 && !(isTransfer(t) && !budgetedOut(t)) && inPeriod(state, t.date, viewKey) && !(bud[t.category] > 0) && !INCOME_CATS.includes(t.category)).sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a)) : [];
-    const classHtml = toClass.length ? `<div class="panel aclasser"><div class="bar-head"><b>À classer</b><span class="muted small">${toClass.length} opération${toClass.length > 1 ? "s" : ""} · ${eur(round2(toClass.reduce((s, t) => s - t.amount, 0)))}</span></div><div class="muted small">Touchez une opération pour choisir son budget.</div><ul class="catdet">${toClass.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > today() ? " <span class='soon'>(solde à venir)</span>" : ""}${t.category && t.category !== NOCAT ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}</ul></div>` : "";
     const rows = budgeted.map(c => {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
       return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
     }).join("");
-    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}${toClass.length ? ` · <b class="neg">${toClass.length} à classer</b>` : ""}</small></summary><div class="accbody">
-      ${classHtml}${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
-      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, HORS))}"><span>Hors budget</span> <small>${openCatDet.has(catKey(acc.id, HORS)) ? "▴" : "▾"}</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${cats.some(c => !(bud[c] > 0) && (spent[c] || 0) > 0) ? `<small class="muted">Touchez une catégorie sans budget pour lui en fixer un.</small>` : ""}` : ""}${openCatDet.has(catKey(acc.id, HORS)) ? catTxHtml(acc.id, HORS) : ""}</div></div>
+    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
+      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
+      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget <small>(indication, ce n'est pas un budget)</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${cats.some(c => !(bud[c] > 0) && (spent[c] || 0) > 0) ? `<small class="muted">Touchez une catégorie sans budget pour lui en fixer un.</small>` : ""}` : ""}</div></div>
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
   $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
+  renderAClasser();
 }
 
 /* ===================== Navigation ===================== */
