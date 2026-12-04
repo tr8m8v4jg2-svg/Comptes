@@ -695,3 +695,13 @@ summary::marker{content:""}
 .tl-mv button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px}
 .tl-mv button[disabled]{opacity:.3}
 html:not(.is-beta) [data-go="outils"],html:not(.is-beta) .spane[data-pane="outils"]{display:none!important}
+/* Opérations : bascule sur toute la largeur, filtres alignés */
+.ops-mode{display:flex;width:100%;box-sizing:border-box}
+.ops-mode button{flex:1;padding-left:8px;padding-right:8px}
+.filters #f-category{grid-column:1/-1}
+
+/* pastille « nouveau signalement » (développeur seulement) */
+.ba-dot{position:absolute;top:10px;left:10px;z-index:6;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#e03131;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #0c3b2e;pointer-events:none}
+.ba-dot[hidden]{display:none}
+.ba-new{font-style:normal;background:#e03131;color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:auto;align-self:center;white-space:nowrap}
+.ba-new[hidden]{display:none}

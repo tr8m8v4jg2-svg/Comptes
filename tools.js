@@ -300,7 +300,7 @@
     if (!pick) return;
     pick.innerHTML = '<div class="scard tl-pick">' + prefs.order.map(function (id, i) {
       var t = ALL.filter(function (x) { return x.id === id; })[0], on = prefs.on.indexOf(id) >= 0;
-      return '<div class="tl-prow"><label><input type="checkbox" data-on="' + id + '"' + (on ? " checked" : "") + "><span>" + t.title + '</span></label><span class="tl-mv"><button type="button" data-mv="' + id + '" data-d="-1" aria-label="Monter"' + (i === 0 ? " disabled" : "") + '>▲</button><button type="button" data-mv="' + id + '" data-d="1" aria-label="Descendre"' + (i === prefs.order.length - 1 ? " disabled" : "") + ">▼</button></span></div>";
+      return '<div class="tl-prow"><label><input type="checkbox" data-on="' + id + '"' + (on ? " checked" : "") + "><span>" + t.title + "</span></label></div>";
     }).join("") + "</div>" + '<p class="muted small">' + prefs.on.length + " outil" + (prefs.on.length > 1 ? "s" : "") + " affiché" + (prefs.on.length > 1 ? "s" : "") + ".</p>";
   }
   if (pick) {
@@ -308,10 +308,6 @@
       var c = e.target.closest("[data-on]"); if (!c) return; var id = c.dataset.on, k = prefs.on.indexOf(id);
       if (c.checked && k < 0) prefs.on.push(id); else if (!c.checked && k >= 0) prefs.on.splice(k, 1);
       pSave(); applyPrefs();
-    });
-    pick.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-mv]"); if (!b || b.disabled) return; var id = b.dataset.mv, i = prefs.order.indexOf(id), j = i + (+b.dataset.d);
-      if (j < 0 || j >= prefs.order.length) return; prefs.order.splice(i, 1); prefs.order.splice(j, 0, id); pSave(); applyPrefs();
     });
   }
   document.getElementById("tl-choose").addEventListener("click", function () {
