@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120442";
+const APP_VERSION = "0.26120443";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3192,7 +3192,8 @@ document.addEventListener("visibilitychange", () => {
   const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
   setOpen(false);
   grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !(e.target.closest && e.target.closest("#tl-list summary")) ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  const inScroller = t => { for (let el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { if (el.nodeType !== 1) continue; const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1) return true; } return false; };   // fenêtre ou zone qui défile elle-même : on ne bloque pas son défilement vers le haut
+  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !(e.target.closest && e.target.closest("#tl-list summary")) && !inScroller(e.target) ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
   document.addEventListener("touchmove", e => {
     if (y0 === null || window.__hswipe || window.__toolDrag) return;
     dy = e.touches[0].clientY - y0;
