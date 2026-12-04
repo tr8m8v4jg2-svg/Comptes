@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120443";
+const APP_VERSION = "0.26120444";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -677,7 +677,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 
 /* ===================== Rendu ===================== */
 function render() {
-  renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring();
+  renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings();
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
@@ -795,6 +795,48 @@ function renderForecast() {
     </div>` : "");
 }
 
+
+/* ===================== Onglet Épargne : tout pour gérer ses comptes d'épargne ===================== */
+function renderSavings() {
+  const root = $("#sav-root"); if (!root) return;
+  const sv = state.accounts.filter(a => a.kind === "epargne"), t0 = today();
+  if (!sv.length) {
+    root.innerHTML = `<h2>Épargne</h2><p class="muted">Suivez votre épargne : solde, intérêts mois par mois et projets (vacances, voiture…) avec la somme à mettre de côté chaque mois.</p><div class="row"><button class="btn" type="button" data-sav-new>+ Créer un compte épargne</button></div>`;
+    return;
+  }
+  const bal = a => accountBalance(state, a.id, t0), tot = round2(sv.reduce((s, a) => s + bal(a), 0));
+  const last = state.transactions.filter(t => sv.some(a => a.id === t.account) && !t.hidden).sort((x, y) => y.date.localeCompare(x.date) || created(y) - created(x) || (y.id > x.id ? 1 : -1)).slice(0, 6);
+  root.innerHTML = `<h2>Épargne</h2>
+    <div class="fc sav-total"><div class="fc-head"><b>Épargne totale</b><b>${eur(tot)}</b></div></div>
+    <div class="row sav-actions"><button class="btn" type="button" data-sav-vir>⇄ Virement vers l'épargne</button><button class="btn ghost" type="button" data-sav-new>+ Compte épargne</button></div>` +
+    sv.map(a => { const b = bal(a); return `<div class="fc sav-card" data-sav="${a.id}">
+      <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${b < 0 ? "neg" : ""}">${eur(b)}</b></div>
+      ${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
+      <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}">Voir ses opérations</button></div></div>`; }).join("") +
+    `<h3 class="sgrp">Dernières opérations d'épargne</h3>` +
+    (last.length ? `<ul class="tx-list sav-ops">${last.map(t => `<li data-edit-tx="${t.id}"><div class="tx-main"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><span class="${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</span></li>`).join("")}</ul>` : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
+}
+{
+  const root = $("#sav-root");
+  root.addEventListener("change", e => {
+    const r = e.target.closest("[data-rate]"); if (!r) return;
+    const a = state.accounts.find(x => x.id === r.dataset.rate); if (!a) return;
+    const v = Math.min(100, Math.max(0, parseFloat(String(r.value).replace(",", ".")) || 0));
+    if (round2(v) === (+a.rate || 0)) return;
+    a.rate = round2(v); save(); setTimeout(render, 0);
+  });
+  root.addEventListener("click", e => {
+    const acc = (e.target.closest("[data-sav]") || {}).dataset ? e.target.closest("[data-sav]").dataset.sav : null;
+    const ad = e.target.closest("[data-proj-add]"); if (ad) return openProj(ad.dataset.projAdd);
+    const ed = e.target.closest("[data-proj-edit]"); if (ed) return openProj(acc, ed.dataset.projEdit);
+    if (e.target.closest("[data-sav-new]")) { openAcc(); formAcc.kind.value = "epargne"; syncGoalRow(); return; }
+    const sed = e.target.closest("[data-sav-edit]"); if (sed) return openAcc(state.accounts.find(x => x.id === sed.dataset.savEdit));
+    if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; return; }
+    const so = e.target.closest("[data-sav-ops]"); if (so) { $("#f-account").value = SAV; goTab("transactions"); setOpsMode("ops"); renderAccChips(); renderTransactions(); return; }
+    const tx = e.target.closest("[data-edit-tx]"); if (tx) { const t = state.transactions.find(x => x.id === tx.dataset.editTx); if (t) openTx(t); }
+  });
+}
+
 function cardAvenir(id, b, t0) {                      // petit « Solde à venir » sous le solde de la carte du compte
   if (!state.transactions.some(t => t.account === id && t.date > t0)) return "";
   const end = accountBalance(state, id);
@@ -905,10 +947,12 @@ function renderSuivi() {
 }
 $("#s-range").addEventListener("change", renderSuivi);
 
+const SAV = "__sav";                                                  // pastille « Épargne » d'Opérations : l'épargne a son propre onglet, ici elle reste en retrait
 const KIND_ICON = { courant: "💳", epargne: "🐷", carte: "💳", especes: "💶", invest: "📈" };
 function renderAccChips() {                                          // comptes à toucher (au lieu d'une liste déroulante) : touchez un compte pour ne voir que lui, retouchez pour tout revoir
   const box = $("#f-acc-chips"), cur = $("#f-account").value;
-  box.innerHTML = state.accounts.map(a => `<button type="button" class="acc-chip${a.id === cur ? " on" : ""}" data-fa="${a.id}" aria-pressed="${a.id === cur}"><span class="ci" aria-hidden="true">${KIND_ICON[a.kind] || "💳"}</span><span class="cn" data-notr>${esc(a.name)}</span></button>`).join("");
+  const chip = (id, ic, nm) => `<button type="button" class="acc-chip${id === cur ? " on" : ""}" data-fa="${id}" aria-pressed="${id === cur}"><span class="ci" aria-hidden="true">${ic}</span><span class="cn" data-notr>${esc(nm)}</span></button>`;
+  box.innerHTML = state.accounts.filter(a => a.kind !== "epargne").map(a => chip(a.id, KIND_ICON[a.kind] || "💳", a.name)).join("") + (state.accounts.some(a => a.kind === "epargne") ? chip(SAV, KIND_ICON.epargne, "Épargne") : "");
 }
 $("#f-acc-chips").addEventListener("click", e => {
   const b = e.target.closest("[data-fa]"); if (!b) return;
@@ -918,7 +962,7 @@ $("#f-acc-chips").addEventListener("click", e => {
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
   const va = fa.value, vc = fc.value;
-  fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  fa.innerHTML = `<option value="">Tous les comptes</option><option value="__sav">Épargne</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), NOCAT, TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   fa.value = va; fc.value = vc;
   renderAccChips();
@@ -931,15 +975,22 @@ const byRecent = t => !!(t.by && t.at && me0 && t.by !== me0 && isShared(t.accou
 const byBadge = t => byRecent(t) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
 const byAgo = t => byRecent(t) ? ` · <span class="by-ago">${agoTxt(t.at)}</span>` : "";   // « il y a 2 min » : seulement pendant les 24 premières heures
 let me0 = "";
+let txPage = 0, txSig = ""; const TX_PAGE = 10;
 function renderTransactions() {
   me0 = meId(); renderAccChips();
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
-  const list = state.transactions
-    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+  const savIds = new Set(state.accounts.filter(a => a.kind === "epargne").map(a => a.id)), hasCur = state.accounts.some(a => a.kind !== "epargne");
+  const accOk = t => fa === SAV ? savIds.has(t.account) : fa ? t.account === fa : !(hasCur && savIds.has(t.account));      // sans compte touché : l'épargne reste à part (onglet Épargne)
+  const sig = [q, fa, fc, fp, onlyOpen, onlyHidden, viewKey].join("|"); if (sig !== txSig) { txSig = sig; txPage = 0; }
+  const all = state.transactions
+    .filter(t => (!q || t.label.toLowerCase().includes(q)) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a) || (b.id > a.id ? 1 : -1));
-  const sum = round2(list.reduce((s, t) => s + t.amount, 0));                   // somme exacte des lignes affichées (virements compris)
-  $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
+  const sum = round2(all.reduce((s, t) => s + t.amount, 0));                    // somme exacte des lignes filtrées (virements compris)
+  const pages = Math.max(1, Math.ceil(all.length / TX_PAGE)); txPage = Math.min(txPage, pages - 1);
+  const list = all.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
+  $("#tx-summary").textContent = `${all.length} opération(s) · total ${eur(sum)}`;
+  { const pg = $("#tx-pager"); pg.hidden = pages <= 1; pg.innerHTML = pages <= 1 ? "" : `<button type="button" data-pg="-1"${txPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${txPage + 1} / ${pages}</span><button type="button" data-pg="1"${txPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button>`; }
   const acc = fa && state.accounts.find(a => a.id === fa);
   $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
   $("#f-open").setAttribute("aria-pressed", onlyOpen);
@@ -973,16 +1024,16 @@ function budgetAlerts() {
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
     for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, accId: acc.id, acc: acc.name, c, s, l, over: s > l }); }
   }
-  const tab = document.querySelector('.tabs button[data-view=budgets]');
+  const tab = document.querySelector('.tabs button[data-view=transactions]'), seg = document.querySelector('#ops-mode [data-opsmode=bud]');
   // pastille : seulement si quelque chose de nouveau (ou d'aggravé) depuis la dernière visite de l'onglet Budgets
   const sig = items.map(i => i.key + ":" + (i.over ? "o" : "w"));
   let seen = null; try { seen = JSON.parse(localStorage.getItem("rat-budget-seen")); } catch (_) {}
   if (!Array.isArray(seen)) seen = null;
-  const onBudgets = document.querySelector("#view-budgets.active") && !document.body.classList.contains("in-settings");
+  const onBudgets = opsMode === "bud" && document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings");
   if (onBudgets || seen === null) { try { localStorage.setItem("rat-budget-seen", JSON.stringify(sig)); } catch (_) {} seen = sig; }
   const fresh = items.filter((i, k) => !seen.includes(sig[k]) && !(i.over === false && seen.includes(i.key + ":o")));
   budgetFresh = fresh;
-  tab.classList.toggle("alert-over", fresh.some(i => i.over)); tab.classList.toggle("alert-warn", fresh.length > 0 && !fresh.some(i => i.over));
+  for (const el of [tab, seg]) { el.classList.toggle("alert-over", fresh.some(i => i.over)); el.classList.toggle("alert-warn", fresh.length > 0 && !fresh.some(i => i.over)); }
   const box = $("#budget-alert");
   box.hidden = !(over || warn);
   box.className = "alert " + (over ? "over" : "warn");
@@ -1063,7 +1114,8 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   document.querySelectorAll("#mascot .m").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
   document.body.classList.remove("in-settings");
-  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); openCatDet.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
+  if (b.dataset.view === "savings") renderSavings();
+  if (b.dataset.view === "transactions") budgetAlerts();
   window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
@@ -1092,7 +1144,7 @@ function renderHome() {
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
 const guideGet = () => { try { return JSON.parse(lsGet("rat-guide")) || null; } catch (e) { return null; } };
 const guideSet = o => lsSet("rat-guide", JSON.stringify(o));
-const goTab = v => { openSettings(false); const b = document.querySelector(`.tabs [data-view=${v}]`); if (b) b.click(); };
+const goTab = v => { openSettings(false); const real = v === "budgets" ? "transactions" : v, b = document.querySelector(`.tabs [data-view=${real}]`); if (b) b.click(); if (v === "budgets") setOpsMode("bud"); };
 function guideSteps() {
   const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   return [
@@ -1269,7 +1321,7 @@ function openTx(tx) {
   } else {
     formTx.date.value = today();
     const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings"), fa = $("#f-account").value;
-    const pre = onOps && fa ? fa : (document.querySelector("#view-dashboard.active") ? selAcc : null);     // le compte déjà choisi est proposé par défaut
+    const pre = onOps && fa ? (fa === SAV ? (state.accounts.find(a => a.kind === "epargne") || {}).id : fa) : document.querySelector("#view-savings.active") ? (state.accounts.find(a => a.kind === "epargne") || {}).id : (document.querySelector("#view-dashboard.active") ? selAcc : null);     // le compte déjà choisi est proposé par défaut
     if (pre && state.accounts.some(a => a.id === pre)) formTx.account.value = pre;
   }
   syncTxType();
@@ -1369,6 +1421,7 @@ $("#tx-list").onclick = e => {
 
 /* Sélection multiple : changer la catégorie, pointer ou supprimer plusieurs opérations d'un coup */
 const dlgBulk = $("#dlg-bulk");
+$("#tx-pager").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return; txPage += +b.dataset.pg; renderTransactions(); window.scrollTo(0, Math.max(0, $("#tx-summary").getBoundingClientRect().top + scrollY - 90)); });
 const visibleIds = () => [...document.querySelectorAll("#tx-list [data-tx]")].map(l => l.dataset.tx);
 function renderSelBar() {
   const bar = $("#sel-bar"); bar.hidden = !selMode;
@@ -1700,7 +1753,7 @@ phBind(formRec);
 let editingRec = null;
 
 function renderRecurring() {
-  const t = today(), fa = $("#f-account").value, recs = fa ? state.recurring.filter(r => r.account === fa || r.to === fa) : state.recurring;      // le compte touché dans Opérations filtre aussi les récurrents
+  const t = today(), fa = $("#f-account").value, recs = fa === SAV ? state.recurring.filter(r => [r.account, r.to].some(id => (state.accounts.find(x => x.id === id) || {}).kind === "epargne")) : fa ? state.recurring.filter(r => r.account === fa || r.to === fa) : state.recurring;      // le compte touché dans Opérations filtre aussi les récurrents
   const list = recs.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
   const monthly = round2(recs.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
   $("#rec-summary").textContent = recs.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
@@ -1714,7 +1767,8 @@ function renderRecurring() {
 }
 let opsMode = "ops";
 function setOpsMode(m) {                                                      // Opérations | Récurrentes : même onglet, le compte touché reste sélectionné
-  opsMode = m; $("#view-transactions").classList.toggle("rec-mode", m === "rec");
+  opsMode = m; $("#view-transactions").classList.toggle("rec-mode", m === "rec"); $("#view-transactions").classList.toggle("bud-mode", m === "bud");
+  if (m === "bud") { alertOpen = false; openBud.clear(); openCatDet.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // Budgets : tout replié à l'arrivée
   document.querySelectorAll("#ops-mode button").forEach(b => { const on = b.dataset.opsmode === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   renderRecurring();
 }

@@ -32,14 +32,14 @@ window.RAT_CONTENT.fr = {
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
     { i: "🏦", t: "Les comptes", p: [
       "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, épargne, carte, espèces, investissement) et le solde initial.",
-      "Un compte <b>épargne</b> n'affiche que ce qui compte : son <b>solde</b>, ses <b>projets d'épargne</b> (un objectif avec un montant et une date) et ses <b>intérêts</b>. Indiquez le <b>taux annuel</b> du compte : l'appli estime les intérêts mois par mois jusqu'au 31 décembre.",
+      "Les comptes <b>épargne</b> ont leur propre onglet, <b>Épargne</b> : solde, <b>projets d'épargne</b> (un objectif avec un montant et une date), <b>intérêts</b> (indiquez le <b>taux annuel</b> : l'appli estime les intérêts jusqu'au 31 décembre), virement vers l'épargne et dernières opérations.",
       "Sous le solde de chaque compte, un petit <b>« Solde à venir »</b> montre où il sera une fois passées les opérations prévues (récurrents des prochains jours). Il apparaît aussi, en plus petit, sur la carte du compte.",
       "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses prévisions de fin de période, ses opérations et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
     { i: "💶", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute une dépense ou un revenu : montant, libellé, date, compte et catégorie.",
-      "Dans l'onglet <b>Opérations</b> : recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
+      "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et espèces : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
       "Les opérations sont classées par <b>date</b>, puis dans l'<b>ordre où vous les avez saisies</b>.",
       "<b>Aucune catégorie n'est choisie d'office.</b> Une dépense sans catégorie s'affiche en gris, <i>« à associer à un budget »</i> : touchez-la pour lui choisir un budget (voir « Budgets et catégories »).",
       "Les opérations <b>récurrentes des 3 prochains jours</b> apparaissent déjà dans la liste, marquées <i>« (solde à venir) »</i> : elles se déduisent tout de suite de vos budgets.",
@@ -56,11 +56,11 @@ window.RAT_CONTENT.fr = {
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>3 prochains jours</b> s'affichent déjà dans Opérations (« solde à venir »). Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé."] },
     { i: "🎯", t: "Budgets et catégories", p: [
-      "Onglet <b>Budgets</b> : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
+      "Dans l'onglet <b>Opérations</b>, touchez <b>« Budgets »</b> en haut : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
-      "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de l'onglet : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
+      "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
-      "Le menu <b>Catégories</b> (en bas de l'onglet) permet d'ajouter ou de retirer des catégories."] },
+      "Le menu <b>Catégories</b> (en bas de la page Budgets) permet d'ajouter ou de retirer des catégories."] },
     { i: "📊", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : revenus, dépenses, solde, dépenses par catégorie et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>revenus</b> (moitié gauche) ou ses <b>dépenses</b> (moitié droite).",
