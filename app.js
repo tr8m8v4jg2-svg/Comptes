@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120447";
+const APP_VERSION = "0.26120448";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1050,12 +1050,13 @@ function catDetClick(e) {
   const ed = e.target.closest("[data-edit-tx]");
   if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return true; }
   if (e.target.closest("input,button")) return false;
-  const h = e.target.closest("[data-catk]"); if (!h || e.target.closest(".catdet")) return false;
+  if (e.target.closest(".catdet")) return false;
+  const h = e.target.closest("[data-catk]") || (e.target.closest(".budget-row") || document.createElement("i")).querySelector("[data-catk]"); if (!h) return false;
   const k = h.dataset.catk; openCatDet.has(k) ? openCatDet.delete(k) : openCatDet.add(k);
   renderBudgets(); budgetAlerts(); return true;
 }
 $("#budget-alert-list").addEventListener("click", catDetClick);
-$("#budgets").addEventListener("click", e => { if (e.target.closest(".catdet,.cat-name")) catDetClick(e); });
+$("#budgets").addEventListener("click", e => { if (e.target.closest(".catdet,.cat-name,.budget-row")) catDetClick(e); });
 const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
 const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
 /* « À associer à un budget » : les dépenses des comptes à budgets qui n'ont pas (encore) de budget. Rubrique à part, ce n'est pas un budget. */
