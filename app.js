@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120415";
+const APP_VERSION = "0.26120416";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2356,6 +2356,18 @@ $("#mp-prev").onclick = () => { pickYear--; renderMonthPick(); };
 $("#mp-next").onclick = () => { pickYear++; renderMonthPick(); };
 $("#mp-grid").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; $("#dlg-month").close(); goPeriod(b.dataset.key); });
 $("#mp-now").onclick = () => { $("#dlg-month").close(); goPeriod(periodKey(state, today())); };
+// Ouvrir / fermer les rubriques de l'accueil : géré à la main (même comportement sur iOS, Android, téléphone et tablette),
+// avec un bouton « Fermer » en bas de chaque rubrique ouverte pour ne jamais rester bloqué.
+document.querySelectorAll("details.fold").forEach(d => {
+  const sm = d.querySelector(":scope > summary"), body = d.querySelector(":scope > .fold-body");
+  if (sm) sm.addEventListener("click", e => { e.preventDefault(); d.open = !d.open; });
+  if (sm) sm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); d.open = !d.open; } });
+  if (body && d.dataset.fold) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "fold-close"; b.textContent = "▴ Fermer";
+    b.addEventListener("click", () => { d.open = false; try { d.scrollIntoView({ block: "nearest" }); } catch (_) {} });
+    body.appendChild(b);
+  }
+});
 document.querySelectorAll("details[data-fold]").forEach(d => {
   try { d.open = localStorage.getItem("rat-fold-" + d.dataset.fold) === "1"; } catch (_) {}
   d.addEventListener("toggle", () => { try { localStorage.setItem("rat-fold-" + d.dataset.fold, d.open ? "1" : "0"); } catch (_) {} });
