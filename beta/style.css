@@ -624,3 +624,7 @@ html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;
 .acc-chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .acc-chip .ci img.emo{width:1.5em;height:1.5em;margin:-.2em 0}
+
+/* Budgets : rubrique « À classer » */
+.aclasser{border:1.5px dashed #d9822b;background:rgba(217,130,43,.08);margin-bottom:10px}
+.aclasser .catdet{margin:8px 0 0}
