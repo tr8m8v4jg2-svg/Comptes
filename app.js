@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.04.07";
+const APP_VERSION = "0.26.12.04.08";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2946,6 +2946,19 @@ async function baDelete(ids) {
 $("#ba-clear").onclick = () => baDelete([...baSel]);
 $("#ba-list").addEventListener("click", e => { const d = e.target.closest("[data-ba-del]"); if (d) baDelete([d.dataset.baDel]); });
 setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
+
+/* ===================== Retour visuel à l'appui : chaque bouton « s'enfonce » ===================== */
+(function () {
+  const SEL = 'button:not(:disabled), a[href], summary, [role="button"], .srow, .card, .chip-f, li[data-edit-tx], li[data-ba], .tabs button, label.chk, .proj, .cat-name, [data-go]';
+  let cur = null, t0 = 0, tm = 0;
+  const release = () => { if (!cur) return; const el = cur; cur = null; clearTimeout(tm); tm = setTimeout(() => el.classList.remove("pressed"), Math.max(0, 150 - (Date.now() - t0))); };
+  document.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    const el = e.target.closest && e.target.closest(SEL); if (!el || el.matches("input,textarea,select")) return;
+    release(); cur = el; t0 = Date.now(); el.classList.add("pressed");
+  }, { passive: true });
+  ["pointerup", "pointercancel", "pointerleave", "dragstart", "scroll"].forEach(n => document.addEventListener(n, release, { passive: true, capture: n === "scroll" }));
+})();
 
 /* ===================== Démarrage ===================== */
 const hadStored = lsGet(KEY) !== null;

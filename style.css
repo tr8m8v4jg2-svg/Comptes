@@ -569,3 +569,15 @@ html.beta-lock body>#beta-block#beta-block{display:flex!important;position:fixed
 .modal .actions #proj-del{margin-right:auto;color:#cf4040}
 .projets>.fc-line:first-child{align-items:center}
 .projets .linkbtn[data-proj-add]{color:#00614f;font-weight:700;text-decoration:none;background:#e0f1ec;border:0;border-radius:999px;padding:4px 14px;min-height:36px}
+/* Retour visuel à l'appui (ajouté par app.js : classe .pressed ; :active en complément pour la souris) */
+button,.srow,.card,.chip-f,a[href],summary,[role="button"],.tabs button,.proj,li[data-edit-tx]{transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s ease,background-color .16s ease,box-shadow .16s ease}
+.pressed,button:not(:disabled):active{transform:scale(.94);filter:brightness(.86);transition-duration:.06s}
+.btn.pressed,.btn:not(:disabled):active{transform:scale(.95) translateY(1px);filter:brightness(.8);box-shadow:inset 0 3px 8px rgba(0,0,0,.28)}
+.btn.ghost.pressed,.btn.ghost:active{filter:brightness(.9);box-shadow:inset 0 3px 8px rgba(0,60,50,.22)}
+.srow.pressed,.srow:active{transform:scale(.985);filter:none;background:var(--accent-soft);box-shadow:inset 0 0 0 2px rgba(0,131,106,.28)}
+.card.pressed,.card:active{transform:scale(.965);filter:brightness(.93)}
+.tabs .pressed,.tabs button:active{transform:scale(.86);filter:brightness(.8)}
+.fab.pressed,.fab:active,#fab.pressed,#fab:active{transform:scale(.88);filter:brightness(.8)}
+li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;background:var(--accent-soft)}
+.linkbtn.pressed,.chip-f.pressed{transform:scale(.92);filter:brightness(.82)}
+@media (prefers-reduced-motion:reduce){.pressed,button:active{transform:none!important}button,.srow,.card{transition:filter .1s,background-color .1s}}
