@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta name="referrer" content="strict-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rat d'Or Bêta</title>
+<meta name="theme-color" content="#00614f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rat d'Or β">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
+</head>
+<body>
+<div id="lock" hidden>
+  <div class="lock-box">
+    <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
+    <h2>Rat d'Or</h2>
+    <p class="muted" id="lock-info"></p>
+    <form id="lock-form" autocomplete="off">
+      <p class="muted" id="lock-msg">Saisissez votre code</p>
+      <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code">
+      <button class="btn" type="submit" style="margin-top:12px;width:100%">Déverrouiller</button>
+    </form>
+    <button class="btn" id="lock-bio" type="button" hidden style="width:100%">Déverrouiller avec Face ID</button>
+    <button class="linkbtn dark" id="lock-usepin" type="button" hidden>Utiliser le code de secours</button>
+    <button class="linkbtn dark" id="lock-forgot" type="button">Code oublié ?</button>
+  </div>
+</div>
+<script>try{if(localStorage.getItem("rat-lock"))document.getElementById("lock").hidden=false}catch(e){}</script>
+<div id="gate" hidden>
+  <div class="lock-box">
+    <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
+    <h2 id="gate-title">Connectez-vous</h2>
+    <p class="muted" id="gate-sub">Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.</p>
+    <form id="gate-form" style="width:100%;display:flex;flex-direction:column;gap:10px">
+      <input id="gate-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="gate-pass" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe">
+      <button class="btn" type="submit">Se connecter</button>
+      <button class="btn ghost" type="button" id="gate-create">Créer un compte</button>
+      <p class="muted small" id="gate-msg" style="margin:0"></p>
+    </form>
+    <button class="linkbtn dark" id="gate-forgot" type="button">Mot de passe oublié ?</button>
+  </div>
+</div>
+<script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
+<header class="topbar">
+  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="recurring"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
+  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
+</header>
+
+<div class="period" id="period-bar">
+  <button id="p-prev" aria-label="Période précédente">‹</button>
+  <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button><button id="p-custom" class="linkbtn" type="button">Choisir des dates libres…</button></div>
+  <button id="p-next" aria-label="Période suivante">›</button>
+</div>
+
+<div class="pgrab" id="pgrab" role="button" aria-label="Afficher la période"><i></i></div>
+
+<main>
+  <!-- Tableau de bord -->
+  <section id="view-dashboard" class="view active">
+    <div id="invites" class="invite" hidden></div>
+    <div id="guide" class="guide" hidden></div>
+    <div id="reminders" class="remind" hidden></div>
+    <div id="hero" class="hero" hidden></div>
+    <h2>Comptes</h2>
+    <div id="accounts" class="cards"></div>
+    <div class="row acc-actions" id="acc-actions"><button class="btn ghost" id="btn-add-account">+ Ajouter un compte</button><button class="btn ghost" id="btn-transfer">⇄ Virement entre comptes</button></div>
+
+    <h2 id="fc-title" hidden>Détail du compte</h2>
+    <div id="forecast"></div>
+
+    <details class="fold" data-fold="suivi" id="suivi-head">
+      <summary><span>🗓️ Suivi sur plusieurs périodes</span></summary>
+      <div class="fold-body">
+      <select id="s-range" aria-label="Période du suivi"></select>
+      <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
+      <div class="kpis">
+        <div class="kpi"><span>Revenus</span><strong id="kpi-in" class="pos">0 €</strong></div>
+        <div class="kpi"><span>Dépenses</span><strong id="kpi-out" class="neg">0 €</strong></div>
+        <div class="kpi"><span>Solde</span><strong id="kpi-net">0 €</strong></div>
+      </div></div>
+    </details>
+
+    <details class="fold" data-fold="cat" id="cat-fold">
+      <summary><span id="cat-title">📊 Dépenses par catégorie</span></summary>
+      <div class="fold-body"><div id="cat-chart" class="panel"></div></div>
+    </details>
+
+    <details class="fold" data-fold="trend" id="trend-fold">
+      <summary><span id="trend-title">📈 Évolution</span></summary>
+      <div class="fold-body">
+      <div class="seg2" id="trend-mode"><button type="button" data-mode="year">Année</button><button type="button" data-mode="month">Mois</button></div>
+      <div id="trend-chart" class="panel"></div></div>
+    </details>
+    <details id="backup-banner" class="fold" hidden>
+      <summary><span>💾 Sauvegarde</span><small>1 rappel</small></summary>
+      <div class="fold-body"><p id="backup-msg"></p>
+      <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div></div>
+    </details>
+  </section>
+
+  <!-- Transactions -->
+  <section id="view-transactions" class="view">
+    <div class="filters">
+      <input type="search" id="f-search" placeholder="Rechercher…">
+      <select id="f-account"></select>
+      <select id="f-category"></select>
+      <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
+    </div>
+    <div id="tx-summary" class="muted"></div>
+    <div id="f-saved" class="f-saved"></div>
+    <div class="tx-tools"><button type="button" class="pill" id="f-select" aria-pressed="false">☑ Sélectionner</button><button type="button" class="pill" id="f-open" aria-pressed="false">Non pointées</button><button type="button" class="pill" id="f-hidden" aria-pressed="false" hidden>Masquées (0)</button><span id="tx-checked" class="muted small"></span></div>
+    <ul id="tx-list" class="tx-list"></ul>
+  </section>
+
+  <!-- Récurrents -->
+  <section id="view-recurring" class="view">
+    <h2>Opérations récurrentes</h2>
+    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
+    <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
+    <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
+    <ul id="rec-list" class="tx-list"></ul>
+  </section>
+
+  <!-- Budgets -->
+  <section id="view-budgets" class="view">
+    <h2>Budget de la période</h2>
+    <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</p>
+    <div id="budget-alert" class="alert" hidden></div>
+    <ul id="budget-alert-list" class="alert-list" hidden></ul>
+    <div id="budgets"></div>
+    <details class="acc store" id="cat-menu"><summary>🏷️ Catégories <span class="state" id="cat-count"></span></summary><div class="accbody">
+      <div id="cat-manage" class="chips"></div>
+      <form id="form-cat" class="inline-form">
+        <input name="name" placeholder="Nouvelle catégorie" required>
+        <button class="btn">Ajouter</button>
+      </form>
+    </div></details>
+  </section>
+
+  <!-- Données -->
+  <section id="view-data" class="view">
+    <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
+    <div class="spane" data-pane="home">
+      <div class="scard"><button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b>Compte &amp; synchronisation</b><small id="home-acct-sub"></small></span></button><button type="button" class="srow" id="home-logout" hidden><i class="sic" style="background:#cf4040">↪</i><span><b>Se déconnecter</b><small id="home-logout-sub"></small></span></button></div>
+      <h3 class="sgrp">Application</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois, devise</small></span></button>
+        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>iPhone, iPad, Android</small></span></button>
+      </div>
+      <h3 class="sgrp">Données &amp; sécurité</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Sécurité</b><small>Verrouillage, mot de passe, chiffrement</small></span></button>
+        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Confidentialité &amp; partage</b><small>Qui voit quoi</small></span></button>
+        <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Stockage &amp; sauvegardes</b><small>Copies, import / export, effacement</small></span></button>
+      </div>
+      <h3 class="sgrp">Aide</h3>
+      <div class="scard">
+        <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter à utiliser l'appli</b><small>Envoyer le lien à un proche</small></span></button>
+        <button type="button" class="srow" data-go="bug"><i class="sic" style="background:#d9822b">🐞</i><span><b>Signaler un problème</b><small>Bug d'affichage, compte, autre</small></span></button>
+        
+        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel</b><small>Comment utiliser chaque fonction</small></span></button>
+        <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
+      </div>
+<h3 class="sgrp" id="home-dev-h" hidden>Développeur</h3>
+      <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin"><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span></button></div>
+    </div>
+    <div class="spane" data-pane="compte" hidden>
+<span class="state" id="acct-state" hidden></span>
+    <div id="acct-off">
+      <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (iPhone, iPad…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
+      <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
+      <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
+      <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
+      <div class="rec-actions" style="margin-top:10px"><button class="btn" id="acct-login" type="button">Se connecter</button><button class="btn ghost" id="acct-create" type="button">Créer un compte</button></div>
+      <button class="linkbtn" id="acct-forgot" type="button">Mot de passe oublié ?</button>
+      <p class="muted small" id="acct-msg"></p>
+    </div>
+    <div id="acct-on" hidden>
+      <p id="acct-status" style="margin-top:0"></p>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:15px"><input type="checkbox" id="acct-stay" style="margin-top:3px;width:20px;height:20px;flex:none"><span>Rester connecté sur cet appareil<br><small class="muted">Décoché : le mot de passe est demandé à chaque ouverture de l'appli.</small></span></label>
+      <div class="rec-actions"><button class="btn" id="acct-sync" type="button">Synchroniser maintenant</button><button class="btn ghost" id="acct-out" type="button">Se déconnecter</button></div>
+    </div>
+    </div>
+    <div class="spane" data-pane="prefs" hidden>
+      <h3 class="sgrp">Période</h3>
+    <label class="field rowfield">Jour de début de période
+      <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
+    </label>
+    <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+    <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
+    <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
+      <h3 class="sgrp">Devise</h3>
+      <label class="field rowfield">Affichage des montants
+        <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
+      </label>
+      <p class="muted small">Change uniquement le symbole affiché : aucun montant n'est converti.</p>
+    </div>
+    <div class="spane" data-pane="affichage" hidden>
+    <label class="field rowfield">Appareil
+      <select id="in-device"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select>
+    </label>
+    <p class="muted small"><span id="device-now"></span> Adapte la mise en page à l'écran : téléphone (une colonne) ou tablette en paysage (page plus large, comptes et budgets en plusieurs colonnes).</p>
+    </div>
+    <div class="spane" data-pane="securite" hidden>
+      <div id="sec-acct" hidden>
+        <h3 class="sgrp">Mon compte</h3>
+        <div class="rec-actions"><button class="btn ghost" id="acct-pw" type="button">Changer le mot de passe</button><button class="btn ghost" id="acct-newrec" type="button">Nouveau code de récupération</button></div>
+        <p class="muted small">Le mot de passe protège l'accès à votre compte. Le code de récupération permet de retrouver vos données chiffrées si vous l'oubliez.</p>
+      </div>
+      <h3 class="sgrp">Protection de l'appli</h3>
+    <details class="acc">
+      <summary>🔒 Verrouillage de l'appli</summary>
+      <div class="accbody">
+        <p id="lock-status" class="muted" style="margin-top:0"></p>
+        <div class="stack">
+          <button class="btn" id="lock-set-pin" type="button">Verrouiller avec un code propre à l'appli</button>
+          <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID ou le code de l'iPhone</button>
+          <div id="lock-extra" class="stack" hidden>
+            <button class="btn ghost" id="lock-now" type="button">Verrouiller maintenant</button>
+            <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
+          </div>
+        </div>
+        <p class="muted small">« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage de l'iPhone si le visage n'est pas reconnu. Le code ou Face ID n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire. Le verrou masque l'appli ; pour protéger aussi vos sauvegardes, chiffrez-les (ci-dessous).</p>
+      </div>
+    </details>
+      <h3 class="sgrp">Sauvegardes</h3>
+    <details class="acc">
+      <summary>🔐 Chiffrer les sauvegardes</summary>
+      <div class="accbody">
+        <p id="enc-status" class="muted" style="margin-top:0"></p>
+        <div class="stack">
+          <button class="btn" id="enc-on" type="button">Activer le chiffrement</button>
+          <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
+        </div>
+        <p class="muted small">Les exports de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
+      </div>
+    </details>
+      <p class="muted small"><a href="#" data-go="apropos">Comment mes données sont-elles protégées ?</a></p>
+    </div>
+    <div class="spane" data-pane="partage" hidden>
+      <div class="scard about-sec">
+        <div class="about-item"><b>🔐 Vos données sont privées</b><p>Elles sont chiffrées sur votre appareil avant d'être envoyées : personne d'autre que vous ne peut les lire, pas même le serveur.</p></div>
+        <div class="about-item"><b>📵 Aucun pistage</b><p>Pas de publicité, pas de statistiques d'usage, pas de revente de données.</p></div>
+        <div class="about-item"><b>👥 Vous décidez de ce qui est partagé</b><p>Rien n'est visible par quelqu'un d'autre sans une action de votre part. Vous pouvez arrêter un partage à tout moment.</p></div>
+      </div>
+      <h3 class="sgrp">Compte partagé</h3>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0">Partagez un compte commun (avec votre conjoint, par exemple) : vous pouvez tous les deux l'ajouter, le modifier et le supprimer des opérations. Il reste chiffré de bout en bout, et vos autres comptes restent privés.</p>
+        <div id="share-list"></div>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="share-new" type="button">+ Partager un compte</button>
+          <button class="btn ghost" id="share-join" type="button">Rejoindre un partage</button>
+        </div>
+      </div>
+    </div>
+    <div class="spane" data-pane="inviter" hidden>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur iPhone et Android. Pour partager un compte avec lui, utilisez ensuite « Confidentialité &amp; partage ».</p>
+        <label class="field">Lien de l'appli<input id="inv-url" readonly style="max-width:none"></label>
+        <div class="stack" style="margin-top:12px">
+          <button class="btn" id="inv-sms" type="button">💬 Envoyer par SMS</button>
+          <button class="btn ghost" id="inv-send" type="button">Autre application…</button>
+          <button class="btn ghost" id="inv-copy" type="button">Copier le message</button>
+        </div>
+      </div>
+      <h3 class="sgrp">Pour l'installer</h3>
+      <div class="scard about-sec">
+        <div class="about-item"><b>📱 iPhone / iPad</b><p>Ouvrir le lien dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».</p></div>
+        <div class="about-item"><b>🤖 Android</b><p>Ouvrir le lien dans Chrome, menu ⋮, puis « Installer l'application ».</p></div>
+      </div>
+    </div>
+    <div class="spane" data-pane="bug" hidden>
+      <form class="panel" id="form-bug">
+        <p class="muted small" style="margin-top:0">Vous avez vu un bug ou quelque chose qui ne va pas ? Décrivez-le : les problèmes simples sont corrigés rapidement. <b>N'écrivez aucune information personnelle</b> (mot de passe, montants, noms).</p>
+        <label class="field">Type de problème<select id="bug-type"><option value="affichage">Affichage</option><option value="compte">Compte / connexion</option><option value="sync">Synchronisation</option><option value="partage">Partage de compte</option><option value="autre">Autre</option></select></label>
+        <label class="field">Que s'est-il passé ?<textarea id="bug-text" rows="5" maxlength="1000" required style="max-width:none;width:100%" placeholder="Ex. : sur l'écran Budgets, le bouton … ne répond pas."></textarea></label>
+        <label class="chk"><input type="checkbox" id="bug-tech" checked> Joindre la version de l'appli et le type d'appareil (aucune donnée de comptes)</label>
+        <p class="small" id="bug-msg" style="min-height:1.4em"></p>
+        <div class="stack"><button type="submit" class="btn" id="bug-ok">Envoyer</button></div>
+        <p class="muted small">Il faut être connecté à votre compte pour envoyer. Sinon, utilisez « Copier » et transmettez le texte.</p>
+        <div class="stack"><button type="button" class="btn ghost" id="bug-copy">Copier le texte</button></div>
+      </form>
+    </div>
+    <div class="spane" data-pane="bugadmin" hidden>
+      <div class="panel">
+        <p class="muted small" style="margin-top:0" id="ba-info"></p>
+        <div class="stack"><button type="button" class="btn" id="ba-copy">Copier la sélection</button><button type="button" class="btn ghost" id="ba-clear">Supprimer la sélection</button><button type="button" class="btn ghost" id="ba-all">Tout sélectionner</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button></div>
+      </div>
+      <div class="panel"><p class="muted small" style="margin-top:0" id="ba-chan"></p><div class="stack"><a class="btn ghost" id="ba-chan-link" href="#">Ouvrir</a></div></div>
+      <div class="scard about-sec" id="ba-list"></div>
+    </div>
+    <div class="spane" data-pane="stockage" hidden>
+    <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil et sont synchronisées entre vos appareils, chiffrées, avec votre compte (rubrique « Compte &amp; synchronisation »).</p>
+    <details class="acc store"><summary>📱 Stockage appareil <small class="tag">actif</small><span class="state">✅</span></summary><div class="accbody">
+    <div class="panel" id="backup-info"></div>
+    <label class="field" style="margin-top:12px">Copies automatiques (une par jour, 7 jours)
+      <select id="auto-snaps"></select>
+    </label>
+    <button class="btn ghost" id="btn-restore-snap" type="button" style="margin-top:8px">Restaurer cette copie</button>
+    <button class="btn" id="btn-export-json" style="margin-top:12px">Enregistrer une sauvegarde dans Fichiers</button>
+    <label class="btn ghost file" style="margin-top:8px">Restaurer une sauvegarde<input type="file" id="in-json" accept=".json" hidden></label>
+    <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
+      <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
+      <ol class="steps">
+        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (Safari → Partager → « Sur l'écran d'accueil »).</li>
+        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
+        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
+      </ol>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte ou Fichiers).</p>
+    </div></details>
+    </div></details>
+      <h3 class="sgrp">Import, export &amp; effacement</h3>
+    <div class="stack">
+      <button class="btn" id="btn-export-csv">Exporter les transactions (CSV)</button>
+      <label class="btn ghost file">Importer un CSV bancaire<input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
+      <button class="btn ghost" id="btn-undo-import" hidden>Annuler le dernier import</button>
+      <button class="btn danger" id="btn-reset">Tout effacer</button>
+    </div>
+    <p class="muted small">Format CSV attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
+    </div>
+    <div class="spane" data-pane="tuto" hidden>
+      <button class="btn ghost" id="guide-restart" type="button" style="width:100%;margin-bottom:12px">🚀 Relancer le guide de prise en main</button>
+      <div id="tuto-body" data-notr></div>
+    </div>
+    <div class="spane" data-pane="apropos" hidden>
+      <div class="about-hero"><img src="icon-192.png" alt="" width="72" height="72"><b>Rat d'Or</b><span class="muted">Version <span id="app-version-n"></span></span></div>
+      <div id="about-body" data-notr></div>
+      <p class="muted small" id="app-version"></p>
+    </div>
+  </section>
+</main>
+
+<div class="sel-bar" id="sel-bar" hidden>
+  <div class="sel-top"><span id="sel-count"></span><span><button type="button" class="linkbtn" id="sel-all">Tout sélectionner</button> <button type="button" class="linkbtn" id="sel-close">Fermer</button></span></div>
+  <div class="sel-act"><button type="button" class="btn" id="sel-cat">Catégorie…</button><button type="button" class="btn ghost" id="sel-clear">Pointer</button><button type="button" class="btn ghost danger" id="sel-del">Supprimer</button></div>
+</div>
+<div class="modal" id="dlg-bulk" hidden>
+  <form class="sheet" onsubmit="return false">
+    <h3>Changer de catégorie</h3>
+    <p class="muted small">Toutes les opérations sélectionnées passeront dans la catégorie choisie.</p>
+    <label class="field">Catégorie <select id="bulk-cat"></select></label>
+    <p class="muted small" id="bulk-info"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="bulk-cancel">Annuler</button><button type="button" class="btn" id="bulk-ok">Appliquer</button></div>
+  </form>
+</div>
+<button class="fab" id="fab" aria-label="Ajouter une transaction">+</button>
+
+<nav class="tabs">
+  <button data-view="dashboard" class="active" style="--c:#00836a;--ix:-15;--iy:-10;--is:66"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 4l9 8v8H3Z" fill="#00836a"/><path d="M12 4 3 12h3l6-5.3L18 12h3Z" fill="#e69a1a"/><rect x="10" y="14" width="4" height="6" fill="#fff"/></svg></span><span class="lb">Accueil</span></button>
+  <button data-view="transactions" style="--c:#2f8fd8;--ix:-30;--iy:-20;--is:100"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2f8fd8"/><path d="M6 9h10M13 6l3 3-3 3M18 15H8M11 12l-3 3 3 3" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Opérations</span></button>
+  <button data-view="recurring" style="--c:#e69a1a;--ix:-12;--iy:-6;--is:60"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3" fill="#e69a1a"/><rect x="3" y="4.5" width="18" height="5" rx="2.5" fill="#c97d0b"/><path d="M8.5 13a3.8 3.8 0 0 1 6.6-1.4M15.5 16a3.8 3.8 0 0 1-6.6 1.4" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M15.4 9.8v2.2h-2.2M8.6 19.2V17h2.2" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Récurrents</span></button>
+  <button data-view="budgets" style="--c:#8a5cf6;--ix:-20;--iy:-12;--is:78"><span class="sc"><span class="head"><img src="icon-192.png" alt=""></span><svg class="prop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v9.5h9.5A9.5 9.5 0 1 1 12 2.5Z" fill="#8a5cf6"/><path d="M14.5 2.8a9.5 9.5 0 0 1 6.7 6.7h-6.7Z" fill="#e69a1a"/><circle cx="9" cy="14" r="2.3" fill="#fff" opacity=".9"/></svg></span><span class="lb">Budgets</span></button>
+</nav>
+
+<!-- Modale transaction -->
+<div class="modal" id="dlg-tx" hidden>
+  <form class="sheet" id="form-tx">
+    <h3 id="tx-title">Nouvelle opération</h3>
+    <div class="quick" id="tx-quick" hidden></div>
+    <div class="seg">
+      <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
+      <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
+      <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
+    </div>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required></label>
+    <label>Date<input name="date" type="date" required></label>
+    <label>Compte<select name="account"></select></label>
+    <label id="row-cat">Catégorie<select name="category"></select></label>
+    <label class="check" id="row-tx-rec"><input type="checkbox" name="rec"> Opération récurrente</label>
+    <label id="row-tx-freq" hidden>Répéter
+      <select name="freq"><option value="monthly">Tous les mois</option><option value="weekly">Toutes les semaines</option><option value="yearly">Tous les ans</option></select>
+    </label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="tx-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="tx-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modale virement -->
+<div class="modal" id="dlg-vir" hidden>
+  <form class="sheet" id="form-vir">
+    <h3 id="vir-title">Virement entre comptes</h3>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required></label>
+    <label>Du compte<select name="from"></select></label>
+    <label>Vers le compte<select name="to"></select></label>
+    <label>Budget (facultatif)<select name="cat"><option value="">Aucun budget</option></select></label>
+    <label id="lbl-vir-date">Date<input name="date" type="date" required></label>
+    <label id="row-vir-freq">Répétition
+      <select name="freq"><option value="">Une seule fois</option><option value="monthly">Tous les mois</option><option value="weekly">Toutes les semaines</option><option value="yearly">Tous les ans</option></select>
+    </label>
+    <label id="row-vir-end" hidden>Fin (facultatif)<input name="end" type="date"></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="vir-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="vir-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modale compte -->
+<div class="modal" id="dlg-acc" hidden>
+  <form class="sheet" id="form-acc">
+    <h3 id="acc-title">Nouveau compte</h3>
+    <label>Nom<input name="name" required placeholder="Ex. Compte courant"></label>
+    <label>Type
+      <select name="kind">
+        <option value="courant">Compte courant</option>
+        <option value="epargne">Épargne</option>
+        <option value="carte">Carte</option>
+        <option value="especes">Espèces</option>
+        <option value="invest">Investissement</option>
+      </select>
+    </label>
+    <label>Solde initial (<span class="cur">€</span>)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
+    <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
+    <button type="button" class="btn ghost" id="acc-share" hidden style="width:100%;margin-top:14px">👥 Partager ce compte</button>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="acc-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modale solde total -->
+<div class="modal" id="dlg-total" hidden>
+  <form class="sheet" id="form-total" onsubmit="return false">
+    <h3>Solde total</h3>
+    <p class="muted small">Cochez les comptes à additionner dans le solde affiché en haut de l'écran.</p>
+    <div id="total-list"></div>
+    <p style="margin:10px 0 0">Solde total : <b id="total-now"></b></p>
+    <div class="actions"><button type="button" class="btn" id="total-close">Terminé</button></div>
+  </form>
+</div>
+
+<div class="modal" id="dlg-hero" hidden>
+  <form class="sheet" onsubmit="return false">
+    <h3>Reste à dépenser</h3>
+    <p class="muted small">Choisissez les comptes pris en compte dans la carte verte de l'accueil : un seul compte (courant, commun…) ou plusieurs.</p>
+    <div id="hero-list"></div>
+    <div class="actions"><button type="button" class="btn" id="hero-close">Terminé</button></div>
+  </form>
+</div>
+
+<div class="modal" id="dlg-range" hidden>
+  <form class="sheet" onsubmit="return false">
+    <h3>Période personnalisée</h3>
+    <p class="muted small">Choisissez la première et la dernière date de la période à afficher.</p>
+    <label class="field">Du <input type="date" id="rg-from"></label>
+    <label class="field">Au <input type="date" id="rg-to"></label>
+    <p class="neg small" id="rg-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="rg-cancel">Annuler</button><button type="button" class="btn ghost" id="rg-reset" hidden>Revenir au mois</button><button type="button" class="btn" id="rg-apply">Appliquer</button></div>
+  </form>
+</div>
+
+<div class="modal" id="dlg-month" hidden>
+  <form class="sheet" onsubmit="return false">
+    <div class="mp-head"><button type="button" class="btn ghost" id="mp-prev" aria-label="Année précédente">‹</button><b id="mp-year" data-notr></b><button type="button" class="btn ghost" id="mp-next" aria-label="Année suivante">›</button></div>
+    <div class="mp-grid" id="mp-grid"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="mp-now">Période en cours</button></div>
+  </form>
+</div>
+
+<!-- Modale récurrent -->
+<div class="modal" id="dlg-rec" hidden>
+  <form class="sheet" id="form-rec">
+    <h3 id="rec-title">Nouvelle opération récurrente</h3>
+    <div class="seg">
+      <label><input type="radio" name="type" value="out" checked><span>Dépense</span></label>
+      <label><input type="radio" name="type" value="in"><span>Revenu</span></label>
+    </div>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Libellé<input name="label" required placeholder="Loyer, Salaire…"></label>
+    <label>Compte<select name="account"></select></label>
+    <label>Catégorie<select name="category"></select></label>
+    <label>Fréquence
+      <select name="freq">
+        <option value="monthly">Chaque mois</option>
+        <option value="weekly">Chaque semaine</option>
+        <option value="yearly">Chaque année</option>
+      </select>
+    </label>
+    <label id="row-rec-day">Jour du mois<input name="day" type="number" min="1" max="31" inputmode="numeric"></label>
+    <label>À partir du<input name="start" type="date" required></label>
+    <label>Jusqu'au (facultatif)<input name="end" type="date"></label>
+    <p class="muted small">Les échéances déjà passées depuis la date de début sont créées tout de suite (par défaut : le 1er du mois, pour compter le salaire déjà reçu). Choisissez une date plus tardive pour ne rien ajouter au passé. Le jour 31 devient le dernier jour des mois plus courts.</p>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="rec-cancel">Annuler</button>
+      <button type="button" class="btn danger" id="rec-delete" hidden>Supprimer</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Première ouverture : protéger l'appli ? -->
+<div class="modal" id="dlg-welcome" hidden>
+  <div class="sheet">
+    <h3>🔒 Protéger l'ouverture de l'appli ?</h3>
+    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander Face ID ou le code de votre iPhone à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
+    <div class="stack">
+      <button class="btn" id="wl-bio" type="button">Face ID ou code de l'iPhone</button>
+      <button class="btn ghost" id="wl-pin" type="button">Un code propre à l'appli</button>
+      <button class="btn danger" id="wl-later" type="button">Plus tard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import bancaire : choix / renommage du compte -->
+<div class="modal" id="dlg-imp" hidden>
+  <form class="sheet" id="form-imp">
+    <h3 id="imp-title">Importer un compte</h3>
+    <p class="muted small" id="imp-info"></p>
+    <p class="small" id="imp-check" hidden></p>
+    <label>Importer dans
+      <select id="imp-target"></select>
+    </label>
+    <label id="imp-name-row">Nom du compte
+      <input id="imp-name" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+    </label>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="imp-cancel">Annuler l'import</button>
+      <button type="button" class="btn ghost" id="imp-keep">Importer</button>
+      <button type="submit" class="btn" id="imp-ok">Renommer</button>
+    </div>
+  </form>
+</div>
+
+<!-- Ajout d'un budget -->
+<div class="modal" id="dlg-bud" hidden>
+  <form class="sheet" id="form-bud">
+    <h3>Ajouter un budget</h3>
+    <p class="muted small" id="bud-acc"></p>
+    <label>Catégorie<select id="bud-cat"></select></label>
+    <label id="bud-new-row" hidden>Nom du nouveau budget<input id="bud-new" maxlength="40" placeholder="Ex. Sport"></label>
+    <label>Montant prévu (<span class="cur">€</span>)<input id="bud-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <div class="actions"><button type="button" class="btn ghost" id="bud-cancel">Annuler</button><button type="submit" class="btn">Ajouter</button></div>
+  </form>
+</div>
+
+<!-- Création de compte : formulaire puis validation de l'e-mail -->
+<div class="modal" id="dlg-signup" hidden>
+  <div class="sheet">
+    <form id="sup-form" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Créer un compte</h3>
+      <input id="sup-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="sup-pass" type="password" autocomplete="new-password" aria-label="Mot de passe" placeholder="Mot de passe (6 caractères minimum)">
+      <input id="sup-pass2" type="password" autocomplete="new-password" aria-label="Confirmer le mot de passe" placeholder="Retapez le mot de passe">
+      <p class="muted small" id="sup-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" id="sup-cancel">Annuler</button><button type="submit" class="btn">Continuer</button></div>
+    </form>
+    <div id="sup-verify" hidden style="display:flex;flex-direction:column;gap:10px">
+      <h3>Validez votre e-mail</h3>
+      <p class="muted small">Un e-mail de validation vient d'être envoyé à <b id="sup-to"></b> (voir aussi les courriers indésirables). Ouvrez-le et touchez le lien de confirmation, puis revenez ici.</p>
+      <p class="muted small" id="sup-vmsg" style="margin:0"></p>
+      <button type="button" class="btn" id="sup-check">J'ai validé mon e-mail</button>
+      <button type="button" class="btn ghost" id="sup-resend">Renvoyer l'e-mail</button>
+      <button type="button" class="linkbtn dark" id="sup-back">Modifier l'adresse / annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Code de récupération (chiffrement de bout en bout) -->
+<div class="modal" id="dlg-rcode" hidden>
+  <form class="sheet" id="form-rcode">
+    <h3>Votre code de récupération</h3>
+    <p class="muted small">🔐 Vos données sont <b>chiffrées de bout en bout</b> : elles sont codées sur votre appareil avant d'être envoyées. Vous seul pouvez les lire, personne d'autre, pas même le serveur.</p>
+    <p class="muted small">Si vous oubliez votre mot de passe, <b>ce code est le seul moyen de les retrouver</b>. Il ne sera plus affiché ensuite.</p>
+    <p class="muted small">📸 <b>Conseil : faites une capture d'écran maintenant</b> pour garder ce code, puis rangez-la en lieu sûr. Notez-le aussi sur papier ou dans votre gestionnaire de mots de passe.</p>
+    <div id="rcode-code" style="font:700 19px ui-monospace,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;text-align:center;user-select:all;-webkit-user-select:all;padding:14px 8px;background:var(--accent-soft);border-radius:12px;margin:10px 0"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="rcode-copy">Copier</button><button type="submit" class="btn">J'ai noté mon code</button></div>
+  </form>
+</div>
+
+<!-- Saisie générique (code, mot de passe) -->
+<div class="modal" id="dlg-ask" hidden>
+  <form class="sheet" id="form-ask">
+    <h3 id="ask-title"></h3>
+    <p class="muted small" id="ask-text"></p>
+    <div id="ask-fields"></div>
+    <div class="actions"><button type="button" class="btn ghost" id="ask-cancel">Annuler</button><button type="submit" class="btn" id="ask-ok">OK</button></div>
+  </form>
+</div>
+
+<!-- Nouveau partage -->
+<div class="modal" id="dlg-share-new" hidden>
+  <form class="sheet" id="form-share-new">
+    <h3>Partager un compte</h3>
+    <label>Compte à partager<select id="sn-acc"></select></label>
+    <label>Adresse e-mail de l'autre personne<input id="sn-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+    <div id="sn-contacts-box" hidden><p class="muted small" style="margin-bottom:6px">Déjà partagé avec :</p><div id="sn-contacts" class="chips-row"></div></div>
+    <p class="muted small">Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.</p>
+    <p class="neg small" id="sn-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer l'invitation</button></div>
+  </form>
+</div>
+
+<!-- Invitation -->
+<div class="modal" id="dlg-share-invite" hidden>
+  <div class="sheet">
+    <h3>Invitation</h3>
+    <p class="muted small">Compte « <span id="si-acc" data-notr></span> » · invité : <b id="si-who" data-notr></b></p>
+    <p class="muted small">Envoyez-lui le message ci-dessous par SMS ou WhatsApp (jamais par e-mail) : il contient un lien qui ouvre directement l'appli, et le code en secours. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.</p>
+    <div class="codebox" id="si-code" data-notr></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="btn" id="si-sms" type="button">💬 Envoyer par SMS</button>
+      <button class="btn ghost" id="si-wa" type="button">Envoyer par WhatsApp</button>
+      <button class="btn ghost" id="si-send" type="button">Autre application…</button>
+      <button class="btn ghost" id="si-copy" type="button">Copier le message</button>
+      <button class="btn ghost" id="si-close" type="button">Terminé</button>
+    </div>
+  </div>
+</div>
+
+<!-- Partage rejoint depuis le navigateur -->
+<div class="modal" id="dlg-share-done" hidden>
+  <div class="sheet" style="text-align:center">
+    <h3>✅ C'est fait !</h3>
+    <p>Le compte partagé a bien été ajouté à votre compte.</p>
+    <p class="muted">Vous pouvez <b>fermer cet onglet</b> et retourner sur l'application <b>Rat d'Or</b> de l'écran d'accueil de votre téléphone : le compte y apparaîtra après la synchronisation (ouvrez-la ou tirez-la au premier plan).</p>
+    <div class="actions"><button type="button" class="btn" id="sd-ok">J'ai compris</button></div>
+  </div>
+</div>
+
+<!-- Rejoindre -->
+<div class="modal" id="dlg-share-join" hidden>
+  <form class="sheet" id="form-share-join">
+    <h3>Rejoindre un partage</h3>
+    <p class="muted small" id="sj-info" hidden></p>
+    <label>Code d'invitation<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+    <p class="muted small">Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.</p>
+    <p class="neg small" id="sj-msg"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="sj-cancel">Annuler</button><button type="submit" class="btn" id="sj-ok">Rejoindre</button></div>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="i18n.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+<script src="emo.js"></script>
+</body>
+</html>

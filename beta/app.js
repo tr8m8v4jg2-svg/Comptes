@@ -1,0 +1,2984 @@
+"use strict";
+
+/* ===================== Logique pure (testable) ===================== */
+const DEFAULT_CATS = ["Alimentation","Logement","Transports","Loisirs","Santé","Abonnements","Shopping","Salaire","Remboursement","Autre"];
+const INCOME_CATS = ["Salaire", "Remboursement"];
+const TRANSFER = "Virement";
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const round2 = n => Math.round((n + Number.EPSILON) * 100) / 100 + 0; // « + 0 » évite l'affichage de -0
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const daysIn = (y, m) => new Date(y, m, 0).getDate(); // m = 1..12
+function addDays(ds, n) { const d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); }
+
+/* ---- Périodes ----
+   Une période porte le nom du mois où elle se termine. Avec un début au 27,
+   la période « 2026-12 » va du 27/11/2026 au 26/12/2026. Début au 1 = mois civil. */
+const startDay = s => Math.min(28, Math.max(1, parseInt(s.settings && s.settings.periodStart, 10) || 1));
+function periodKey(state, date) {
+  const D = startDay(state), [y, m, d] = date.split("-").map(Number);
+  if (D > 1 && d >= D) return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+  return `${y}-${pad(m)}`;
+}
+/* Période libre : clé « c:AAAA-MM-JJ:AAAA-MM-JJ » (du … au … inclus) */
+const isCustom = k => typeof k === "string" && k.startsWith("c:");
+const inPeriod = (state, date, key) => { if (isCustom(key)) { const [, a, b] = key.split(":"); return date >= a && date <= b; } return periodKey(state, date) === key; };
+function periodRange(state, key) {
+  if (isCustom(key)) { const [, a, b] = key.split(":"); return [a, b]; }
+  const D = startDay(state), [y, m] = key.split("-").map(Number);
+  if (D === 1) return [`${key}-01`, `${key}-${pad(daysIn(y, m))}`];
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  return [`${py}-${pad(pm)}-${pad(D)}`, `${key}-${pad(D - 1)}`];
+}
+function shiftPeriod(key, n) {
+  if (isCustom(key)) { const [, a, b] = key.split(":"), len = Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5) + 1; return `c:${addDays(a, n * len)}:${addDays(b, n * len)}`; }
+  let [y, m] = key.split("-").map(Number);
+  m += n;
+  while (m > 12) { m -= 12; y++; }
+  while (m < 1) { m += 12; y--; }
+  return `${y}-${pad(m)}`;
+}
+const recentPeriods = (key, n) => Array.from({ length: n }, (_, i) => shiftPeriod(key, i - (n - 1)));
+
+/* ---- Soldes ---- */
+// asOf (optionnel) : ne compte que les opérations datées au plus tard à cette date
+function accountBalance(state, accId, asOf) {
+  const acc = state.accounts.find(a => a.id === accId);
+  if (!acc) return 0;
+  return round2(acc.opening + state.transactions
+    .filter(t => t.account === accId && (!asOf || t.date <= asOf))
+    .reduce((s, t) => s + t.amount, 0));
+}
+const inTotal = a => a.inTotal !== false;   // par défaut tous les comptes comptent dans le solde total
+function totalBalance(state, asOf) {
+  return round2(state.accounts.filter(inTotal).reduce((s, a) => s + accountBalance(state, a.id, asOf), 0));
+}
+const isTransfer = t => !!t.transferId;
+const realCat = c => !!c && c !== TRANSFER;                                       // catégorie de budget (≠ « Virement » sans budget)
+const budgetedOut = t => isTransfer(t) && t.amount < 0 && realCat(t.category);   // virement rattaché à un budget : sa sortie compte comme dépense
+
+function monthStats(state, key, accId) {
+  let inc = 0, out = 0;
+  const byCat = {};
+  for (const t of state.transactions) {
+    if ((accId && t.account !== accId) || (isTransfer(t) && !budgetedOut(t)) || !inPeriod(state, t.date, key)) continue;
+    if (t.amount >= 0) inc += t.amount;
+    else { out += -t.amount; byCat[t.category] = round2((byCat[t.category] || 0) - t.amount); }
+  }
+  return { inc: round2(inc), out: round2(out), net: round2(inc - out), byCat };
+}
+function spentByCat(state, accId, key) {
+  const res = {};
+  for (const t of state.transactions) {
+    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || t.amount >= 0 || !inPeriod(state, t.date, key)) continue;
+    res[t.category] = round2((res[t.category] || 0) - t.amount);
+  }
+  return res;
+}
+
+/* ---- Opérations récurrentes ----
+   rec = { id, label, amount (signé), account, category, freq: "monthly"|"weekly"|"yearly",
+           day (jour du mois, mensuel/annuel), start, end (optionnel), lastDone } */
+function occurrences(rec, from, to) {
+  const res = [];
+  const end = rec.end || "9999-12-31";
+  const lo = from > rec.start ? from : rec.start;
+  const hi = to < end ? to : end;
+  if (lo > hi) return res;
+  if (rec.freq === "weekly") {
+    const loD = new Date(lo + "T12:00:00");
+    let d = new Date(rec.start + "T12:00:00");
+    if (d < loD) d.setDate(d.getDate() + Math.ceil(Math.round((loD - d) / 86400000) / 7) * 7);
+    while (ymd(d) <= hi) { res.push(ymd(d)); d.setDate(d.getDate() + 7); }
+    return res;
+  }
+  const [, sm] = rec.start.split("-").map(Number);
+  let [y, m] = lo.split("-").map(Number);
+  const [hy, hm] = hi.split("-").map(Number);
+  while (y < hy || (y === hy && m <= hm)) {
+    if (rec.freq === "monthly" || m === sm) {
+      const ds = `${y}-${pad(m)}-${pad(Math.min(rec.day || +rec.start.slice(8), daysIn(y, m)))}`;
+      if (ds >= lo && ds <= hi) res.push(ds);
+    }
+    if (++m > 12) { m = 1; y++; }
+  }
+  return res;
+}
+// Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
+function materialize(state, today) {
+  let n = 0;
+  for (const r of state.recurring) {
+    const due = occurrences(r, r.start, today).filter(d => !r.lastDone || d > r.lastDone);
+    for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
+      const k = r.id + ":" + d;
+      if (r.to) {                                                                // virement récurrent : deux lignes liées
+        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id };
+        state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
+      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
+      n++;
+    }
+    if (due.length) r.lastDone = due[due.length - 1];
+  }
+  return n;
+}
+function nextOccurrence(rec, today) {
+  const o = occurrences(rec, addDays(today, 1), addDays(today, 800));
+  return o[0] || null;
+}
+
+// Total des dépenses récurrentes prévues sur la période (échéances déjà passées + à venir)
+function recurringTotal(state, accId, key) {
+  const [ps, pe] = periodRange(state, key);
+  let total = 0;
+  for (const r of state.recurring) {
+    if ((r.to && !realCat(r.category)) || r.amount >= 0 || (accId && r.account !== accId)) continue;
+    total += -r.amount * occurrences(r, ps, pe).length;
+  }
+  return round2(total);
+}
+
+/* ---- Prévision de fin de période (même logique que le tableur d'origine) ----
+   Report       = solde du compte la veille du début de période (si « report » activé sur le compte)
+   Revenus      = revenus déjà reçus + à venir (récurrents, opérations datées dans le futur)
+   Dépenses     = dépenses déjà payées + « reste à dépenser »
+   Reste à dépenser, par catégorie = max(budget − déjà dépensé, dépenses à venir connues) ; sans budget : dépenses à venir connues
+   Reste fin de période = Report + Revenus − Dépenses   (= ce qu'on peut encore épargner)
+   Les virements entre comptes sont exclus des revenus/dépenses. */
+function forecast(state, accId, key, today) {
+  const acc = state.accounts.find(a => a.id === accId);
+  const [ps, pe] = periodRange(state, key);
+  const ref = today < ps ? addDays(ps, -1) : today > pe ? pe : today; // dernier jour « réel »
+  let incA = 0, outA = 0, incF = 0, outF = 0, delta = 0;
+  const actCat = {}, futCat = {};
+  const addOut = (cat, v, fut) => { const o = fut ? futCat : actCat; o[cat] = (o[cat] || 0) + v; };
+  for (const t of state.transactions) {
+    if (t.account !== accId || t.date < ps || t.date > pe) continue;
+    const fut = t.date > ref;
+    if (fut) delta += t.amount;
+    if (isTransfer(t) && !budgetedOut(t)) continue;
+    if (t.amount >= 0) { if (fut) incF += t.amount; else incA += t.amount; }
+    else { const v = -t.amount; addOut(t.category, v, fut); if (fut) outF += v; else outA += v; }
+  }
+  const from = addDays(ref, 1) > ps ? addDays(ref, 1) : ps;
+  for (const r of state.recurring) {
+    if (r.to && (r.account === accId || r.to === accId)) {                       // virement : touche le solde, pas revenus/dépenses
+      const n = occurrences(r, from, pe).length, v = Math.abs(r.amount) * n;
+      delta += r.to === accId ? v : -v;
+      if (r.account === accId && realCat(r.category) && v) { addOut(r.category, v, true); outF += v; }   // virement rattaché à un budget
+      continue;
+    }
+    if (r.account !== accId) continue;
+    for (const d of occurrences(r, from, pe)) {
+      delta += r.amount;
+      if (r.amount >= 0) incF += r.amount; else { addOut(r.category, -r.amount, true); outF += -r.amount; }
+    }
+  }
+  const bud = (state.budgets && state.budgets[accId]) || {};
+  const periodOver = ref >= pe;
+  let toSpend = 0, gap = 0, budgetTotal = 0;
+  for (const c of new Set([...Object.keys(bud), ...Object.keys(actCat), ...Object.keys(futCat)])) {
+    const b = bud[c] || 0, a = actCat[c] || 0, f = futCat[c] || 0;
+    budgetTotal += b;
+    const rest = periodOver || !b ? f : Math.max(b - a, f);
+    toSpend += rest; gap += rest - f;
+  }
+  const inc = incA + incF, out = outA + toSpend;
+  const balanceNow = accountBalance(state, accId, ref);
+  return {
+    incA: round2(incA), incF: round2(incF), inc: round2(inc),
+    outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
+    reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
+  };
+}
+
+/* ---- Import CSV ---- */
+function parseAmount(s) {
+  let v = String(s).trim().replace(/[€\s ]/g, "");
+  if (v.includes(",") && v.includes(".")) v = v.replace(/\./g, "").replace(",", ".");
+  else v = v.replace(",", ".");
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+function parseDate(s) {
+  s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+  if (m) {
+    const y = m[3].length === 2 ? "20" + m[3] : m[3];
+    return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  return null;
+}
+function splitCSVLine(line, sep) {
+  const out = []; let cur = "", q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { out.push(cur); cur = ""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+/* Lecture CSV : enregistrements (les libellés entre guillemets peuvent tenir sur plusieurs lignes), en-tête reconnu par nom de colonne,
+   export bancaire à plusieurs comptes (sections « Compte … n° … »). Retourne les lignes ; rows.sections = [{ title, ref, solde, rows }] */
+function csvRecords(text, sep) {
+  const recs = []; let rec = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { rec.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; rec.push(cur); cur = ""; if (rec.some(x => x.trim())) recs.push(rec); rec = []; }
+    else cur += c;
+  }
+  rec.push(cur); if (rec.some(x => x.trim())) recs.push(rec);
+  return recs;
+}
+function cleanBankLabel(raw) {
+  const lines = String(raw).split(/\r?\n/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (lines.length < 2) return lines[0] || "";
+  const type = lines[0], d = lines[1].split(";")[0].trim();
+  if (/carte/i.test(type)) {                                                   // « X6134 NOIDIS PUSEY 01/12 - E.Leclerc » -> « E.Leclerc » (sinon le texte sans code ni date)
+    const mm = d.match(/\d{2}\/\d{2}\s+-\s+(.+)$/);
+    if (mm && mm[1].trim()) return mm[1].trim();
+    return d.replace(/^X\d{3,5}\s+/, "").replace(/\s+\d{2}\/\d{2}(\/\d{2,4})?\s*$/, "").replace(/\s+/g, " ").trim() || type;
+  }
+  return (type + " " + d.split(" - ")[0].trim()).trim().slice(0, 70);
+}
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const head = text.slice(0, 3000);
+  const sep = (head.match(/;/g) || []).length >= (head.match(/,/g) || []).length ? ";" : ",";
+  const recs = csvRecords(text, sep);
+  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const sections = [], rows = [];
+  let sec = null, map = null;
+  const newSec = (title, ref) => { sec = { title, ref, solde: null, rows: [] }; sections.push(sec); map = null; };
+  for (const c of recs) {
+    const first = String(c[0] || "").trim();
+    const m = first.match(/^(.*?)\s*n°\s*(\d{4,})/i);
+    if (m && !parseDate(first) && !map_isHeader(c)) { newSec(m[1].replace(/\s*carte\s*$/i, "").trim() || "Compte", m[2].slice(-6)); continue; }
+    const sm = first.match(/^solde au\s+\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\s+(.+)$/i);
+    if (sm && sec) { const v = parseAmount(sm[1]); if (v !== null) sec.solde = v; continue; }
+    const hm = map_isHeader(c, norm);
+    if (hm) { if (!sec) newSec("", ""); map = hm; continue; }
+    let date = null, amount = null, label = "";
+    if (map) {
+      date = parseDate(c[map.iDate] || "");
+      if (map.iMon >= 0) amount = parseAmount(c[map.iMon] || "");
+      if (amount === null && (map.iDeb >= 0 || map.iCre >= 0)) {
+        const d = map.iDeb >= 0 ? parseAmount(c[map.iDeb] || "") : null, k = map.iCre >= 0 ? parseAmount(c[map.iCre] || "") : null;
+        if (d !== null || k !== null) amount = (k === null ? 0 : Math.abs(k)) - (d === null ? 0 : Math.abs(d));
+      }
+      label = cleanBankLabel(c[map.iLab] || "");
+    } else {
+      if (c.length < 3) continue;
+      date = parseDate(c[0]); amount = parseAmount(c[c.length - 1]);
+      label = c.slice(1, c.length - 1).join(" ").trim();
+      if (!date || amount === null) {                                          // repli : une date quelque part, un seul montant sur la ligne
+        const di = c.findIndex(x => parseDate(x));
+        const nums = c.map((x, i) => [i, x]).filter(([i, x]) => i !== di && /^[-+]?\s*\d[\d\s.,]*\s*[€$£]?$/.test(String(x).trim()));
+        if (di < 0 || nums.length !== 1) continue;
+        date = parseDate(c[di]); amount = parseAmount(nums[0][1]);
+        label = c.filter((x, i) => i !== di && i !== nums[0][0]).join(" ").replace(/\s+/g, " ").trim();
+      }
+    }
+    if (!date || amount === null) continue;
+    const row = { date, label: label || "Sans libellé", amount: round2(amount) };
+    if (sec) { row.sec = sections.indexOf(sec); sec.rows.push(row); }
+    rows.push(row);
+  }
+  rows.sections = sections;
+  return rows;
+}
+function map_isHeader(c, norm) {
+  norm = norm || (s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim());
+  const h = c.map(norm);
+  const iDate = h.findIndex(x => x.startsWith("date")), iDeb = h.findIndex(x => /^(debit|retrait|sortie)/.test(x)), iCre = h.findIndex(x => /^(credit|depot|entree)/.test(x)), iMon = h.findIndex(x => x.startsWith("montant"));
+  const iLab = h.findIndex(x => /^(libel|descr|intitul|operation|nature|detail)/.test(x));
+  return iDate >= 0 && iLab >= 0 && (iMon >= 0 || iDeb >= 0 || iCre >= 0) ? { iDate, iLab, iDeb, iCre, iMon } : null;
+}
+function guessCategory(label, amount, cats) {
+  const l = label.toLowerCase();
+  if (cats) {                                                                   // d'abord vos propres catégories, quand le libellé s'y prête
+    const mine = [
+      [/assurance|klian|olivier|avanssur|caae|direct assurance/, "Assurances"],
+      [/bouygues|sfr|free mobile|orange|internet|telecom/, "Internet et téléphone"],
+      [/stellantis|paie de|salaire/, "Salaire"],
+      [/prêt automobile|pret automobile/, "Crédit voiture"],
+      [/remboursement de prêt|prêt habitat|pret habitat|ass\. caae/, "Crédit maison"],
+      [/disney|youtube|google|netflix|spotify|canal/, "Abonnement multimédia"],
+      [/offre compte|cotisation|frais /, "Frais bancaires"],
+      [/aprr|areas|autoroute|total|esso|station|carburant/, "Carburant"],
+      [/wero de|remboursement|avoir/, "Remboursement"],
+    ];
+    for (const [re, cat] of mine) if (re.test(l) && cats.includes(cat)) return cat;
+  }
+  const rules = [
+    [/carrefour|leclerc|auchan|lidl|monoprix|franprix|boulang|supermarch|picard/, "Alimentation"],
+    [/loyer|edf|engie|eau |assurance hab|syndic/, "Logement"],
+    [/sncf|ratp|navigo|uber|essence|total|peage|péage|parking/, "Transports"],
+    [/netflix|spotify|disney|canal|abonnement|free |orange|sfr|bouygues/, "Abonnements"],
+    [/pharmac|docteur|medecin|médecin|mutuelle|dentiste/, "Santé"],
+    [/cinema|cinéma|restaurant|resto|bar |fnac|steam/, "Loisirs"],
+    [/amazon|zara|h&m|decathlon|ikea/, "Shopping"],
+    [/salaire|paie|virement employeur/, "Salaire"],
+  ];
+  for (const [re, cat] of rules) if (re.test(l)) return cat;
+  return "Autre";
+}
+
+
+/* ===================== Synchronisation multi-appareils (fonctions pures) ===================== */
+// Chaque donnée (compte, opération, récurrent, ligne de budget, catégorie, réglages) est une « entité » avec un horodatage ;
+// la plus récente gagne, une suppression est gardée sous forme de « pierre tombale ».
+const SYNC_LS = "rat-sync";
+function entitiesOf(st) {
+  const e = {};
+  for (const x of st.accounts || []) e["a:" + x.id] = x;
+  for (const x of st.transactions || []) e["t:" + x.id] = x;
+  for (const x of st.recurring || []) e["r:" + x.id] = x;
+  for (const [acc, m] of Object.entries(st.budgets || {})) for (const [cat, v] of Object.entries(m || {})) e["b:" + acc + "|" + cat] = v;
+  for (const c of st.categories || []) e["c:" + c] = c;
+  e["s:settings"] = st.settings || {};
+  return e;
+}
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + s.length.toString(36); };
+const entHash = v => hashStr(JSON.stringify(v));
+// Compare l'état actuel au dernier instantané : met à jour horodatages et suppressions
+function stampSync(meta, st, now) {
+  meta.stamps = meta.stamps || {}; meta.dels = meta.dels || {}; meta.snap = meta.snap || {};
+  const cur = entitiesOf(st); let changed = false;
+  const shr = new Set(meta.shared || []), own = meta.own || (meta.own = {}), dOwn = meta.dOwn || (meta.dOwn = {});
+  for (const [k, v] of Object.entries(cur)) {
+    const h = entHash(v);
+    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = now; delete meta.dels[k]; delete dOwn[k]; changed = true; }
+    if (shr.size) { const o = entAcc(k, v); if (o && shr.has(o)) own[k] = o; else delete own[k]; }
+  }
+  for (const k of Object.keys(meta.snap)) if (!(k in cur)) {
+    delete meta.snap[k]; delete meta.stamps[k]; meta.dels[k] = now; changed = true;
+    if (own[k]) { dOwn[k] = own[k]; delete own[k]; }
+  }
+  return changed;
+}
+/* ----- Comptes partagés : chaque donnée appartient à un compte ; un partage ne porte que sur un compte ----- */
+function entAcc(k, v) {
+  const t = k[0];
+  if (t === "a") return k.slice(2);
+  if (t === "t" || t === "r") return v && typeof v.account === "string" ? v.account : null;
+  if (t === "b") { const i = k.indexOf("|"); return i > 2 ? k.slice(2, i) : null; }
+  return null;
+}
+const stripAcc = v => { const { inTotal, ...r } = v || {}; return r; };      // « inclure dans le total » est un réglage personnel
+function entOk(k, v, acc) {            // contrôle d'une donnée reçue de l'autre personne
+  if (entAcc(k, v) !== acc || v === null || typeof v !== "object" && k[0] !== "b") return false;
+  if (k[0] === "t") return typeof v.id === "string" && typeof v.date === "string" && Number.isFinite(+v.amount) && typeof v.label !== "object";
+  if (k[0] === "a") return typeof v.id === "string" && typeof v.name === "string";
+  if (k[0] === "r") return typeof v.id === "string" && Number.isFinite(+v.amount);
+  if (k[0] === "b") return Number.isFinite(+v);
+  return false;
+}
+// Fusionne les données du compte partagé `acc` avec celles reçues (même méthode que la synchro personnelle) ; ne touche à rien d'autre.
+function shareApply(st, meta, acc, remote, now) {
+  const all = entitiesOf(st), sub = {};
+  for (const [k, v] of Object.entries(all)) if (entAcc(k, v) === acc) sub[k] = k[0] === "a" ? stripAcc(v) : v;
+  const dOwn = meta.dOwn || {};
+  const rEnts = {}, extraDels = {}, rDels = {};
+  let foreign = false;
+  for (const [k, e] of Object.entries((remote && remote.ents) || {})) {
+    if (k in all && !(k in sub)) { extraDels[k] = now; foreign = true; continue; }       // déplacée vers un autre compte chez moi
+    if (!e || !entOk(k, k[0] === "a" ? stripAcc(e.val) : e.val, acc) || !Number.isFinite(+e.ts)) continue;
+    rEnts[k] = { ts: +e.ts, val: k[0] === "a" ? stripAcc(e.val) : e.val };
+  }
+  for (const [k, ts] of Object.entries((remote && remote.dels) || {})) {
+    if (!(k in all && !(k in sub)) && /^[atrb]:/.test(k) && Number.isFinite(+ts)) rDels[k] = +ts;
+  }
+  const subMeta = { stamps: {}, dels: {} };
+  for (const k of Object.keys(sub)) subMeta.stamps[k] = (meta.stamps || {})[k] || 0;
+  for (const [k, t] of Object.entries(meta.dels || {})) if (dOwn[k] === acc) subMeta.dels[k] = t;
+  const r = mergeEnts(sub, subMeta, { ents: rEnts, dels: rDels });
+  // nouvel ensemble de données : tout ce qui n'est pas à ce compte reste tel quel
+  const ents = {};
+  for (const [k, v] of Object.entries(all)) {
+    if (!(k in sub)) { ents[k] = v; continue; }
+    if (k in r.ordered) ents[k] = k[0] === "a" ? { ...r.ordered[k], inTotal: v.inTotal !== false } : r.ordered[k];
+  }
+  for (const [k, v] of Object.entries(r.ordered)) if (!(k in ents)) ents[k] = k[0] === "a" ? { ...v, inTotal: true } : v;
+  const state = buildFromEntities(ents, st);
+  let catAdded = false;
+  for (const t of state.transactions) if (entAcc("t:" + t.id, t) === acc && t.category && t.category !== TRANSFER && !state.categories.includes(t.category)) { state.categories.push(t.category); catAdded = true; }
+  const nm = { ...meta, stamps: { ...(meta.stamps || {}) }, dels: { ...(meta.dels || {}) }, snap: { ...(meta.snap || {}) }, own: { ...(meta.own || {}) }, dOwn: { ...dOwn } };
+  for (const k of Object.keys(sub)) { delete nm.stamps[k]; delete nm.snap[k]; delete nm.own[k]; }
+  for (const k of Object.keys(subMeta.dels)) { delete nm.dels[k]; delete nm.dOwn[k]; }
+  for (const k of Object.keys(r.ordered)) { nm.stamps[k] = r.stamps[k]; nm.snap[k] = entHash(ents[k]); nm.own[k] = acc; delete nm.dels[k]; delete nm.dOwn[k]; }
+  for (const [k, t] of Object.entries(r.dels)) { nm.dels[k] = t; nm.dOwn[k] = acc; delete nm.stamps[k]; delete nm.snap[k]; }
+  const pEnts = {}; for (const [k, v] of Object.entries(r.ordered)) pEnts[k] = { ts: r.stamps[k], val: v };
+  return { state, meta: nm, payload: { v: 1, ents: pEnts, dels: { ...r.dels, ...extraDels } }, localChanged: r.localChanged || catAdded, remoteChanged: r.remoteChanged || foreign };
+}
+function buildFromEntities(ents, base) {
+  const accounts = [], transactions = [], recurring = [], budgets = {}, categories = []; let settings = (base && base.settings) || { periodStart: 1 };
+  const order = (list, prefix) => list;   // l'ordre local est conservé par mergeSync
+  for (const [k, v] of Object.entries(ents)) {
+    const t = k[0], id = k.slice(2);
+    if (t === "a") accounts.push(v); else if (t === "t") transactions.push(v); else if (t === "r") recurring.push(v);
+    else if (t === "b") { const i = id.indexOf("|"), acc = id.slice(0, i), cat = id.slice(i + 1); (budgets[acc] = budgets[acc] || {})[cat] = v; }
+    else if (t === "c") categories.push(v); else if (t === "s") settings = v;
+  }
+  return { ...(base || {}), accounts, transactions, recurring, budgets, categories, settings };
+}
+// remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
+function mergeEnts(lents, meta, remote) {
+  const rents = (remote && remote.ents) || {}, rdels = (remote && remote.dels) || {};
+  const stamps = {}, dels = {}, out = {}, keys = new Set([...Object.keys(lents), ...Object.keys(rents), ...Object.keys(meta.dels || {}), ...Object.keys(rdels)]);
+  let localChanged = false, remoteChanged = false;
+  for (const k of keys) {
+    const lv = lents[k], lts = lv !== undefined ? (meta.stamps[k] || 0) : -1, ldel = (meta.dels || {})[k] || 0;
+    const rv = rents[k] ? rents[k].val : undefined, rts = rents[k] ? rents[k].ts : -1, rdel = rdels[k] || 0;
+    // meilleure version de chaque côté : (existe, ts) ou suppression
+    const lbest = Math.max(lts, ldel), rbest = Math.max(rts, rdel);
+    const lAlive = lts >= ldel && lv !== undefined, rAlive = rts >= rdel && rv !== undefined;
+    let win;
+    if (lbest > rbest) win = "l"; else if (rbest > lbest) win = "r";
+    else win = (lAlive ? 1 : 0) >= (rAlive ? 1 : 0) ? "l" : "r";     // égalité : on garde la donnée vivante
+    if (win === "l") {
+      if (lAlive) { out[k] = lv; stamps[k] = lts; } else dels[k] = ldel;
+      if (!(rbest === lbest && rAlive === lAlive && (!lAlive || entHash(rv) === entHash(lv)))) remoteChanged = true;
+    } else {
+      if (rAlive) { out[k] = rv; stamps[k] = rts; } else dels[k] = rdel;
+      if (!(lbest === rbest && lAlive === rAlive && (!lAlive || entHash(rv) === entHash(lv)))) localChanged = true;
+    }
+  }
+  // ordre : éléments locaux d'abord (ordre conservé), puis les nouveaux
+  const ordered = {}; for (const k of Object.keys(lents)) if (k in out) ordered[k] = out[k]; for (const k of Object.keys(out)) if (!(k in ordered)) ordered[k] = out[k];
+  return { ordered, stamps, dels, localChanged, remoteChanged };
+}
+// remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
+function mergeSync(st, meta, remote) {
+  const { ordered, stamps, dels, localChanged, remoteChanged } = mergeEnts(entitiesOf(st), meta, remote);
+  const state = buildFromEntities(ordered, st);
+  const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
+  return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
+}
+// Contenu à envoyer : toutes les entités avec leur horodatage + les suppressions
+function syncPayload(st, meta) {
+  const ents = {}, cur = entitiesOf(st);
+  for (const [k, v] of Object.entries(cur)) ents[k] = { ts: meta.stamps[k] || 0, val: v };
+  return { v: 1, ents, dels: meta.dels || {} };
+}
+// Données « vierges » (rien saisi) : peuvent être remplacées sans risque par celles du compte
+function isPristine(st) {
+  return !st.transactions.length && !st.recurring.length && st.accounts.length <= 1 && st.accounts.every(a => !a.opening) && !Object.keys(st.budgets || {}).length;
+}
+function syncMetaLoad() { try { return JSON.parse(localStorage.getItem(SYNC_LS)) || null; } catch (e) { return null; } }
+const meId = () => { const m = syncMetaLoad(); return m && m.email ? String(m.email).toLowerCase() : ""; };   // identité affichée aux personnes avec qui un compte est partagé
+function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)); } catch (e) {} }
+function stampLocal() {                // appelé à chaque enregistrement quand un compte est connecté
+  if (typeof localStorage === "undefined") return;
+  const m = syncMetaLoad(); if (!m || !m.uid) return;
+  if (stampSync(m, state, Date.now())) { m.dirty = true; syncMetaSave(m); }
+}
+
+/* ===================== État & stockage ===================== */
+const KEY = "suivi-comptes-v1";
+const fresh = () => ({
+  accounts: [{ id: uid(), name: "Compte courant", kind: "courant", opening: 0 }],
+  categories: [...DEFAULT_CATS],
+  transactions: [],
+  budgets: {},       // { idCompte: { catégorie: plafond mensuel } }
+  recurring: [],
+  settings: { periodStart: 1 },
+});
+let state;
+function normalize(s) {
+  const accounts = (s.accounts || []).map(a => { const { carry, ...r } = a; return { inTotal: true, ...r }; });   // le « report du mois précédent » n'existe plus
+  let budgets = s.budgets || {};
+  // ancien format : { catégorie: montant } -> rattaché au premier compte
+  if (Object.values(budgets).some(v => typeof v === "number")) budgets = accounts[0] ? { [accounts[0].id]: budgets } : {};
+  return {
+    categories: [...DEFAULT_CATS], ...s, accounts, budgets,
+    transactions: Array.isArray(s.transactions) ? s.transactions : [],
+    recurring: Array.isArray(s.recurring) ? s.recurring : [],
+    settings: { periodStart: 1, ...(s.settings || {}) },
+  };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.accounts) return normalize(s); } catch (e) {}
+  return fresh();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Stockage impossible"); }
+  stampLocal();
+  if (typeof window !== "undefined" && window.__afterSave) window.__afterSave();   // copie de secours + horodatage
+}
+
+/* ===================== Chiffrement, code, partage (fonctions pures) ===================== */
+const WC = (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) ? globalThis.crypto : require("crypto").webcrypto;
+const enc8 = s => new TextEncoder().encode(s), dec8 = b => new TextDecoder().decode(b);
+const b64e = u8 => { const a = new Uint8Array(u8); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => WC.getRandomValues(new Uint8Array(n));
+const PBKDF2_ITER = 250000;
+
+async function deriveKey(pass, salt, iter, extractable) {
+  const base = await WC.subtle.importKey("raw", enc8(pass), "PBKDF2", false, ["deriveKey"]);
+  return WC.subtle.deriveKey({ name: "PBKDF2", salt, iterations: Math.min(+iter || PBKDF2_ITER, 1000000), hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, !!extractable, ["encrypt", "decrypt"]);
+}
+async function sealWithKey(obj, key, meta) {
+  const iv = rand(12);
+  const ct = await WC.subtle.encrypt({ name: "AES-GCM", iv }, key, enc8(JSON.stringify(obj)));
+  return { ratdor: 1, enc: "AES-GCM", ...meta, iv: b64e(iv), data: b64e(new Uint8Array(ct)) };
+}
+async function openWithKey(env, key) {
+  let pt;
+  try { pt = await WC.subtle.decrypt({ name: "AES-GCM", iv: b64d(env.iv) }, key, b64d(env.data)); }
+  catch (e) { throw new Error("Mot de passe ou code incorrect"); }
+  return JSON.parse(dec8(pt));
+}
+const isEnvelope = o => !!o && o.ratdor === 1 && o.enc === "AES-GCM" && typeof o.data === "string" && typeof o.iv === "string";
+async function encryptWithPass(obj, pass) {
+  const salt = rand(16);
+  return sealWithKey(obj, await deriveKey(pass, salt, PBKDF2_ITER), { kdf: "PBKDF2-SHA256", iter: PBKDF2_ITER, salt: b64e(salt) });
+}
+async function decryptWithPass(env, pass) {
+  return openWithKey(env, await deriveKey(pass, b64d(env.salt), env.iter));
+}
+// Code de verrouillage : on ne conserve que l'empreinte (PBKDF2 + sel aléatoire)
+async function hashSecret(secret, saltB64) {
+  const base = await WC.subtle.importKey("raw", enc8(secret), "PBKDF2", false, ["deriveBits"]);
+  const bits = await WC.subtle.deriveBits({ name: "PBKDF2", salt: b64d(saltB64), iterations: 150000, hash: "SHA-256" }, base, 256);
+  return b64e(new Uint8Array(bits));
+}
+const validPin = p => /^\d{4,8}$/.test(p);
+// Partage : code secret aléatoire (80 bits)
+const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function genShareCode() {
+  const r = rand(16); let s = "";
+  for (let i = 0; i < 16; i++) s += CODE_ALPHA[r[i] & 31];
+  return s.replace(/(.{4})(?=.)/g, "$1-");
+}
+const normCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function shareKey(code) {
+  const h = await WC.subtle.digest("SHA-256", enc8("ratdor-share:" + normCode(code)));
+  return WC.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+// Chiffrement de bout en bout du compte : une clé de données aléatoire (DEK) chiffre tout ; elle est elle-même
+// enveloppée par le mot de passe ET par un code de récupération. Le serveur ne voit que des données illisibles.
+const genDek = () => rand(32);
+const wrapDek = (raw, secret) => encryptWithPass({ k: b64e(raw) }, secret);
+async function unwrapDek(env, secret) { return b64d((await decryptWithPass(env, secret)).k); }
+const dekKey = raw => WC.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function sealBytes(u8, key) {
+  const iv = rand(12);
+  return b64e(iv) + "." + b64e(new Uint8Array(await WC.subtle.encrypt({ name: "AES-GCM", iv }, key, u8)));
+}
+async function openBytes(s, key) {
+  const [iv, ct] = String(s).split(".");
+  try { return new Uint8Array(await WC.subtle.decrypt({ name: "AES-GCM", iv: b64d(iv) }, key, b64d(ct))); }
+  catch (e) { throw new Error("Clé de chiffrement incorrecte."); }
+}
+// Sous-ensemble des données exposé à une personne : uniquement les comptes choisis
+function shareSubset(st, ids) {
+  // minimum nécessaire : comptes et opérations choisis (ni budgets, ni récurrents, ni autres comptes)
+  const set = new Set(ids);
+  return {
+    accounts: st.accounts.filter(a => set.has(a.id)).map(a => ({ id: a.id, name: a.name, kind: a.kind, opening: a.opening })),
+    transactions: st.transactions.filter(t => set.has(t.account)).map(t => ({ id: t.id, date: t.date, label: t.label, account: t.account, category: t.category, amount: t.amount, transferId: t.transferId })),
+    settings: { periodStart: startDay(st) },
+  };
+}
+
+/* ===================== Interface ===================== */
+if (typeof document !== "undefined") {
+const $ = s => document.querySelector(s);
+
+// --- Appareil : iPhone / iPad / Android (téléphone ou tablette) ---
+const DEVICES = { auto: "Automatique", iphone: "iPhone", ipad: "iPad", "android-phone": "Téléphone Android", "android-tablet": "Tablette Android (paysage)" };
+function detectDevice() {
+  const ua = navigator.userAgent || "", minSide = Math.min(screen.width, screen.height);
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ipad";
+  if (/iPhone|iPod/.test(ua)) return "iphone";
+  if (/Android/.test(ua)) return (/Mobile/.test(ua) || minSide < 600) ? "android-phone" : "android-tablet";
+  return window.innerWidth >= 900 ? "android-tablet" : "iphone";
+}
+function applyDevice() {
+  let pref = "auto"; try { pref = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
+  if (!DEVICES[pref]) pref = "auto";
+  const d = pref === "auto" ? detectDevice() : pref;
+  const c = document.body.classList;
+  c.remove("dev-ios", "dev-android", "dev-phone", "dev-tablet");
+  c.add(d.startsWith("android") ? "dev-android" : "dev-ios", (d === "ipad" || d.endsWith("tablet")) ? "dev-tablet" : "dev-phone");
+  const sel = document.getElementById("in-device"); if (sel) sel.value = pref;
+  const lab = document.getElementById("device-now"); if (lab) lab.textContent = pref === "auto" ? "Détecté : " + DEVICES[d] + ". " : "";
+  window.dispatchEvent(new Event("resize"));
+}
+applyDevice();
+window.addEventListener("DOMContentLoaded", applyDevice);
+const curLang = () => window.ratLang || "fr";
+const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
+const CURS = { EUR: "€", USD: "$", GBP: "£" };
+const curCode = () => { const c = state && state.settings && state.settings.currency; return CURS[c] ? c : "EUR"; };
+const numLocale = () => window.ratLocale ? window.ratLocale() : "fr-FR";
+const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: curCode(), currencyDisplay: "narrowSymbol" });
+const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
+const sgn = n => (n > 0 ? "+" : "") + eur(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => ymd(new Date()); // date locale (et non UTC)
+const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
+const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
+const MONTHS = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
+const PALETTE = ["#00836a","#2f8fd8","#e69a1a","#d9433f","#8a5cf6","#12a5b8","#c2549b","#7a8699","#5f9e2f"];
+const baseKey = k => isCustom(k) ? periodKey(state, periodRange(state, k)[1]) : k;      // mois « de référence » d'une période libre
+const periodLabel = key => {
+  if (isCustom(key)) { const [a, b] = periodRange(state, key); return a.slice(0, 4) === b.slice(0, 4) ? `${fmtDate(a).slice(0, 5)} – ${fmtDate(b)}` : `${fmtDate(a)} – ${fmtDate(b)}`; }
+  const [y, m] = key.split("-").map(Number);
+  const s = new Date(y, m - 1, 1).toLocaleDateString(numLocale(), { month: "long", year: "numeric" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+const APP_VERSION = "0.26.12.04.01";
+let viewKey;           // période affichée
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600);
+}
+window.toast = toast;
+// Fenêtres modales maison : mêmes méthodes que <dialog> (showModal / close), sans dépendre du navigateur
+document.querySelectorAll(".modal").forEach(m => {
+  m.showModal = () => { m.hidden = false; document.body.style.overflow = "hidden"; };
+  m.close = () => { m.hidden = true; document.body.style.overflow = ""; };
+  m.addEventListener("click", e => { if (e.target === m) m.close(); });
+});
+// Ouvre une fenêtre modale même si showModal() est absent ou échoue
+function openDlg(d) {
+  try { if (typeof d.showModal === "function") { d.showModal(); return; } } catch (e) { if (d.open) return; }
+  d.setAttribute("open", "");
+}
+// Toute erreur inattendue s'affiche à l'écran (aide au diagnostic sur téléphone)
+window.addEventListener("error", e => toast("Erreur : " + e.message));
+window.addEventListener("unhandledrejection", e => toast("Erreur : " + ((e.reason && e.reason.message) || e.reason)));
+const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).name;
+
+/* ===================== Rendu ===================== */
+function render() {
+  renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring();
+  $("#total").textContent = eur(totalBalance(state, today()));
+  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
+  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
+  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); applyCur();
+  $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
+  renderShares(); renderGuide();
+}
+
+function renderPeriodBar() {
+  const [s, e] = periodRange(state, viewKey);
+  $("#p-label").textContent = periodLabel(viewKey);
+  $("#p-range").textContent = `du ${fmtDate(s)} au ${fmtDate(e)}`;
+  $("#p-now").hidden = viewKey === periodKey(state, today());
+  $("#p-now").textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours";
+}
+
+/* Objectif d'épargne au 31/12 : mensualité = (objectif − solde actuel) / nombre de mois restants (mois en cours inclus) */
+function goalInfo(a, bal, d = new Date()) {
+  const goal = a.goal || 0; if (a.kind !== "epargne" || goal <= 0) return null;
+  const months = 12 - d.getMonth(), left = round2(goal - bal);
+  return { goal, left, months, monthly: left > 0 ? Math.ceil((left / months) * 100) / 100 : 0, pct: Math.max(0, Math.min(100, bal / goal * 100)), year: d.getFullYear() };
+}
+function goalHtml(a, bal) {
+  const g = goalInfo(a, bal); if (!g) return "";
+  const txt = g.left <= 0 ? "Objectif atteint, bravo !" : `Pour atteindre ${eur(g.goal)} au 31/12/${g.year}, il reste ${eur(g.left)} à épargner : <b>${eur(g.monthly)} par mois</b> pendant ${g.months} mois (mois en cours inclus).`;
+  return `<div class="goal"><div class="fc-line"><span>Objectif au 31/12 <button type="button" class="qm" data-goalhelp aria-label="Mensualité à mettre de côté">?</button></span><span>${eur(g.goal)}</span></div>
+    <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
+    <div class="fc-line"><span>Épargné</span><span>${Math.round(g.pct)} %</span></div>
+    <div class="goalhelp" hidden>${txt}</div></div>`;
+}
+const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
+  try { const v = JSON.parse(localStorage.getItem("rat-hero") || "null"), ok = Array.isArray(v) ? v.filter(id => state.accounts.some(a => a.id === id)) : []; return ok.length ? ok : null; } catch (_) { return null; }
+};
+let selAcc = null;                                                                 // compte dont le détail est affiché (touché en haut de l'accueil)
+function renderForecast() {
+  const t = today();
+  const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
+  const sel = rows.filter(r => inTotal(r.a));
+  const tot = sel.reduce((s, r) => ({ end: s.end + r.f.balanceEnd, rec: s.rec + r.rec }), { end: 0, rec: 0 });
+  const allIn = sel.length === rows.length;
+  if (selAcc && !state.accounts.some(a => a.id === selAcc)) selAcc = null;
+  $("#fc-title").hidden = !selAcc;
+  {
+    const hero = $("#hero"), hid = heroIds(), hrows = rows.filter(r => !hid || hid.includes(r.a.id));
+    const hs = hrows.reduce((s, r) => ({ left: s.left + r.f.toSpend, paid: s.paid + r.f.outA, plan: s.plan + r.f.out }), { left: 0, paid: 0, plan: 0 });
+    hero.hidden = !!selAcc || !hrows.length;
+    if (!hero.hidden) {
+      const net = round2(hs.left), pe = periodRange(state, viewKey)[1];
+      const who = !hid || hrows.length === rows.length ? (rows.length > 1 ? "Tous les comptes" : hrows[0].a.name) : hrows.length === 1 ? hrows[0].a.name : null;
+      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
+    }
+  }
+  $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
+    const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
+    return `
+    <div class="fc">
+      <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
+      <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
+      <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
+      <div class="fc-line"><span>Reste à dépenser</span><span>${eur(f.toSpend)}</span></div>
+      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
+      <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
+      ${goalHtml(a, f.balanceNow)}
+    </div>`;
+  }).join("") + (state.accounts.length > 1 && sel.length ? `
+    <div class="fc fc-total">
+      <div class="fc-head"><b>${allIn ? "Total tous comptes" : "Total des comptes sélectionnés"}</b></div>
+      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(round2(tot.rec))}</span></div>
+      <div class="fc-line"><span>Solde prévu fin de période</span><span>${eur(round2(tot.end))}</span></div>
+    </div>` : "");
+}
+
+function renderDashboard() {
+  const t0 = today();
+  $("#accounts").innerHTML = state.accounts.map(a => {
+    const b = accountBalance(state, a.id, t0);
+    const shr = isShared(a.id);
+    return `<button class="card${a.id === selAcc ? " sel" : ""}${shr ? " shr" : ""}" data-acc="${a.id}"><small>${esc(KINDS[a.kind] || a.kind)}</small><span data-notr>${esc(a.name)}</span>${shr ? `<i class="card-sh" aria-label="Compte partagé">👥</i>` : ""}<strong class="${b < 0 ? "neg" : ""}">${eur(b)}</strong></button>`;
+  }).join("");
+  renderForecast();
+  // compte touché : on masque les boutons, le suivi chiffré ; catégories et évolution ne concernent que ce compte
+  const an = selAcc && (state.accounts.find(a => a.id === selAcc) || {}).name;
+  $("#acc-actions").hidden = !!selAcc;
+  $("#suivi-head").hidden = !!selAcc;
+  $("#cat-title").innerHTML = "📊 Dépenses par catégorie" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
+  $("#trend-title").innerHTML = "📈 Évolution" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
+  renderSuivi();
+}
+
+/* Suivi (bas de l'accueil) : son propre filtre de période */
+function suiviOptions() {
+  const keys = new Set([periodKey(state, today()), viewKey]);
+  state.transactions.forEach(t => keys.add(periodKey(state, t.date)));
+  const list = [...keys].sort().reverse().slice(0, 18);
+  return `<option value="top">Période affichée en haut</option>
+    <option value="m3">3 dernières périodes</option>
+    <option value="m6">6 dernières périodes</option>
+    <option value="m12">12 dernières périodes</option>
+    <option value="all">Toutes les périodes</option>
+    <optgroup label="Une seule période">${list.map(k => `<option value="p:${k}">${periodLabel(k)}</option>`).join("")}</optgroup>`;
+}
+function suiviKeys(v) {
+  if (v.startsWith("p:")) return [v.slice(2)];
+  if (/^m\d+$/.test(v)) return recentPeriods(baseKey(viewKey), parseInt(v.slice(1), 10));
+  if (v === "all") {
+    const ks = state.transactions.map(t => periodKey(state, t.date)).concat(baseKey(viewKey)).sort();
+    const out = [];
+    for (let k = ks[0]; k <= ks[ks.length - 1] && out.length < 60; k = shiftPeriod(k, 1)) out.push(k);
+    return out;
+  }
+  return [viewKey];
+}
+document.addEventListener("click", e => { const b = e.target.closest("#trend-mode button"); if (!b) return; trendMode = b.dataset.mode; try { localStorage.setItem("rat-trend", trendMode); } catch (_) {} renderSuivi(); });
+let trendMode = "year"; try { if (localStorage.getItem("rat-trend") === "month") trendMode = "month"; } catch (_) {}
+function renderSuivi() {
+  const sel = $("#s-range"), prev = sel.value || "top";
+  sel.innerHTML = suiviOptions();
+  sel.value = [...sel.options].some(o => o.value === prev) ? prev : "top";
+  const keys = suiviKeys(sel.value);
+  const stats = keys.map(k => ({ k, ...monthStats(state, k, selAcc) }));
+  const inc = round2(stats.reduce((s, x) => s + x.inc, 0)), out = round2(stats.reduce((s, x) => s + x.out, 0)), net = round2(inc - out);
+  $("#s-info").textContent = keys.length > 1
+    ? `${keys.length} périodes · du ${fmtDate(periodRange(state, keys[0])[0])} au ${fmtDate(periodRange(state, keys[keys.length - 1])[1])}`
+    : `du ${fmtDate(periodRange(state, keys[0])[0])} au ${fmtDate(periodRange(state, keys[0])[1])}`;
+  $("#kpi-in").textContent = eur(inc);
+  $("#kpi-out").textContent = eur(out);
+  const nt = $("#kpi-net"); nt.textContent = eur(net); nt.className = net >= 0 ? "pos" : "neg";
+
+  const byCat = {};
+  stats.forEach(x => Object.entries(x.byCat).forEach(([c, v]) => byCat[c] = round2((byCat[c] || 0) + v)));
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  $("#cat-chart").innerHTML = entries.length
+    ? entries.map(([c, v], i) => `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v / entries[0][1]) * 100}%;background:${PALETTE[i % PALETTE.length]}"></i></div></div>`).join("")
+    : `<div class="empty">Aucune dépense sur cette sélection</div>`;
+
+  // Évolution : « Année » = 12 dernières périodes, « Mois » = jour par jour sur la période
+  document.querySelectorAll("#trend-mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === trendMode));
+  const last = keys[keys.length - 1], lastB = baseKey(last), W = 320, H = 150;
+  const bars = [];                                                              // { label, inc, out }
+  if (trendMode === "month") {
+    const [ps, pe] = periodRange(state, last), byDay = {};
+    for (const t of state.transactions) {
+      if ((selAcc && t.account !== selAcc) || (isTransfer(t) && !budgetedOut(t)) || t.date < ps || t.date > pe) continue;
+      const o = byDay[t.date] || (byDay[t.date] = { inc: 0, out: 0 });
+      if (t.amount >= 0) o.inc += t.amount; else o.out -= t.amount;
+    }
+    for (let d = ps; d <= pe; d = addDays(d, 1)) { const o = byDay[d] || { inc: 0, out: 0 }; bars.push({ label: String(parseInt(d.slice(8), 10)), inc: o.inc, out: o.out, first: d === ps }); }
+  } else {
+    recentPeriods(lastB, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), inc: x.inc, out: x.out }); });
+  }
+  const n = bars.length, max = Math.max(1, ...bars.flatMap(x => [x.inc, x.out]));
+  const bw = Math.max(2.5, Math.min(16, (W / (n + 1)) / (trendMode === "month" ? 2.3 : 2.6))), gap = (W - n * bw * 2) / (n + 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses">`;
+  bars.forEach((x, i) => {
+    const x0 = gap + i * (bw * 2 + gap), hi = (x.inc / max) * H, ho = (x.out / max) * H;
+    svg += `<rect x="${x0}" y="${H - hi}" width="${bw}" height="${hi}" rx="1.5" fill="var(--pos)"/>`;
+    svg += `<rect x="${x0 + bw}" y="${H - ho}" width="${bw}" height="${ho}" rx="1.5" fill="var(--neg)"/>`;
+    const show = trendMode === "month" ? (i === 0 || (parseInt(x.label, 10) % 5 === 0 && i < n - 2) || i === n - 1) : true;
+    if (show) svg += `<text x="${x0 + bw}" y="${H + 15}" text-anchor="middle">${x.label}</text>`;
+  });
+  svg += `</svg><div class="muted small">Vert : revenus · Rouge : dépenses${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
+  $("#trend-chart").innerHTML = svg;
+}
+$("#s-range").addEventListener("change", renderSuivi);
+
+function renderFilters() {
+  const fa = $("#f-account"), fc = $("#f-category");
+  const va = fa.value, vc = fc.value;
+  fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  fa.value = va; fc.value = vc;
+}
+
+let onlyOpen = false, onlyHidden = false, selMode = false; const selIds = new Set();
+const agoTxt = at => { const mn = Math.max(0, Math.floor((Date.now() - at) / 60000)); return mn < 1 ? "à l'instant" : mn < 60 ? "il y a " + mn + " min" : "il y a " + Math.floor(mn / 60) + " h"; };
+// Ajoutée par l'autre personne dans un compte partagé : badge + « il y a 2 min », uniquement pendant les 24 premières heures
+const byRecent = t => !!(t.by && t.at && me0 && t.by !== me0 && isShared(t.account) && Date.now() - t.at < 864e5 && Date.now() - t.at > -6e4);
+const byBadge = t => byRecent(t) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
+const byAgo = t => byRecent(t) ? ` · <span class="by-ago">${agoTxt(t.at)}</span>` : "";   // « il y a 2 min » : seulement pendant les 24 premières heures
+let me0 = "";
+function renderTransactions() {
+  me0 = meId();
+  const q = $("#f-search").value.trim().toLowerCase();
+  const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
+  const list = state.transactions
+    .filter(t => (!q || t.label.toLowerCase().includes(q)) && (!fa || t.account === fa) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.id > a.id ? 1 : -1));
+  const sum = round2(list.reduce((s, t) => s + t.amount, 0));                   // somme exacte des lignes affichées (virements compris)
+  $("#tx-summary").textContent = `${list.length} opération(s) · total ${eur(sum)}`;
+  const acc = fa && state.accounts.find(a => a.id === fa);
+  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
+  $("#f-open").setAttribute("aria-pressed", onlyOpen);
+  const nh = state.transactions.filter(t => t.hidden).length;
+  $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
+  const t0 = today();
+  $("#tx-list").innerHTML = list.length
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    : `<li class="empty">Aucune opération</li>`;
+  document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
+}
+
+const openCatDet = new Set();                                                     // « compte|catégorie » dont les opérations sont affichées
+const catKey = (acc, c) => acc + "|" + c;
+const horsOver = (accId, spent) => { const bd = state.budgets[accId] || {}; return Object.keys(bd).filter(c => bd[c] > 0 && !INCOME_CATS.includes(c) && (spent[c] || 0) > bd[c]).map(c => ({ c, x: round2(spent[c] - bd[c]) })); };   // dépassements des budgets fixés
+const HORS = "__hors";                                                           // catégorie « Hors budget » créée d'office : toutes les dépenses sans budget
+function catTxHtml(accId, cat) {
+  const bd = state.budgets[accId] || {}, inCat = t => cat === HORS ? !(bd[t.category] > 0) : t.category === cat;
+  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date));
+  const ov = cat === HORS ? horsOver(accId, spentByCat(state, accId, viewKey)) : [];
+  if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
+  const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
+  const ovHtml = ov.map(o => `<li><span><b data-notr>${esc(o.c)}</b><small>Dépassement du budget</small></span><span class="neg">-${eur(o.x)}</span></li>`).join("");
+  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+}
+let alertOpen = false, budgetFresh = [];
+function budgetAlerts() {
+  let over = 0, warn = 0; const items = [];
+  for (const acc of state.accounts) {
+    if (acc.kind === "epargne") continue;
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+    for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, accId: acc.id, acc: acc.name, c, s, l, over: s > l }); }
+  }
+  const tab = document.querySelector('.tabs button[data-view=budgets]');
+  // pastille : seulement si quelque chose de nouveau (ou d'aggravé) depuis la dernière visite de l'onglet Budgets
+  const sig = items.map(i => i.key + ":" + (i.over ? "o" : "w"));
+  let seen = null; try { seen = JSON.parse(localStorage.getItem("rat-budget-seen")); } catch (_) {}
+  if (!Array.isArray(seen)) seen = null;
+  const onBudgets = document.querySelector("#view-budgets.active") && !document.body.classList.contains("in-settings");
+  if (onBudgets || seen === null) { try { localStorage.setItem("rat-budget-seen", JSON.stringify(sig)); } catch (_) {} seen = sig; }
+  const fresh = items.filter((i, k) => !seen.includes(sig[k]) && !(i.over === false && seen.includes(i.key + ":o")));
+  budgetFresh = fresh;
+  tab.classList.toggle("alert-over", fresh.some(i => i.over)); tab.classList.toggle("alert-warn", fresh.length > 0 && !fresh.some(i => i.over));
+  const box = $("#budget-alert");
+  box.hidden = !(over || warn);
+  box.className = "alert " + (over ? "over" : "warn");
+  box.innerHTML = `<span>${[over ? `${over} dépassée${over > 1 ? "s" : ""}` : "", warn ? `${warn} à plus de 80 %` : ""].filter(Boolean).join(" · ")}</span> ${alertOpen ? "▴" : "▾"}`;
+  items.sort((a, b) => b.over - a.over || b.s / b.l - a.s / a.l);
+  const list = $("#budget-alert-list");
+  list.hidden = !(alertOpen && items.length);
+  list.innerHTML = items.map(i => { const k = catKey(i.accId, i.c), o = openCatDet.has(k); return `<li class="${i.over ? "over" : "warn"} cat-li${o ? " open" : ""}" data-catk="${esc(k)}"><div class="al-head"><span><b>${esc(i.c)}</b><small data-notr>${esc(i.acc)}</small></span><span>${eur(i.s)} / ${eur(i.l)}<small>${Math.round(i.s / i.l * 100)} % ${o ? "▴" : "▾"}</small></span></div>${o ? catTxHtml(i.accId, i.c) : ""}</li>`; }).join("");
+}
+$("#budget-alert").onclick = () => { alertOpen = !alertOpen; budgetAlerts(); };
+function catDetClick(e) {
+  const ed = e.target.closest("[data-edit-tx]");
+  if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return true; }
+  if (e.target.closest("input,button")) return false;
+  const h = e.target.closest("[data-catk]"); if (!h || e.target.closest(".catdet")) return false;
+  const k = h.dataset.catk; openCatDet.has(k) ? openCatDet.delete(k) : openCatDet.add(k);
+  renderBudgets(); budgetAlerts(); return true;
+}
+$("#budget-alert-list").addEventListener("click", catDetClick);
+$("#budgets").addEventListener("click", e => { if (e.target.closest(".catdet,.cat-name")) catDetClick(e); });
+const openBud = new Set();                                                       // sections de compte dépliées (repliées par défaut à chaque arrivée sur l'onglet)
+const budCats = () => sortedCats().filter(c => !INCOME_CATS.includes(c));
+function renderBudgets() {
+  const cats = budCats();
+  const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
+  $("#budgets").innerHTML = accs.map(acc => {
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+    for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
+    const budgeted = cats.filter(c => bud[c] > 0);
+    const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
+    const ovs = horsOver(acc.id, spent), hors = cats.filter(c => !(bud[c] > 0)).reduce((s, c) => s + (spent[c] || 0), 0) + ovs.reduce((s, o) => s + o.x, 0);
+    const rest = round2(totB - totS);
+    const rows = budgeted.map(c => {
+      const limit = bud[c], s = spent[c] || 0;
+      const pct = Math.min(100, (s / limit) * 100);
+      const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
+    }).join("");
+    return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
+      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
+      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, HORS))}"><span>Hors budget</span> <small>${openCatDet.has(catKey(acc.id, HORS)) ? "▴" : "▾"}</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${cats.some(c => !(bud[c] > 0) && (spent[c] || 0) > 0) ? `<small class="muted">Touchez une catégorie sans budget pour lui en fixer un.</small>` : ""}` : ""}${openCatDet.has(catKey(acc.id, HORS)) ? catTxHtml(acc.id, HORS) : ""}</div></div>
+      <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
+  }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
+  $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
+  $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
+}
+
+/* ===================== Navigation ===================== */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  if (selMode && b.dataset.view !== "transactions") { selMode = false; selIds.clear(); renderTransactions(); }
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
+  document.querySelectorAll("#mascot .m").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
+  document.body.classList.remove("in-settings");
+  if (b.dataset.view === "budgets") { alertOpen = false; openBud.clear(); openCatDet.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // onglet Budgets : tout replié à l'arrivée
+  window.scrollTo(0, 0);
+});
+// Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
+let beforeSettings = "dashboard";
+function openSettings(open) {
+  const cur = document.querySelector(".view.active");
+  if (open) { if (cur && cur.id !== "view-data") beforeSettings = cur.id.slice(5); }
+  if (open) showPane("home");
+  const target = open ? "data" : beforeSettings;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
+  document.body.classList.toggle("in-settings", open);
+  window.scrollTo(0, 0);
+}
+$("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
+$("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
+/* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
+const PANES = { bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+let curPane = "home";
+function renderHome() {
+  const m = syncMetaLoad();
+  $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
+  $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
+  $("#home-about-sub").textContent = "Version " + APP_VERSION;
+}
+/* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
+const guideGet = () => { try { return JSON.parse(lsGet("rat-guide")) || null; } catch (e) { return null; } };
+const guideSet = o => lsSet("rat-guide", JSON.stringify(o));
+const goTab = v => { openSettings(false); const b = document.querySelector(`.tabs [data-view=${v}]`); if (b) b.click(); };
+function guideSteps() {
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  return [
+    { t: "Renseigner votre compte", d: "Donnez-lui un nom et indiquez son solde actuel : c'est tout ce qu'il faut pour démarrer. Pas besoin de ressaisir le passé.", btn: "Renseigner mon compte",
+      done: state.accounts.some(a => +a.opening !== 0) || state.accounts.length > 1 || state.accounts.some(a => a.name !== "Compte courant"), go: () => { goTab("dashboard"); openAcc(state.accounts[0]); } },
+    { t: "Ajouter une première opération", d: "Une dépense ou un revenu. Ajoutez-les ensuite au fil de l'eau, le solde se met à jour tout seul.", btn: "Ajouter une opération",
+      done: state.transactions.length > 0, go: () => { goTab("dashboard"); openTx(); } },
+    { t: "Fixer un budget", d: "Un plafond par catégorie : l'appli vous prévient quand vous approchez de la limite.", btn: "Voir les budgets",
+      done: Object.values(state.budgets || {}).some(m => m && Object.keys(m).length), go: () => goTab("budgets") },
+    { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
+      done: state.recurring.length > 0, go: () => goTab("recurring") },
+    { t: "Verrouiller l'appli", d: "Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
+      done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
+    { t: "Créer votre compte en ligne", d: "Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.", btn: "Créer mon compte",
+      done: !!(syncMetaLoad() || {}).uid, go: () => { openSettings(true); showPane("compte"); } },
+    { t: "Installer l'appli sur l'écran d'accueil", d: "Safari : Partager puis « Sur l'écran d'accueil ». Chrome : menu ⋮ puis « Installer l'application ».", btn: "",
+      done: standalone, go: null },
+  ];
+}
+function renderGuide() {
+  const box = $("#guide"); if (!box) return;
+  const g = guideGet();
+  if (g && g.off) { box.hidden = true; return; }
+  const skip = (g && g.skip) || [], steps = guideSteps();
+  const isDone = (st, i) => st.done || skip.includes(i);
+  const nDone = steps.filter(isDone).length, cur = steps.findIndex((st, i) => !isDone(st, i));
+  let body;
+  if (cur < 0) body = `<p class="g-d">🎉 Bravo, vous maîtrisez l'essentiel !</p><div class="g-act"><button class="btn" data-g="end" type="button">Terminer</button></div>`;
+  else {
+    const st = steps[cur];
+    body = `<div class="g-now"><b>${st.t}</b><p class="g-d">${st.d}</p></div><div class="g-act">${st.btn ? `<button class="btn" data-g="go" type="button">${st.btn}</button>` : ""}</div>`;
+  }
+  const links = cur < 0 ? "" : `<button class="linkbtn dark" data-g="skip" type="button">Passer cette étape</button>`;
+  box.innerHTML = `<div class="g-head"><b>🚀 Prise en main</b><small data-notr>${nDone}/${steps.length}</small></div><div class="g-bar"><span style="width:${Math.round(nDone / steps.length * 100)}%"></span></div>${body}<div class="g-links">${links}<button class="linkbtn dark" data-g="ign" type="button">Ignorer le guide</button></div>`;
+  box.hidden = false;
+}
+$("#guide").addEventListener("click", e => {
+  const b = e.target.closest("[data-g]"); if (!b) return;
+  const g = guideGet() || { off: false, skip: [] }, steps = guideSteps(), cur = steps.findIndex((st, i) => !(st.done || (g.skip || []).includes(i)));
+  const k = b.dataset.g;
+  if (k === "go" && cur >= 0 && steps[cur].go) steps[cur].go();
+  else if (k === "skip" && cur >= 0) { g.skip = [...(g.skip || []), cur]; guideSet(g); renderGuide(); }
+  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
+  else if (k === "end") { guideSet({ off: true, skip: [] }); renderGuide(); toast("Guide terminé. Bonne gestion !"); }
+});
+$("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
+// Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
+const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, "");   // adresse publique (même depuis la version bêta)
+const appLink = () => baseUrl();
+const appInviteMsg = () => {
+  const T = window.ratTr;
+  return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" +
+    T("📲 Pour l'installer sur ton téléphone (et ne pas rester dans le navigateur) :") + "\n" +
+    T("• iPhone / iPad : ouvre le lien dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.") + "\n" +
+    T("• Android : ouvre le lien dans Chrome, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.");
+};
+$("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appInviteMsg()); toast("Message copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
+$("#inv-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(appInviteMsg()); };
+$("#inv-send").onclick = async () => {
+  if (navigator.share) { try { await navigator.share({ title: "Rat d'Or", text: appInviteMsg() }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(appInviteMsg()); toast("Message copié : collez-le dans un message"); } catch (e) { toast("Copiez le lien à la main"); } }
+};
+function renderTuto() {
+  const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
+  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+}
+function renderAbout() {
+  const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
+  $("#about-body").innerHTML = `<p class="about-intro">${c.intro}</p>
+    <div class="about-why">${c.why.map(w => `<div><b>${w[0]}</b><span>${w[1]}</span></div>`).join("")}</div>
+    <h3 class="sgrp">${c.secTitle}</h3>
+    <div class="scard about-sec">${c.sec.map(s => `<div class="about-item"><b>${s[0]}</b><p>${s[1]}</p></div>`).join("")}</div>
+    <p class="about-note">${c.secNote}</p>
+    <p class="muted small">${c.host}</p>`;
+  $("#app-version-n").textContent = APP_VERSION;
+}
+function showPane(p) {
+  curPane = PANES[p] || p === "home" ? p : "home";
+  document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
+  $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
+  $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
+  if (curPane === "home") { renderHome(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
+$("#in-cur").onchange = e => { state.settings.currency = e.target.value; save(); render(); toast("Devise : " + CURS[curCode()]); };
+$("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
+$("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
+["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
+const goPeriod = k => { viewKey = k; render(); };
+$("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
+$("#p-next").onclick = () => goPeriod(shiftPeriod(viewKey, 1));
+$("#p-now").onclick = () => goPeriod(periodKey(state, today()));
+const dlgRange = $("#dlg-range");
+function openRange() {
+  const [a, b] = periodRange(state, viewKey);
+  $("#rg-from").value = a; $("#rg-to").value = b; $("#rg-msg").textContent = "";
+  $("#rg-reset").hidden = !isCustom(viewKey); openDlg(dlgRange);
+}
+$("#rg-apply").onclick = () => {
+  const a = $("#rg-from").value, b = $("#rg-to").value;
+  if (!a || !b || b < a) { $("#rg-msg").textContent = "La date de fin doit être après la date de début."; return; }
+  dlgRange.close(); goPeriod(`c:${a}:${b}`);
+};
+$("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
+$("#rg-cancel").onclick = () => dlgRange.close();
+$("#p-custom").onclick = openRange;
+$("#btn-range").onclick = openRange;
+$("#in-period-start").onchange = e => {
+  state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
+  viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
+};
+
+/* ===================== Transactions ===================== */
+const dlgTx = $("#dlg-tx"), formTx = $("#form-tx");
+let editingTx = null;
+
+function fillSelects() {
+  const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  formTx.account.innerHTML = opts;
+  fillTxCats();
+}
+// Catégories proposées : uniquement les budgets du compte choisi (toutes si ce compte n'en a pas, ex. épargne)
+function fillTxCats(keep) {
+  const bud = state.budgets[formTx.account.value] || {};
+  let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
+  if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
+  const cur = keep || formTx.category.value;
+  formTx.category.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (list.includes(cur)) formTx.category.value = cur;
+}
+formTx.account.addEventListener("change", () => fillTxCats());
+
+function renderQuick() {
+  const seen = new Set(), items = [];
+  const ord = new Map(state.transactions.map((t, i) => [t, i]));                  // à date égale, la saisie la plus récente d'abord
+  for (const t of [...state.transactions].sort((x, y) => y.date.localeCompare(x.date) || ord.get(y) - ord.get(x))) {
+    if (isTransfer(t) || t.recurId || t.date > today()) continue;
+    const k = t.label.trim().toLowerCase();                                  // un seul bouton par libellé : sa dernière utilisation
+    if (seen.has(k)) continue; seen.add(k); items.push(t);
+    if (items.length === 20) break;
+  }
+  const box = $("#tx-quick");
+  box.hidden = !items.length || !!editingTx;
+  box.innerHTML = items.map(t => `<button type="button" class="pill" data-q="${t.id}">${esc(t.label)}</button>`).join("");
+  box.scrollLeft = 0;                                                         // toujours repartir du plus récent, à gauche
+  requestAnimationFrame(() => { box.scrollLeft = 0; });
+}
+$("#tx-quick").onclick = e => {
+  const b = e.target.closest("[data-q]"); if (!b) return;
+  const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
+  formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
+  formTx.label.value = t.label; formTx.account.value = t.account; fillTxCats(t.category);
+  formTx.amount.focus();
+};
+function openTx(tx) {
+  if (tx && tx.transferId) return openVir(tx);                                  // un virement s'ouvre dans sa propre fenêtre
+  editingTx = tx || null;
+  fillSelects();
+  formTx.reset();
+  $("#tx-title").textContent = tx ? "Modifier l'opération" : "Nouvelle opération";
+  $("#tx-delete").hidden = !tx;
+  if (tx) {
+    formTx.type.value = tx.amount >= 0 ? "in" : "out";
+    formTx.amount.value = Math.abs(tx.amount);
+    formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
+    fillTxCats(tx.category);
+  } else formTx.date.value = today();
+  syncTxType();
+  formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
+  $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
+  renderQuick();
+  openDlg(dlgTx);
+}
+$("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
+const txCat = (f, type) => type !== "in" ? f.category.value : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
+// « Virement » : un virement n'est pas forcément dans un budget → il s'ouvre dans sa fenêtre dédiée (montant et libellé repris)
+formTx.querySelector("[name=type][value=transfer]").addEventListener("change", () => {
+  const amt = formTx.amount.value, label = formTx.label.value, date = formTx.date.value, acc = formTx.account.value;
+  formTx.type.value = "out";
+  if (state.accounts.length < 2) return toast("Créez d'abord un second compte pour faire un virement");
+  dlgTx.close(); openVir();
+  if (amt) formVir.amount.value = amt;
+  if (label && label !== "Virement") formVir.label.value = label;
+  if (date) formVir.date.value = date;
+  formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
+});
+const syncTxType = () => { $("#row-cat").hidden = formTx.type.value !== "out"; };
+formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
+formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
+$("#tx-cancel").onclick = () => dlgTx.close();
+$("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
+/* Opérations : glisser vers la droite = pointer ; vers la gauche = supprimer ; appui prolongé = masquer / afficher */
+let txNoClick = 0;
+{
+  const list = $("#tx-list"); const W = 96;
+  let li = null, x0 = 0, y0 = 0, mode = null, timer = null, id = null, base = 0;
+  const body = l => l.querySelector(".pt-body");
+  const stop = () => { clearTimeout(timer); timer = null; };
+  const closeAll = except => list.querySelectorAll("li.pt-open").forEach(l => { if (l !== except) { l.classList.remove("pt-open", "pt-left"); body(l).style.transform = ""; } });
+  list.addEventListener("contextmenu", e => { if (e.target.closest("[data-tx]")) e.preventDefault(); });
+  list.addEventListener("touchstart", e => {
+    if (selMode) return;
+    const del = e.target.closest("[data-deltx]");
+    li = e.target.closest("[data-tx]");
+    if (!li || del) { if (!del) closeAll(null); li = null; return; }
+    closeAll(li); base = li.classList.contains("pt-open") ? -W : 0;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; id = li.dataset.tx;
+    stop();
+    timer = setTimeout(() => {                                                  // appui prolongé
+      timer = null; mode = "long"; txNoClick = Date.now() + 600;
+      const t = state.transactions.find(x => x.id === id); if (!t) return;
+      const to = !t.hidden;
+      state.transactions.filter(x => x.id === t.id || (t.transferId && x.transferId === t.transferId)).forEach(x => { if (to) x.hidden = true; else delete x.hidden; });
+      save(); render();
+      toast(to ? "Opération masquée (bouton « Masquées » pour la revoir)" : "Opération de nouveau visible");
+      li = null;
+    }, 550);
+  }, { passive: true });
+  list.addEventListener("touchmove", e => {
+    if (!li) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
+      else if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); mode = "v"; li = null; return; }
+      else return;
+    }
+    if (mode === "h") body(li).style.transform = `translateX(${Math.max(-W - 20, Math.min(W + 24, base + dx))}px)`;
+    if (mode === "h") li.classList.toggle("pt-left", base + dx < 0);             // quel fond montrer : vert (pointer) ou rouge (supprimer)
+  }, { passive: true });
+  const end = e => {
+    stop();
+    if (li && mode === "h") {
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      txNoClick = Date.now() + 400; li.classList.remove("pt-drag");
+      if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
+      else {
+        li.classList.remove("pt-open", "pt-left"); body(li).style.transform = "";
+        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+      }
+    }
+    li = null; mode = null; setTimeout(() => { window.__hswipe = false; }, 50);
+  };
+  list.addEventListener("touchend", end, { passive: true }); list.addEventListener("touchcancel", end, { passive: true });
+  list.addEventListener("click", e => {
+    const d = e.target.closest("[data-deltx]"); if (!d) return;
+    e.stopPropagation(); txNoClick = Date.now() + 500;
+    const t = state.transactions.find(x => x.id === d.dataset.deltx); if (!t) return;
+    state.transactions = state.transactions.filter(x => t.transferId ? x.transferId !== t.transferId : x.id !== t.id);
+    save(); render(); toast(t.transferId ? "Virement supprimé" : "Opération supprimée");
+  });
+}
+$("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
+$("#tx-list").onclick = e => {
+  if (selMode) { const l = e.target.closest("[data-tx]"); if (l) { const id = l.dataset.tx; selIds.has(id) ? selIds.delete(id) : selIds.add(id); renderTransactions(); } return; }
+  if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
+  if (e.target.closest("[data-deltx]")) return;                                // le bouton Supprimer ne doit pas ouvrir la fiche
+  const li = e.target.closest("[data-tx]"); if (!li) return;
+  if (li.classList.contains("pt-open")) { li.classList.remove("pt-open", "pt-left"); li.querySelector(".pt-body").style.transform = ""; return; }   // ligne ouverte : un toucher la referme
+  if (!state.transactions.some(t => t.id === li.dataset.tx)) return;
+  openTx(state.transactions.find(t => t.id === li.dataset.tx));
+};
+
+/* Sélection multiple : changer la catégorie, pointer ou supprimer plusieurs opérations d'un coup */
+const dlgBulk = $("#dlg-bulk");
+const visibleIds = () => [...document.querySelectorAll("#tx-list [data-tx]")].map(l => l.dataset.tx);
+function renderSelBar() {
+  const bar = $("#sel-bar"); bar.hidden = !selMode;
+  [...selIds].forEach(id => { if (!state.transactions.some(t => t.id === id)) selIds.delete(id); });
+  $("#sel-count").textContent = selIds.size === 1 ? "1 sélectionnée" : `${selIds.size} sélectionnées`;
+  ["sel-cat", "sel-clear", "sel-del"].forEach(i => { $("#" + i).disabled = !selIds.size; });
+  $("#f-select").setAttribute("aria-pressed", selMode);
+}
+function setSelMode(on) { selMode = on; if (!on) selIds.clear(); renderTransactions(); }
+$("#f-select").onclick = () => setSelMode(!selMode);
+$("#sel-close").onclick = () => setSelMode(false);
+$("#sel-all").onclick = () => { const v = visibleIds(); const all = v.every(id => selIds.has(id)); v.forEach(id => all ? selIds.delete(id) : selIds.add(id)); renderTransactions(); };
+const selTx = () => state.transactions.filter(t => selIds.has(t.id));
+$("#sel-clear").onclick = () => {
+  const l = selTx(), to = !l.every(t => t.cleared);
+  l.forEach(t => { if (to) t.cleared = true; else delete t.cleared; });
+  save(); render(); toast(to ? "Opérations pointées" : "Opérations dépointées");
+};
+$("#sel-del").onclick = () => {
+  const n = selIds.size; if (!n || !confirm(`Supprimer ${n} opération(s) ? Cette action est irréversible.`)) return;
+  const tids = new Set(selTx().map(t => t.transferId).filter(Boolean));
+  state.transactions = state.transactions.filter(t => !selIds.has(t.id) && !(t.transferId && tids.has(t.transferId)));
+  selIds.clear(); save(); render(); toast("Opérations supprimées");
+};
+$("#sel-cat").onclick = () => {
+  const l = selTx().filter(t => !t.transferId);
+  if (!l.length) return toast("Les virements n'ont pas de catégorie");
+  $("#bulk-cat").innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("#bulk-info").textContent = l.length === selIds.size ? "" : `${selIds.size - l.length} virement(s) ignoré(s).`;
+  openDlg(dlgBulk);
+};
+$("#bulk-ok").onclick = () => {
+  const c = $("#bulk-cat").value, l = selTx().filter(t => !t.transferId);
+  l.forEach(t => { t.category = c; });
+  dlgBulk.close(); save(); render(); toast(`${l.length} opération(s) classée(s) dans « ${c} »`);
+};
+$("#bulk-cancel").onclick = () => dlgBulk.close();
+
+/* Filtres enregistrés (mot-clé, compte, catégorie) : propres à cet appareil */
+const savedGet = () => { try { const v = JSON.parse(localStorage.getItem("rat-filters") || "[]"); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+const savedSet = v => { try { localStorage.setItem("rat-filters", JSON.stringify(v)); } catch (_) {} };
+const curFilter = () => ({ q: $("#f-search").value.trim(), a: $("#f-account").value, c: $("#f-category").value });
+function renderSaved() {
+  const list = savedGet(), f = curFilter(), has = f.q || f.a || f.c;
+  const same = x => x.q === f.q && x.a === f.a && x.c === f.c;
+  $("#f-saved").innerHTML = list.map((x, i) => `<span class="chip-f${same(x) ? " on" : ""}"><button type="button" data-fapply="${i}" data-notr>${esc(x.n)}</button><button type="button" data-fdel="${i}" aria-label="Supprimer le filtre">×</button></span>`).join("")
+    + (has && !list.some(same) ? `<button type="button" class="pill" id="f-save">💾 Enregistrer ce filtre</button>` : "");
+}
+$("#f-saved").addEventListener("click", e => {
+  const ap = e.target.closest("[data-fapply]"), dl = e.target.closest("[data-fdel]"), sv = e.target.closest("#f-save");
+  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); }
+  else if (dl) { const l = savedGet(); l.splice(+dl.dataset.fdel, 1); savedSet(l); renderSaved(); }
+  else if (sv) {
+    const f = curFilter(), n = (prompt("Nom du filtre ?", f.q || (f.a && accName(f.a)) || f.c) || "").trim(); if (!n) return;
+    savedSet([...savedGet(), { n: n.slice(0, 30), ...f }]); renderSaved(); toast("Filtre enregistré");
+  }
+});
+formTx.onsubmit = e => {
+  e.preventDefault();
+  const f = formTx, type = f.type.value;
+  const amt = round2(Math.abs(parseFloat(f.amount.value)));
+  if (!amt) return;
+  if (editingTx) Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt });
+  else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
+    state.recurring.push({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
+      freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
+    const n = materialize(state, today());
+    save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
+  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ...(meId() ? { by: meId(), at: Date.now() } : {}) });
+  save(); render(); dlgTx.close(); toast("Enregistré");
+};
+$("#tx-delete").onclick = () => {
+  if (!editingTx || !confirm("Supprimer cette opération ?")) return;
+  state.transactions = state.transactions.filter(t => t.id !== editingTx.id);
+  save(); render(); dlgTx.close();
+};
+
+
+/* ===================== Virements (fenêtre dédiée) ===================== */
+const dlgVir = $("#dlg-vir"), formVir = $("#form-vir");
+let editingVir = null, editingVirRec = null;
+function fillVirCat(keep) {                                                       // budgets du compte débité (facultatif)
+  const bud = state.budgets[formVir.from.value] || {};
+  const list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  const cur = keep !== undefined ? keep : formVir.cat.value;
+  formVir.cat.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  formVir.cat.value = list.includes(cur) ? cur : "";
+}
+formVir.from.addEventListener("change", () => fillVirCat());
+function syncVir() { $("#row-vir-end").hidden = !formVir.freq.value; $("#lbl-vir-date").firstChild.textContent = formVir.freq.value ? "Premier virement le" : "Date"; }
+formVir.freq.addEventListener("change", syncVir);
+function openVir(tx, rec) {
+  editingVir = null; editingVirRec = rec || null;
+  formVir.reset();
+  const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  formVir.from.innerHTML = opts; formVir.to.innerHTML = opts;
+  formVir.to.value = (state.accounts[1] || state.accounts[0]).id;
+  fillVirCat("");
+  formVir.date.value = today(); formVir.label.value = "Virement";
+  $("#vir-delete").hidden = !(tx || rec);
+  $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis l'onglet Récurrents
+  $("#vir-title").textContent = "Virement entre comptes";
+  if (rec) {
+    $("#vir-title").textContent = "Virement récurrent";
+    formVir.amount.value = Math.abs(rec.amount); formVir.label.value = rec.label;
+    formVir.from.value = rec.account; formVir.to.value = rec.to;
+    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) ? rec.category : "");
+    $("#row-vir-freq").hidden = false;
+  } else if (tx) {
+    editingVir = tx; $("#vir-title").textContent = "Modifier le virement";
+    const pair = state.transactions.filter(x => x.transferId === tx.transferId);
+    const f = pair.find(x => x.amount < 0), t = pair.find(x => x.amount > 0);
+    formVir.amount.value = Math.abs(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
+    if (f) formVir.from.value = f.account; if (t) formVir.to.value = t.account;
+    fillVirCat(realCat(tx.category) ? tx.category : "");
+  }
+  formVir.from.disabled = formVir.to.disabled = !!tx;
+  syncVir();
+  openDlg(dlgVir);
+}
+$("#vir-cancel").onclick = () => dlgVir.close();
+$("#btn-transfer").onclick = () => state.accounts.length > 1 ? openVir() : toast("Créez d'abord un second compte pour faire un virement");
+$("#btn-add-vir").onclick = () => { if (state.accounts.length < 2) return toast("Créez d'abord un second compte"); openVir(); formVir.freq.value = "monthly"; syncVir(); };
+formVir.onsubmit = e => {
+  e.preventDefault();
+  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value)));
+  if (!amt) return;
+  if (editingVir) {
+    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; });
+    save(); render(); dlgVir.close(); return toast("Enregistré");
+  }
+  if (f.from.value === f.to.value) return toast("Choisissez deux comptes différents");
+  if (f.freq.value) {
+    const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: f.cat.value || TRANSFER, amount: -amt, freq: f.freq.value,
+      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
+    if (v.end && v.end < v.start) return toast("La date de fin précède le début");
+    if (editingVirRec) Object.assign(editingVirRec, v); else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    const n = materialize(state, today());
+    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
+  }
+  if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
+    state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
+  }
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+  state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
+  save(); render(); dlgVir.close(); toast("Enregistré");
+};
+$("#vir-delete").onclick = () => {
+  if (editingVirRec) {
+    if (!confirm(`Supprimer le virement récurrent « ${editingVirRec.label} » ? Les virements déjà créés sont conservés.`)) return;
+    state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
+  } else if (editingVir) {
+    if (!confirm("Supprimer ce virement ?")) return;
+    state.transactions = state.transactions.filter(t => t.transferId !== editingVir.transferId);
+  } else return;
+  save(); render(); dlgVir.close();
+};
+
+/* ===================== Comptes ===================== */
+const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
+let editingAcc = null;
+const syncGoalRow = () => { $("#row-goal").hidden = formAcc.kind.value !== "epargne"; };
+formAcc.kind.addEventListener("change", syncGoalRow);
+function openAcc(acc) {
+  editingAcc = acc || null; formAcc.reset();
+  $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
+  $("#acc-delete").hidden = !acc;
+  { const b = $("#acc-share"); b.hidden = !acc; if (acc) b.textContent = isShared(acc.id) ? "👥 Compte partagé : gérer" : "👥 Partager ce compte"; }
+  if (acc) { formAcc.elements.name.value = acc.name; formAcc.kind.value = acc.kind; formAcc.opening.value = acc.opening; formAcc.goal.value = acc.goal || ""; }
+  syncGoalRow();
+  openDlg(dlgAcc);
+}
+$("#btn-add-account").onclick = () => openAcc();
+$("#forecast").addEventListener("click", e => { const q = e.target.closest("[data-goalhelp]"); if (!q) return; const h = q.closest(".goal").querySelector(".goalhelp"); h.hidden = !h.hidden; });
+$("#acc-cancel").onclick = () => dlgAcc.close();
+// Toucher un compte = afficher son détail ; appui prolongé = modifier le compte
+{
+  const box = $("#accounts"); let timer = null, x0 = 0, y0 = 0, noClick = 0;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  box.addEventListener("contextmenu", e => { if (e.target.closest("[data-acc]")) e.preventDefault(); });
+  box.addEventListener("pointerdown", e => {
+    const c = e.target.closest("[data-acc]"); if (!c) return;
+    x0 = e.clientX; y0 = e.clientY; stop();
+    timer = setTimeout(() => { timer = null; noClick = Date.now() + 700; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} openAcc(state.accounts.find(a => a.id === c.dataset.acc)); }, 550);
+  });
+  box.addEventListener("pointermove", e => { if (timer && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) stop(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => box.addEventListener(ev, stop));
+  box.addEventListener("click", e => {
+    const c = e.target.closest("[data-acc]"); if (!c || Date.now() < noClick) return;
+    selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
+    renderDashboard();
+  });
+}
+formAcc.onsubmit = e => {
+  e.preventDefault();
+  const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
+  v.goal = v.kind === "epargne" ? round2(Math.max(0, parseFloat(formAcc.goal.value) || 0)) : 0;
+  if (!v.name) return;
+  if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
+  save(); render(); dlgAcc.close();
+};
+$("#acc-delete").onclick = () => {
+  if (!editingAcc) return;
+  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Confidentialité & partage), puis supprimez-le.");
+  const n = state.transactions.filter(t => t.account === editingAcc.id).length;
+  if (!confirm(`Supprimer « ${editingAcc.name} » et ses ${n} opération(s) ?`)) return;
+  const ids = new Set(state.transactions.filter(t => t.account === editingAcc.id && t.transferId).map(t => t.transferId));
+  state.transactions = state.transactions.filter(t => t.account !== editingAcc.id);
+  // la contrepartie d'un virement devient une opération ordinaire sur l'autre compte
+  state.transactions.forEach(t => { if (t.transferId && ids.has(t.transferId)) { delete t.transferId; t.category = "Autre"; } });
+  state.accounts = state.accounts.filter(a => a.id !== editingAcc.id);
+  state.recurring = state.recurring.filter(r => r.account !== editingAcc.id && r.to !== editingAcc.id);
+  delete state.budgets[editingAcc.id];
+  save(); render(); dlgAcc.close();
+};
+
+/* ===================== Solde total : choix des comptes ===================== */
+const dlgTotal = $("#dlg-total");
+function renderTotalList() {
+  $("#total-list").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-incl="${a.id}" ${inTotal(a) ? "checked" : ""}> <span>${esc(a.name)}<br><small class="muted">${eur(accountBalance(state, a.id, today()))}</small></span></label>`).join("");
+  $("#total-now").textContent = eur(totalBalance(state, today()));
+}
+$("#total-btn").onclick = () => { renderTotalList(); openDlg(dlgTotal); };
+$("#total-list").addEventListener("change", e => {
+  const id = e.target.dataset.incl; if (!id) return;
+  state.accounts.find(x => x.id === id).inTotal = e.target.checked;
+  save(); render(); renderTotalList();
+});
+$("#total-close").onclick = () => dlgTotal.close();
+
+/* ===================== Carte « Reste à dépenser » : choix des comptes ===================== */
+const dlgHero = $("#dlg-hero");
+function renderHeroList() {
+  const hid = heroIds();
+  $("#hero-list").innerHTML = state.accounts.map(a => `<label class="chk"><input type="checkbox" data-hero="${a.id}" ${!hid || hid.includes(a.id) ? "checked" : ""}> <span><span data-notr>${esc(a.name)}</span>${isShared(a.id) ? " 👥" : ""}<br><small class="muted">${esc(KINDS[a.kind] || a.kind)}</small></span></label>`).join("");
+}
+$("#hero").addEventListener("click", () => { renderHeroList(); openDlg(dlgHero); });
+$("#hero-list").addEventListener("change", () => {
+  const ids = [...document.querySelectorAll("#hero-list input:checked")].map(i => i.dataset.hero);
+  if (!ids.length) { renderHeroList(); return toast("Gardez au moins un compte"); }
+  try { localStorage.setItem("rat-hero", ids.length === state.accounts.length ? "" : JSON.stringify(ids)); } catch (_) {}
+  render();
+});
+$("#hero-close").onclick = () => dlgHero.close();
+
+
+/* Rappels à l'ouverture : fin de période (opérations à pointer) et budgets dépassés. Rien n'est envoyé quand l'appli est fermée. */
+function remindersCompute() {
+  const t0 = today(), key = periodKey(state, t0), [ps, pe] = periodRange(state, key), out = [];
+  const daysLeft = Math.round((new Date(pe + "T12:00:00") - new Date(t0 + "T12:00:00")) / 864e5);
+  const sinceStart = Math.round((new Date(t0 + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
+  if (daysLeft <= 2 || sinceStart <= 2) {
+    const rk = daysLeft <= 2 ? key : shiftPeriod(key, -1), [a, b] = periodRange(state, rk), per = {};
+    state.transactions.filter(t => !t.cleared && !t.hidden && t.date >= a && t.date <= b && t.date <= t0).forEach(t => { per[t.account] = (per[t.account] || 0) + 1; });
+    const lines = Object.entries(per).filter(([id]) => state.accounts.some(x => x.id === id));
+    if (lines.length) out.push({ k: "clear", html: `<b>${daysLeft <= 2 ? "Fin de période proche" : "Période terminée"}</b><br>Opérations à pointer avec votre banque.<br>` + lines.map(([id, n]) => `<span data-notr>${esc(accName(id))}</span> : ${n}`).join(" · "), act: "transactions", label: "Voir" });
+  }
+  const over = [];
+  for (const acc of state.accounts) {
+    if (acc.kind === "epargne") continue;
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, key);
+    for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c]) over.push({ acc: acc.name, c, s: spent[c], l: bud[c] });
+  }
+  if (over.length) out.push({ k: "bud", html: `<b>${over.length > 1 ? "Budgets dépassés" : "Budget dépassé"}</b><br>` + over.slice(0, 3).map(o => `${esc(o.c)} <span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} / ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
+  return out;
+}
+function renderReminders() {
+  const box = $("#reminders"); if (!box) return;
+  if (lsGet("rat-remind") === today() || !state.transactions.length) { box.hidden = true; return; }
+  const list = remindersCompute();
+  box.hidden = !list.length;
+  box.innerHTML = list.map(r => `<div class="rm"><div class="rm-t">${r.html}</div><button type="button" class="linkbtn" data-rgo="${r.act}">${r.label}</button></div>`).join("") + `<button type="button" class="linkbtn rm-ok" data-rok>OK</button>`;
+}
+$("#reminders").addEventListener("click", e => {
+  const g = e.target.closest("[data-rgo]"), ok = e.target.closest("[data-rok]");
+  if (ok) { lsSet("rat-remind", today()); $("#reminders").hidden = true; }
+  else if (g) { if (g.dataset.rgo === "transactions") { onlyOpen = true; } goTab(g.dataset.rgo); renderTransactions(); }
+});
+
+/* ===================== Récurrents ===================== */
+const FREQ = { monthly: "chaque mois", weekly: "chaque semaine", yearly: "chaque année" };
+const dlgRec = $("#dlg-rec"), formRec = $("#form-rec");
+let editingRec = null;
+
+function renderRecurring() {
+  const t = today();
+  const list = state.recurring.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
+  const monthly = round2(state.recurring.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
+  $("#rec-summary").textContent = state.recurring.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
+  $("#rec-list").innerHTML = list.length
+    ? list.map(r => {
+        const nx = nextOccurrence(r, t);
+        const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
+        return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
+      }).join("")
+    : `<li class="empty">Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…</li>`;
+}
+function syncRecFreq() { $("#row-rec-day").hidden = formRec.freq.value === "weekly"; }
+formRec.freq.addEventListener("change", syncRecFreq);
+function openRec(rec) {
+  editingRec = rec || null;
+  formRec.reset();
+  formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
+  formRec.category.innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
+  $("#rec-delete").hidden = !rec;
+  if (rec) {
+    formRec.type.value = rec.amount >= 0 ? "in" : "out";
+    formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
+    formRec.account.value = rec.account; formRec.category.value = rec.category;
+    formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
+    formRec.start.value = rec.start; formRec.end.value = rec.end || "";
+  } else {
+    // début = premier jour de la période affichée : l'échéance déjà passée est comptée dans la période
+    formRec.start.value = periodRange(state, periodKey(state, today()))[0]; formRec.day.value = new Date().getDate();
+  }
+  syncRecFreq();
+  openDlg(dlgRec);
+}
+$("#btn-add-rec").onclick = () => state.accounts.length ? openRec() : toast("Créez d'abord un compte");
+$("#rec-cancel").onclick = () => dlgRec.close();
+$("#rec-list").onclick = e => { const li = e.target.closest("[data-rec]"); if (!li) return; const r = state.recurring.find(x => x.id === li.dataset.rec); if (r) r.to ? openVir(null, r) : openRec(r); };
+formRec.onsubmit = e => {
+  e.preventDefault();
+  const f = formRec, amt = round2(Math.abs(parseFloat(f.amount.value)));
+  if (!amt) return;
+  const v = {
+    label: f.label.value.trim(), amount: f.type.value === "in" ? amt : -amt,
+    account: f.account.value, category: f.category.value, freq: f.freq.value,
+    day: Math.min(31, Math.max(1, parseInt(f.day.value, 10) || 1)),
+    start: f.start.value, end: f.end.value || null,
+  };
+  if (v.end && v.end < v.start) return toast("La date de fin précède le début");
+  if (editingRec) Object.assign(editingRec, v);
+  else state.recurring.push({ id: uid(), ...v, lastDone: null });
+  const n = materialize(state, today());
+  save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${n} échéance(s) créée(s)` : "Enregistré");
+};
+$("#rec-delete").onclick = () => {
+  if (!editingRec || !confirm(`Supprimer « ${editingRec.label} » ? Les opérations déjà créées sont conservées.`)) return;
+  state.recurring = state.recurring.filter(r => r.id !== editingRec.id);
+  save(); render(); dlgRec.close();
+};
+
+/* ===================== Budgets & catégories ===================== */
+$("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bacc) { if (d.open) openBud.add(d.dataset.bacc); else openBud.delete(d.dataset.bacc); } }, true);
+$("#budgets").addEventListener("click", e => {
+  const d = e.target.closest("[data-delbud]");
+  if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé : ses dépenses passent en « sans budget »"); return; }
+  const ad = e.target.closest("[data-addbud]"); if (ad) openBudDlg(ad.dataset.addbud, ad.dataset.bcat);
+});
+/* Ajout d'un budget */
+const dlgBud = $("#dlg-bud"); let budAcc = null;
+function openBudDlg(accId, preCat) {
+  const bud = state.budgets[accId] || {}, free = budCats().filter(c => !(bud[c] > 0));
+  budAcc = accId;
+  $("#bud-acc").textContent = (state.accounts.find(a => a.id === accId) || {}).name || "";
+  // catégories pas encore budgétées pour ce compte + création d'un nouveau budget
+  $("#bud-cat").innerHTML = free.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__new">+ Nouveau budget…</option>`;
+  const sync = () => { const nw = $("#bud-cat").value === "__new"; $("#bud-new-row").hidden = !nw; $("#bud-new").required = nw; if (nw) setTimeout(() => $("#bud-new").focus(), 50); };
+  $("#bud-cat").onchange = sync;
+  $("#bud-new").value = ""; $("#bud-amount").value = "";
+  if (preCat && free.includes(preCat)) $("#bud-cat").value = preCat;
+  sync();
+  openDlg(dlgBud); if (free.length) setTimeout(() => $("#bud-amount").focus(), 80);
+}
+$("#bud-cancel").onclick = () => dlgBud.close();
+$("#form-bud").onsubmit = e => {
+  e.preventDefault();
+  const v = round2(parseFloat($("#bud-amount").value));
+  if (!(v > 0) || !budAcc) return;
+  let cat = $("#bud-cat").value;
+  if (cat === "__new") {
+    const n = $("#bud-new").value.trim();
+    if (!n || n === TRANSFER) return toast("Donnez un nom au budget");
+    cat = state.categories.find(c => c.toLowerCase() === n.toLowerCase()) || n;
+    if (INCOME_CATS.includes(cat)) return toast("Pas de budget sur les revenus");
+    if (!state.categories.includes(cat)) state.categories.push(cat);
+  }
+  state.budgets[budAcc] = state.budgets[budAcc] || {};
+  state.budgets[budAcc][cat] = v;
+  dlgBud.close(); save(); render();
+};
+/* Suppression par glissement vers la gauche */
+{
+  const W = 88; let row = null, x0 = 0, y0 = 0, mode = null, base = 0;
+  const body = r => r.querySelector(".budget-row");
+  const closeAll = except => document.querySelectorAll("#budgets .swipe.open").forEach(s => { if (s !== except) { s.classList.remove("open"); body(s).style.transform = ""; } });
+  const bd = $("#budgets");
+  bd.addEventListener("touchstart", e => {
+    const s = e.target.closest(".swipe");
+    if (!s || e.target.closest(".swipe-del")) { closeAll(null); row = null; return; }
+    closeAll(s); row = s; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; base = s.classList.contains("open") ? -W : 0;
+  }, { passive: true });
+  bd.addEventListener("touchmove", e => {
+    if (!row) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!mode) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; row.classList.add("drag"); window.__hswipe = true; } else if (Math.abs(dy) > 8) { mode = "v"; row = null; return; } else return; }
+    body(row).style.transform = `translateX(${Math.max(-W - 20, Math.min(0, base + dx))}px)`;
+  }, { passive: true });
+  const end = e => {
+    if (row && mode === "h") {
+      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      row.classList.remove("drag");
+      const open = pos < -W / 2;
+      row.classList.toggle("open", open); body(row).style.transform = open ? `translateX(${-W}px)` : "";
+    }
+    row = null; setTimeout(() => { window.__hswipe = false; }, 50);
+  };
+  bd.addEventListener("touchend", end, { passive: true }); bd.addEventListener("touchcancel", end, { passive: true });
+}
+$("#budgets").addEventListener("change", e => {
+  const c = e.target.dataset.budget; if (c === undefined) return;
+  const accId = e.target.dataset.acc;
+  const v = parseFloat(e.target.value);
+  state.budgets[accId] = state.budgets[accId] || {};
+  if (v > 0) state.budgets[accId][c] = round2(v); else delete state.budgets[accId][c];
+  save(); render();
+});
+$("#form-cat").onsubmit = e => {
+  e.preventDefault();
+  const n = e.target.name.value.trim();
+  if (n && !state.categories.some(c => c.toLowerCase() === n.toLowerCase()) && n !== TRANSFER) { state.categories.push(n); save(); render(); }
+  e.target.reset();
+};
+$("#cat-manage").onclick = e => {
+  const c = e.target.dataset.delcat; if (!c) return;
+  if (state.categories.length <= 1) return toast("Gardez au moins une catégorie");
+  const used = state.transactions.filter(t => t.category === c).length;
+  if (!confirm(`Supprimer « ${c} » ?${used ? ` ${used} opération(s) seront classées « Autre ».` : ""}`)) return;
+  state.categories = state.categories.filter(x => x !== c);
+  if (!state.categories.includes("Autre")) state.categories.push("Autre");
+  state.transactions.forEach(t => { if (t.category === c) t.category = t.transferId ? TRANSFER : "Autre"; });
+  state.recurring.forEach(r => { if (r.category === c) r.category = r.to ? TRANSFER : "Autre"; });
+  Object.values(state.budgets).forEach(b => delete b[c]);
+  save(); render();
+};
+
+/* ===================== Import / export ===================== */
+function download(name, text, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("#btn-export-json").onclick = () => exportBackup();
+$("#btn-export-csv").onclick = () => {
+  const q = s => `"${String(s).replace(/"/g, '""')}"`;
+  const rows = state.transactions.slice().sort((a, b) => a.date.localeCompare(b.date))
+    .map(t => [t.date, q(t.label), q(accName(t.account)), q(t.category), String(t.amount).replace(".", ",")].join(";"));
+  download(`operations-${today()}.csv`, "﻿date;libellé;compte;catégorie;montant\n" + rows.join("\n"), "text/csv");
+};
+$("#in-json").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = await parseBackup(await f.text());
+    if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("Fichier invalide");
+    if (!confirm("Remplacer toutes les données actuelles par cette sauvegarde ?")) return;
+    state = normalize(s); materialize(state, today()); viewKey = periodKey(state, today());
+    save(); render(); toast("Sauvegarde restaurée");
+  } catch (err) { toast(err && err.message && !(err instanceof SyntaxError) ? err.message : "Fichier invalide"); }
+  e.target.value = "";
+};
+function decodeBytes(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+  if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder("utf-16be").decode(buf);
+  const u = new TextDecoder("utf-8").decode(buf);
+  return u.includes("\ufffd") ? new TextDecoder("windows-1252").decode(buf) : u;      // exports bancaires souvent en Windows-1252
+}
+function csvPreview(text) {
+  return text.split(/\r?\n/).filter(l => l.trim()).slice(0, 4).map(l => l.replace(/\d{4,}/g, m => "#".repeat(m.length)).replace(/\d+[.,]\d{2}/g, "0,00").slice(0, 120)).join("\n");
+}
+function showCsvHelp(msg, extra) { alert(window.ratTr(msg) + (extra ? "\n\n" + extra : "")); }
+/* Import bancaire : une fenêtre par compte (choix du compte cible, renommage possible, ou garder le nom actuel) */
+const dlgImp = $("#dlg-imp");
+let impRes = null;
+function askImport(s, i, n, used) {
+  return new Promise(res => {
+    const accs = state.accounts;
+    const nrm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const toks = t => nrm(t).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !["compte", "carte", "depot"].includes(w));
+    const kind = /livret|ldd|epargne|pel\b/i.test(nrm(s.title)) ? "epargne" : "courant";
+    // compte déjà lié à ce numéro ; sinon un compte libre du même type (pour l'épargne : au nom voisin) ; sinon « Nouveau compte »
+    const ref = accs.find(a => a.bankRef === s.ref) ||
+      accs.find(a => !used.has(a.id) && !a.bankRef && a.kind === kind && (kind === "courant" || toks(a.name).some(w => toks(s.title).includes(w))));
+    $("#imp-title").textContent = n > 1 ? `Compte ${i + 1} sur ${n}` : "Importer le compte";
+    $("#imp-info").textContent = `${s.title} …${s.ref.slice(-3)} · ${s.rows.length} opération${s.rows.length > 1 ? "s" : ""}${s.solde !== null ? " · solde " + eur(s.solde) : ""}`;
+    const sel = $("#imp-target");
+    sel.innerHTML = accs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("") + `<option value="__new">➕ Nouveau compte</option><option value="__skip">Ne pas importer ce compte</option>`;
+    sel.value = ref ? ref.id : "__new";
+    const sync = () => {
+      const v = sel.value, a = accs.find(x => x.id === v);
+      $("#imp-name-row").hidden = v === "__skip";
+      $("#imp-name").value = a ? a.name : v === "__new" ? s.title : "";
+      $("#imp-keep").textContent = v === "__skip" ? "Passer ce compte" : "Importer";           // Importer : garde le nom actuel
+      $("#imp-ok").hidden = v === "__skip"; upd();
+      const chk = $("#imp-check");                                              // contrôle : solde de l'appli / solde de la banque
+      if (a && s.solde !== null) {
+        const mine = accountBalance(state, a.id, today()), after = round2(mine + s.rows.reduce((t, r) => t + r.amount, 0));
+        chk.hidden = false; chk.textContent = `Solde actuel de « ${a.name} » : ${eur(mine)} · solde de la banque : ${eur(s.solde)}`;
+        chk.className = "small " + (Math.abs(mine - s.solde) < 0.01 ? "pos" : "muted");
+      } else chk.hidden = true;
+    };
+    const cur = () => { const a = accs.find(x => x.id === sel.value); return a ? a.name : sel.value === "__new" ? s.title : ""; };
+    const upd = () => { const ch = $("#imp-name").value.trim() !== cur() && $("#imp-name").value.trim() !== ""; $("#imp-ok").disabled = !ch; };
+    $("#imp-name").oninput = upd;
+    sel.onchange = sync; sync();
+    impRes = (r) => res(r);
+    openDlg(dlgImp);
+  });
+}
+const impDone = r => { const f = impRes; impRes = null; dlgImp.close(); if (f) f(r); };
+$("#imp-cancel").onclick = () => impDone({ cancel: true });
+dlgImp.addEventListener("click", e => { if (e.target === dlgImp && impRes) impDone({ cancel: true }); });
+$("#imp-keep").onclick = () => impDone({ target: $("#imp-target").value, keep: true });
+$("#form-imp").onsubmit = e => { e.preventDefault(); if ($("#imp-ok").disabled) return; impDone({ target: $("#imp-target").value, name: $("#imp-name").value.trim() }); };
+$("#in-csv").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const buf = new Uint8Array(await f.arrayBuffer());
+  e.target.value = "";
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return showCsvHelp("Ce fichier est un classeur Excel (.xlsx), pas un CSV. Sur le site de la banque, retéléchargez l'historique en choisissant le format CSV.");
+  const text = decodeBytes(buf);
+  const rows = parseCSV(text);
+  if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.", csvPreview(text));
+  const secs = rows.sections.filter(s => s.rows.length);
+  const targets = [];                                                           // { rows, accId }
+  const kindOf = t => /livret|ldd|epargne|épargne|pel\b/i.test(t) ? "epargne" : "courant";
+  const names = () => state.accounts.map(a => "• " + a.name).join("\n");
+  const ask = (msg, def) => prompt(msg, def);
+  const log = { tx: [], acc: {}, at: Date.now() };                             // journal : permet d'annuler cet import
+  const remember = (acc, created) => { if (!log.acc[acc.id]) log.acc[acc.id] = { name: acc.name, opening: acc.opening, bankRef: acc.bankRef, created: !!created }; };
+  const accSnap = JSON.stringify(state.accounts);
+  if (secs.length && secs.every(s => s.ref)) {                                  // export bancaire : un bloc par compte
+    const used = new Set();
+    for (let i = 0; i < secs.length; i++) {
+      const s = secs[i];
+      const r = await askImport(s, i, secs.length, used);
+      if (r.cancel) { state.accounts = JSON.parse(accSnap); return toast("Import annulé"); }
+      if (r.target === "__skip") continue;
+      let acc;
+      if (r.target === "__new") {
+        const name = (r.name || s.title).trim(), k = kindOf(s.title + " " + name);
+        acc = { id: uid(), name, kind: k, opening: 0, inTotal: true };
+        state.accounts.push(acc); remember(acc, true);
+        if (s.solde !== null) acc.opening = round2(s.solde - s.rows.reduce((t, x) => t + x.amount, 0));   // le solde de l'appli rejoint celui de la banque
+      } else {
+        acc = state.accounts.find(a => a.id === r.target);
+        if (!acc) { state.accounts = JSON.parse(accSnap); return toast("Compte introuvable, import annulé"); }
+        remember(acc, false);
+        if (!r.keep && r.name && r.name !== acc.name) acc.name = r.name;        // renommage
+      }
+      acc.bankRef = s.ref; used.add(acc.id);
+      targets.push({ rows: s.rows, accId: acc.id, solde: s.solde });
+    }
+  } else {
+    const accId = state.accounts.length > 1
+      ? (state.accounts.find(a => a.name.toLowerCase() === (ask("Importer dans quel compte ?\n" + names(), state.accounts[0].name) || "").trim().toLowerCase()) || {}).id
+      : state.accounts[0].id;
+    if (!accId) return toast("Compte introuvable, import annulé");
+    targets.push({ rows, accId });
+  }
+  if (!targets.length) return toast("Rien à importer");
+  // doublons : même compte, même date, même montant (le libellé peut différer d'un import à l'autre)
+  const seen = new Map();
+  for (const t of state.transactions) { const k = `${t.account}|${t.date}|${t.amount}`; seen.set(k, (seen.get(k) || 0) + 1); }
+  let added = 0, total = 0; const fresh = [];
+  for (const { rows: rs, accId } of targets) for (const r of rs) {
+    total++;
+    const k = `${accId}|${r.date}|${r.amount}`;
+    if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
+    let category = guessCategory(r.label, r.amount, state.categories);
+    if (!state.categories.includes(category)) category = "Autre";
+    const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+    state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
+  }
+  // virements entre vos propres comptes : « Virement émis » d'un compte + « Virement en votre faveur » du même montant, même jour
+  let pairs = 0;
+  for (const o of fresh.filter(t => t.amount < 0 && /^virement émis/i.test(t.label) && !t.transferId)) {
+    const i = fresh.find(t => !t.transferId && t.amount === -o.amount && t.date === o.date && t.account !== o.account && /^virement en votre faveur/i.test(t.label));
+    if (!i) continue;
+    const id = uid(); pairs++;
+    for (const t of [o, i]) { t.transferId = id; t.category = TRANSFER; t.label = "Virement"; }
+  }
+  // le solde de la banque sert de référence : proposer d'ajuster le solde de départ si l'appli diverge
+  const fixes = [];
+  for (const t of targets) {
+    if (t.solde === null || t.solde === undefined) continue;
+    const acc = state.accounts.find(x => x.id === t.accId), diff = round2(t.solde - accountBalance(state, t.accId, today()));
+    if (acc && Math.abs(diff) >= 0.01) fixes.push({ acc, diff, solde: t.solde });
+  }
+  for (const f of fixes) {
+    if (confirm(`« ${f.acc.name} » : la banque indique ${eur(f.solde)}, l'appli ${eur(round2(f.solde - f.diff))}.\nAjuster le solde de départ du compte de ${eur(f.diff)} pour qu'ils correspondent ?`)) { remember(f.acc, false); f.acc.opening = round2((f.acc.opening || 0) + f.diff); }
+  }
+  if (log.tx.length || Object.keys(log.acc).length) state.settings.lastImport = log;
+  save(); render(); toast(`${added} opération(s) importée(s), ${total - added} doublon(s) ignoré(s)${pairs ? `, ${pairs} virement(s) entre vos comptes` : ""}`);
+};
+$("#btn-undo-import").onclick = () => {
+  const li = state.settings && state.settings.lastImport; if (!li) return;
+  if (!confirm(`Annuler le dernier import ?\n${li.tx.length} opération(s) ajoutée(s) seront retirées, et les comptes créés, renommés ou recalés par cet import reviendront à leur état d'avant.`)) return;
+  const ids = new Set(li.tx); state.transactions = state.transactions.filter(t => !ids.has(t.id));
+  for (const [id, o] of Object.entries(li.acc || {})) {
+    const acc = state.accounts.find(x => x.id === id); if (!acc) continue;
+    if (o.created) { if (!state.transactions.some(t => t.account === id)) { state.accounts = state.accounts.filter(x => x.id !== id); delete state.budgets[id]; } }
+    else { acc.name = o.name; acc.opening = o.opening; if (o.bankRef === undefined) delete acc.bankRef; else acc.bankRef = o.bankRef; }
+  }
+  delete state.settings.lastImport; save(); render(); toast("Import annulé");
+};
+$("#btn-reset").onclick = () => {
+  if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }
+};
+
+/* ===================== Copie de secours automatique ===================== */
+// Deuxième enregistrement dans IndexedDB (autre zone de stockage que localStorage) + une copie par jour, 7 jours.
+const idb = {
+  open: () => new Promise((res, rej) => {
+    const r = indexedDB.open("rat-dor", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }),
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction("kv", mode), st = tx.objectStore("kv"), req = fn(st);
+      tx.oncomplete = () => { db.close(); res(req && req.result); }; tx.onerror = () => rej(tx.error);
+    });
+  },
+  set(k, v) { return this.run("readwrite", s => s.put(v, k)); },
+  get(k) { return this.run("readonly", s => s.get(k)); },
+  del(k) { return this.run("readwrite", s => s.delete(k)); },
+  keys() { return this.run("readonly", s => s.getAllKeys()); },
+};
+let lastSaved = 0, protectedStorage = null;
+async function mirrorSave() {
+  const raw = JSON.stringify(state);
+  await idb.set("state", raw);
+  await idb.set("snap-" + today(), raw);
+  const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort();
+  while (snaps.length > 7) await idb.del(snaps.shift());
+  renderBackupInfo();
+}
+
+/* ===================== Compte & synchronisation (Firebase : e-mail + mot de passe) ===================== */
+const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId: "rat-d-or" };   // projet Firebase « rat-d-or » (valeurs publiques)
+const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
+const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
+let syncBusy = false, syncTimer = null, syncMsg = "";
+let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
+const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
+const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé." };
+async function fbPost(url, body) {
+  let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const code = ((j.error && j.error.message) || "").split(" ")[0]; throw new Error(FB_ERR[code] || "Erreur de connexion (" + (code || r.status) + ")."); }
+  return j;
+}
+const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
+// Mot de passe oublié : l'e-mail renvoie vers la page Firebase ; le lien « Continuer » ramène ensuite dans l'appli (sans lui, la demande part quand même)
+async function resetMail(email) {
+  const cont = baseUrl();
+  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: cont }); }
+  catch (e) { if (/connexion internet/.test(e.message)) throw e; await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); }
+}
+// Retour visuel : rond qui tourne pendant l'envoi, puis ✓ (ou ✗ en cas d'échec)
+function statusMsg(el, kind, text) {
+  el.innerHTML = `<span class="st st-${kind}" aria-hidden="true">${kind === "ok" ? "✓" : kind === "err" ? "✕" : ""}</span><span class="st-txt"></span>`;
+  el.lastChild.textContent = text; el.setAttribute("role", "status");
+}
+async function sendReset(email, msg, btn, doneText) {
+  if (btn.disabled) return;
+  btn.disabled = true; statusMsg(msg, "load", "Envoi de l'e-mail…");
+  try { await resetMail(email); statusMsg(msg, "ok", doneText); setTimeout(() => { btn.disabled = false; }, 30000); }   // 30 s de pause : chaque nouvel envoi invalide le lien précédent
+  catch (e) { statusMsg(msg, "err", e.message); btn.disabled = false; }
+}
+function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, idToken: j.idToken || j.id_token, refresh: j.refreshToken || j.refresh_token || m.refresh, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; }
+async function fbToken(m) {
+  if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
+  const j = await fbPost("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(fbCfg().apiKey), { grant_type: "refresh_token", refresh_token: m.refresh });
+  const n = tokenFrom(j, m); syncMetaSave(n); return n;
+}
+const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(fbCfg().projectId) + "/databases/(default)/documents";
+async function fsFetch(m, path, opts) {
+  let r; try { r = await fetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } }); } catch (e) { throw new Error("Pas de connexion internet."); }
+  return r;
+}
+const CHUNK = 600000;
+let dek = null, dekRaw = null;          // clé de données (en mémoire ; copie locale seulement si « rester connecté »)
+const dekReady = (async () => { try { const s = localStorage.getItem("rat-dek"); if (s) { dekRaw = b64d(s); dek = await dekKey(dekRaw); } } catch (e) {} })();
+async function setDek(raw) {
+  dekRaw = raw; dek = await dekKey(raw);
+  try { if (stayOn()) localStorage.setItem("rat-dek", b64e(raw)); else localStorage.removeItem("rat-dek"); } catch (e) {}
+}
+async function gzBytes(u8) {
+  if (typeof CompressionStream === "undefined") return null;
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+}
+const gunzBytes = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+const userRoot = m => "users/" + m.uid;
+const fsNameAt = (root, d) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/" + root + "/sync/" + d;
+const fsName = (m, d) => fsNameAt(userRoot(m), d);
+// documents « clés » : enveloppes de la clé de données (mot de passe + code de récupération)
+async function fsKeysGet(m) {
+  const r = await fsFetch(m, "/users/" + m.uid + "/sync/keys");
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {};
+  return { w: JSON.parse(f.w.stringValue), r: JSON.parse(f.r.stringValue), updateTime: d.updateTime };
+}
+async function fsKeysSet(m, w, r, prev) {
+  const write = { update: { name: fsName(m, "keys"), fields: { w: { stringValue: JSON.stringify(w) }, r: { stringValue: JSON.stringify(r) } } } };
+  if (prev === false) write.currentDocument = { exists: false };
+  const res = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes: [write] }) });
+  if (res.status === 409) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!res.ok) throw new Error("Envoi impossible (" + res.status + ").");
+}
+async function fsWipe(m) {                 // repartir de zéro : supprime clés et données chiffrées du serveur
+  const rem = await fsFetch(m, "/users/" + m.uid + "/sync/meta"); let n = 0;
+  if (rem.ok) n = +(((await rem.json()).fields || {}).n || {}).integerValue || 0;
+  const writes = [{ delete: fsName(m, "keys") }, { delete: fsName(m, "meta") }];
+  for (let i = 0; i < n; i++) writes.push({ delete: fsName(m, "part" + i) });
+  const res = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (!res.ok) throw new Error("Suppression impossible (" + res.status + ").");
+}
+// lecture : { payload | null, updateTime, parts, legacy }
+async function fsRead(m, root, key) {
+  root = root || userRoot(m); key = key || dek;
+  const r = await fsFetch(m, "/" + root + "/sync/meta");
+  if (r.status === 404) return { payload: null, updateTime: null };
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {}, n = +((f.n || {}).integerValue || 0), z = !!(f.gz || {}).booleanValue, e = !!(f.enc || {}).booleanValue;
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const pr = await fsFetch(m, "/" + root + "/sync/part" + i);
+    if (!pr.ok) throw new Error("Lecture impossible (partie " + i + ").");
+    s += ((((await pr.json()).fields || {}).d || {}).stringValue) || "";
+  }
+  let txt = "";
+  if (n && e) {
+    if (!key) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+    let bytes = await openBytes(s, key); if (z) bytes = await gunzBytes(bytes); txt = dec8(bytes);
+  } else if (n) txt = z ? dec8(await gunzBytes(b64d(s))) : s;      // anciennes données non chiffrées (versions 0.71 à 0.73)
+  return { payload: txt ? JSON.parse(txt) : null, updateTime: d.updateTime, parts: n, legacy: n > 0 && !e };
+}
+async function fsWrite(m, payload, prev, root, key) {
+  root = root || userRoot(m); key = key || dek;
+  if (!key) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+  let body = enc8(JSON.stringify(payload)); const zb = await gzBytes(body); if (zb) body = zb;
+  const c = await sealBytes(body, key), parts = [];
+  for (let i = 0; i < c.length; i += CHUNK) parts.push(c.slice(i, i + CHUNK));
+  const writes = parts.map((s, i) => ({ update: { name: fsNameAt(root, "part" + i), fields: { d: { stringValue: s } } } }));
+  for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: fsNameAt(root, "part" + i) });
+  writes.push({ update: { name: fsNameAt(root, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
+  const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
+}
+// Récupère (ou crée) la clé de données avec le mot de passe saisi. Crée aussi le code de récupération à la première fois.
+let showRecovery = () => Promise.resolve();
+async function ensureKey(m, pw) {
+  for (let t = 0; t < 3; t++) {
+    const k = await fsKeysGet(m);
+    if (k) {
+      try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
+      const v = await askSecret({ title: "Code de récupération", text: "Nouveau mot de passe accepté. Pour retrouver vos données, saisissez le code de récupération noté à la création du compte (format XXXX-XXXX-XXXX-XXXX). Il sera ensuite associé à votre nouveau mot de passe.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
+      if (v) {
+        try { const raw = await unwrapDek(k.r, normCode(v[0])); await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return; } catch (e) {}
+        throw new Error("Code de récupération incorrect.");
+      }
+      if (confirm("Sans le mot de passe d'origine ni le code de récupération, vos données en ligne sont illisibles.\n\nLes effacer du serveur pour repartir de zéro ? (Les données de cet appareil seront ensuite renvoyées.)")) { await fsWipe(m); continue; }
+      throw new Error("Données chiffrées non déverrouillées.");
+    }
+    const raw = genDek(), code = genShareCode();
+    try { await fsKeysSet(m, await wrapDek(raw, pw), await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
+    await setDek(raw); await showRecovery(code); return;
+  }
+  throw new Error("Clé de chiffrement introuvable.");
+}
+const adoptRemote = (payload) => {      // remplace les données locales (vierges) par celles du compte
+  const ents = {}, stamps = {}, snap = {};
+  for (const [k, e] of Object.entries(payload.ents || {})) { ents[k] = e.val; stamps[k] = e.ts; snap[k] = entHash(e.val); }
+  return { state: normalize(buildFromEntities(ents, fresh())), stamps, dels: payload.dels || {}, snap };
+};
+async function syncNow(first) {
+  let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
+  if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
+  syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
+  try {
+    await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+    m = await fbToken(m);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      stampSync(m, state, Date.now());
+      const rem = await fsRead(m);
+      let push = false;
+      if (first && rem.payload && isPristine(state)) {
+        const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
+      } else {
+        const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
+        m = r.meta; if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+        push = r.remoteChanged || !rem.payload || !!rem.legacy;
+      }
+      syncMetaSave(m); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
+      break;
+    }
+    const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
+  } catch (e) { const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = ""; }
+  syncBusy = false; renderAcct(); return true;
+}
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
+function renderAcct() {
+  const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
+  const sa = $("#sec-acct"); if (sa) sa.hidden = !on; if (typeof renderHome === "function") renderHome();
+  $("#acct-off").hidden = on; $("#acct-on").hidden = !on;
+  $("#acct-state").textContent = on ? "✅" : "";
+  $("#acct-stay").checked = stayOn();
+  if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
+  const when = m.lastSync ? new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
+  $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
+}
+// Connexion ou création : renvoie true si le compte est rattaché (la synchro est lancée par l'appelant avec first = true)
+async function completeSign(j, email, pw, msg) {
+  // données d'un autre compte encore présentes sur cet appareil : on ne les mélange jamais
+  let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
+  if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
+  syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
+  msg.textContent = "Chiffrement…";
+  await ensureKey(m, pw);
+  msg.textContent = "";
+  const rem = await fsRead(m);
+  if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
+  return true;
+}
+async function doSign(create, email, pw, msg) {
+  if (create) return createAccount(email, msg);      // création : fenêtre dédiée + validation de l'e-mail
+  if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return false; }
+  if (syncBusy) return false;
+  msg.textContent = "Connexion…";
+  try { return await completeSign(await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }), email, pw, msg); }
+  catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
+}
+// Fenêtre « Créer un compte » : e-mail + mot de passe x2, puis validation de l'adresse par e-mail (lien envoyé par Firebase)
+function signupFlow(pref) {
+  return new Promise(resolve => {
+    const dlg = $("#dlg-signup"), form = $("#sup-form"), ver = $("#sup-verify"), msg = $("#sup-msg"), vmsg = $("#sup-vmsg");
+    let tok = null, email = "", pw = "", done = false;
+    const finish = v => { if (done) return; done = true; dlg.hidden = true; document.body.style.overflow = ""; $("#sup-pass").value = $("#sup-pass2").value = ""; resolve(v); };
+    form.hidden = false; ver.hidden = true; msg.textContent = vmsg.textContent = "";
+    $("#sup-email").value = pref || ""; $("#sup-pass").value = $("#sup-pass2").value = "";
+    dlg.close = () => { if (!done) { done = true; resolve(null); } dlg.hidden = true; document.body.style.overflow = ""; };
+    const sendMail = async () => { await idt("sendOobCode", { requestType: "VERIFY_EMAIL", idToken: tok.idToken }); };
+    form.onsubmit = async e => {
+      e.preventDefault(); email = $("#sup-email").value.trim(); pw = $("#sup-pass").value;
+      if (!email) return msg.textContent = "Saisissez votre adresse e-mail.";
+      if (pw.length < 6) return msg.textContent = "Mot de passe trop court (6 caractères minimum).";
+      if (pw !== $("#sup-pass2").value) return msg.textContent = "Les deux mots de passe sont différents.";
+      msg.textContent = "Création du compte…";
+      try {
+        let j;
+        try { j = await idt("signUp", { email, password: pw, returnSecureToken: true }); }
+        catch (err) {      // adresse déjà utilisée : si c'est un compte jamais validé, on reprend la validation
+          if (!/déjà un compte/.test(err.message)) throw err;
+          j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }).catch(() => { throw new Error(err.message); });
+          const l = await idt("lookup", { idToken: j.idToken });
+          if (l.users && l.users[0] && l.users[0].emailVerified) throw new Error(err.message);
+        }
+        tok = tokenFrom(j, {}); await sendMail();
+        $("#sup-to").textContent = email; form.hidden = true; ver.hidden = false; msg.textContent = "";
+      } catch (err) { msg.textContent = err.message; }
+    };
+    $("#sup-check").onclick = async () => {
+      vmsg.textContent = "Vérification…";
+      try {
+        tok = await fbToken({ ...tok }); const l = await idt("lookup", { idToken: tok.idToken });
+        if (!(l.users && l.users[0] && l.users[0].emailVerified)) return vmsg.textContent = "Adresse pas encore validée : ouvrez l'e-mail reçu et touchez le lien, puis réessayez.";
+        finish({ j: { localId: tok.uid, email, idToken: tok.idToken, refreshToken: tok.refresh, expiresIn: "3600" }, email, pw });
+      } catch (err) { vmsg.textContent = err.message; }
+    };
+    $("#sup-resend").onclick = async () => { vmsg.textContent = "Envoi…"; try { await sendMail(); vmsg.textContent = "E-mail renvoyé."; } catch (err) { vmsg.textContent = err.message; } };
+    $("#sup-back").onclick = () => dlg.close();
+    $("#sup-cancel").onclick = () => dlg.close();
+    openDlg(dlg); setTimeout(() => $("#sup-email").focus(), 60);
+  });
+}
+async function createAccount(pref, msg) {
+  if (syncBusy) return false;
+  const r = await signupFlow(pref); if (!r) { msg.textContent = ""; return false; }
+  try { return await completeSign(r.j, r.email, r.pw, msg); }
+  catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
+}
+async function acctSign(create) {
+  const ok = await doSign(create, $("#acct-email").value.trim(), $("#acct-pass").value, $("#acct-msg"));
+  $("#acct-pass").value = ""; renderAcct();
+  if (ok) { await syncNow(true); toast("Compte connecté"); }
+}
+$("#acct-login").onclick = () => acctSign(false);
+$("#acct-create").onclick = () => acctSign(true);
+$("#acct-forgot").onclick = async () => {
+  const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
+  sendReset(email, msg, $("#acct-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données.");
+};
+$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
+const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
+dlgRcode.close = () => {};      // ne se ferme pas en touchant à côté : il faut confirmer
+showRecovery = code => new Promise(res => { $("#rcode-code").textContent = code; recRes = res; openDlg(dlgRcode); });
+$("#rcode-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#rcode-code").textContent); toast("Code copié"); } catch (e) { toast("Copie impossible : notez le code à la main"); } };
+$("#form-rcode").onsubmit = e => { e.preventDefault(); recClose.call(dlgRcode); const r = recRes; recRes = null; if (r) r(); };
+$("#acct-newrec").onclick = async () => {
+  const m = syncMetaLoad(); if (!m || !dekRaw) return toast("Reconnectez-vous d'abord (clé non disponible)");
+  if (!confirm("Créer un nouveau code de récupération ? L'ancien ne fonctionnera plus.")) return;
+  try { const t = await fbToken(m); const k = await fsKeysGet(t); const code = genShareCode(); await fsKeysSet(t, k.w, await wrapDek(dekRaw, normCode(code))); await showRecovery(code); } catch (e) { toast(e.message); }
+};
+$("#acct-pw").onclick = async () => {
+  const m = syncMetaLoad(); if (!m || !dekRaw) return toast("Reconnectez-vous d'abord (clé non disponible)");
+  const v = await askSecret({ title: "Changer le mot de passe", text: "Vos données restent lisibles : la clé de chiffrement est simplement ré-enveloppée avec le nouveau mot de passe.", fields: [{ label: "Nouveau mot de passe (6 caractères minimum)" }, { label: "Confirmer" }], ok: "Changer" });
+  if (!v) return; if (v[0] !== v[1]) return toast("Les deux saisies diffèrent"); if (v[0].length < 6) return toast("Mot de passe trop court");
+  try {
+    const t = await fbToken(m); const k = await fsKeysGet(t);
+    const j = await idt("update", { idToken: t.idToken, password: v[0], returnSecureToken: true });
+    syncMetaSave(tokenFrom(j, t)); await fsKeysSet(tokenFrom(j, t), await wrapDek(dekRaw, v[0]), k.r); toast("Mot de passe changé");
+  } catch (e) { toast(e.message); }
+};
+function gateInit() {
+  const m = syncMetaLoad(), linked = !!(m && m.uid);
+  $("#gate-email").value = (m && m.email) || "";
+  $("#gate-title").textContent = linked ? "Connexion" : "Connectez-vous";
+  $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
+  $("#gate-create").hidden = linked;
+}
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(!!first); }
+async function gateSubmit(create) {
+  const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
+  if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe
+    if (!email || !pw) { msg.textContent = "Saisissez l'e-mail et le mot de passe."; return; }
+    msg.textContent = "Connexion…";
+    try {
+      const j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true });
+      if ((j.localId || "") !== m.uid) { msg.textContent = "Ce n'est pas le compte de cet appareil."; return; }
+      const m2 = tokenFrom(j, m); syncMetaSave(m2); msg.textContent = "Déverrouillage…";
+      await ensureKey(m2, pw);
+      $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
+    } catch (err) { msg.textContent = err.message; }
+    return;
+  }
+  if (!fbReady()) { msg.textContent = "Connexion indisponible pour le moment."; return; }
+  const ok = await doSign(create, email, pw, msg);
+  $("#gate-pass").value = ""; if (ok) gateOpen(true);
+}
+$("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
+$("#gate-create").onclick = () => gateSubmit(true);
+$("#gate-forgot").onclick = async () => {
+  const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
+  sendReset(email, msg, $("#gate-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées.");
+};
+gateInit();
+$("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
+async function doLogout() {
+  if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;
+  const m0 = syncMetaLoad();
+  if (m0 && m0.uid) { await Promise.race([syncNow(false), new Promise(r => setTimeout(r, 8000))]); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
+  // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
+  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  try { sessionStorage.clear(); } catch (e) {}
+  try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
+  location.reload();
+}
+$("#acct-out").onclick = doLogout;
+$("#home-logout").onclick = doLogout;
+document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
+window.addEventListener("online", () => syncQueue());
+// Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose
+setInterval(() => { if (document.visibilityState === "visible" && shGet().length && !syncBusy && !gated && !document.querySelector("dialog[open]") && !selMode) syncNow(false); }, 30000);
+
+window.__afterSave = () => { lastSaved = Date.now(); if (window.indexedDB) mirrorSave().catch(() => {}); renderBackupInfo(); syncQueue(); };
+
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const hhmm = t => new Date(t).toLocaleTimeString(numLocale(), { hour: "2-digit", minute: "2-digit" });
+
+async function renderBackupInfo() {
+  const last = +lsGet("rat-last-backup") || 0;
+  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  $("#backup-info").innerHTML =
+    `<div>✅ Enregistrement automatique actif${lastSaved ? ` <span class="muted">(dernière modification enregistrée à ${hhmm(lastSaved)})</span>` : ""}</div>` +
+    `<div class="muted small" style="margin-top:6px">Stockage protégé par le téléphone : <b>${protectedStorage === null ? "inconnu" : protectedStorage ? "oui" : "non"}</b></div>` +
+    `<div style="margin-top:8px">Dernière sauvegarde exportée : <b>${last ? new Date(last).toLocaleDateString(numLocale()) + (days ? ` (il y a ${days} j)` : " (aujourd'hui)") : "jamais"}</b></div>`;
+  // copies automatiques
+  try {
+    const sel = $("#auto-snaps"), prev = sel.value;
+    const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort().reverse();
+    sel.innerHTML = snaps.length ? snaps.map(k => `<option value="${k}">${fmtDate(String(k).slice(5))}</option>`).join("") : `<option value="">Aucune copie pour l'instant</option>`;
+    if (snaps.includes(prev)) sel.value = prev;
+    $("#btn-restore-snap").disabled = !snaps.length;
+  } catch (e) {}
+  // bandeau de rappel : jamais exporté ou plus de 7 jours, et des données à protéger
+  const snoozed = lsGet("rat-snooze") === today();
+  const anyLast = last, anyDays = anyLast ? Math.floor((Date.now() - anyLast) / 864e5) : null;
+  const need = state.transactions.length > 0 && !snoozed && (!anyLast || anyDays >= 7);
+  $("#backup-banner").hidden = !need;
+  if (need) $("#backup-msg").textContent = last ? `Dernière sauvegarde exportée il y a ${days} jours. Pensez à en faire une.` : "Vous n'avez encore jamais exporté de sauvegarde. Faites-en une pour ne rien perdre.";
+}
+async function exportBackup() {
+  const name = `rat-dor-${today()}.json`;
+  let text;
+  try { text = await serializeBackup(state, true); } catch (e) { return toast("Export impossible : " + e.message); }
+  try {
+    const file = new File([text], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Sauvegarde Rat d'Or" });   // choisir « Enregistrer dans Fichiers », iCloud Drive, Mail…
+      lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); return;
+    }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  download(name, text, "application/json");
+  lsSet("rat-last-backup", String(Date.now())); renderBackupInfo(); toast("Sauvegarde téléchargée");
+}
+let pickYear = 0;
+function renderMonthPick() {
+  const cur = baseKey(viewKey), now = periodKey(state, today());
+  $("#mp-year").textContent = pickYear;
+  $("#mp-grid").innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const key = `${pickYear}-${pad(i + 1)}`, nm = new Date(pickYear, i, 1).toLocaleDateString(numLocale(), { month: "short" }).replace(/\.$/, "");
+    return `<button type="button" class="mp-m${key === cur && !isCustom(viewKey) ? " on" : ""}${key === now ? " now" : ""}" data-key="${key}" data-notr>${esc(nm.charAt(0).toUpperCase() + nm.slice(1))}</button>`;
+  }).join("");
+}
+$("#p-label").addEventListener("click", () => { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); });
+$("#mp-prev").onclick = () => { pickYear--; renderMonthPick(); };
+$("#mp-next").onclick = () => { pickYear++; renderMonthPick(); };
+$("#mp-grid").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; $("#dlg-month").close(); goPeriod(b.dataset.key); });
+$("#mp-now").onclick = () => { $("#dlg-month").close(); goPeriod(periodKey(state, today())); };
+document.querySelectorAll("details[data-fold]").forEach(d => {
+  try { d.open = localStorage.getItem("rat-fold-" + d.dataset.fold) === "1"; } catch (_) {}
+  d.addEventListener("toggle", () => { try { localStorage.setItem("rat-fold-" + d.dataset.fold, d.open ? "1" : "0"); } catch (_) {} });
+});
+$("#bk-now").onclick = exportBackup;
+$("#bk-later").onclick = () => { lsSet("rat-snooze", today()); renderBackupInfo(); };
+$("#btn-restore-snap").onclick = async () => {
+  const k = $("#auto-snaps").value; if (!k) return;
+  if (!confirm(`Remplacer les données actuelles par la copie automatique du ${fmtDate(k.slice(5))} ?`)) return;
+  try {
+    const s = JSON.parse(await idb.get(k));
+    state = normalize(s); viewKey = periodKey(state, today()); save(); render(); toast("Copie restaurée");
+  } catch (e) { toast("Copie illisible"); }
+};
+if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
+
+/* ===================== Dropbox : option supprimée =====================
+   Nettoyage unique pour les appareils qui avaient connecté Dropbox : l'ancien fichier est effacé chez Dropbox,
+   puis toute trace de la connexion (jetons) est retirée de cet appareil. */
+async function dbxLegacyCleanup() {
+  try {
+    const raw = lsGet("rat-dropbox"); if (!raw) return;
+    const d = JSON.parse(raw) || {};
+    if (d.refresh && !d.cleaned) {
+      if (navigator.onLine === false) return;
+      let tok;
+      try {
+        const r = await fetch("https://api.dropboxapi.com/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: d.refresh, client_id: d.appKey }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) tok = j.access_token; else if (r.status >= 500) return;       // jeton invalide : rien à nettoyer, on retire la trace
+      } catch (e) { return; }                                                    // pas de réseau : on réessaiera
+      if (tok) {
+        try {
+          const r = await fetch("https://api.dropboxapi.com/2/files/delete_v2", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ path: "/rat-dor.json" }) });
+          if (!r.ok && !/not_found/i.test(await r.text())) return;
+        } catch (e) { return; }
+      }
+    }
+    try { localStorage.removeItem("rat-dropbox"); } catch (e) {}
+  } catch (e) {}
+}
+
+/* ===================== Saisie sécurisée (code, mot de passe) ===================== */
+const dlgAsk = $("#dlg-ask");
+const askClose = dlgAsk.close;
+let askRes = null;
+dlgAsk.close = () => { askClose.call(dlgAsk); if (askRes) { const r = askRes; askRes = null; r(null); } };
+function askSecret({ title, text, fields, ok }) {
+  return new Promise(res => {
+    if (askRes) { const r = askRes; askRes = null; r(null); }
+    $("#ask-title").textContent = title;
+    $("#ask-text").textContent = text || "";
+    $("#ask-fields").innerHTML = fields.map((f, i) =>
+      `<label>${esc(f.label)}<input data-i="${i}" type="${f.type || "password"}"${f.inputmode ? ` inputmode="${f.inputmode}"` : ""}${f.maxlength ? ` maxlength="${f.maxlength}"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join("");
+    $("#ask-ok").textContent = ok || "OK";
+    eyeify($("#ask-fields")); askRes = res; openDlg(dlgAsk);
+    setTimeout(() => { const i = $("#ask-fields input"); if (i) i.focus(); }, 60);
+  });
+}
+$("#form-ask").onsubmit = e => {
+  e.preventDefault();
+  const vals = [...document.querySelectorAll("#ask-fields input")].map(i => i.value);
+  const r = askRes; askRes = null; askClose.call(dlgAsk); if (r) r(vals);
+};
+$("#ask-cancel").onclick = () => dlgAsk.close();
+
+/* ===================== Œil : afficher / masquer le mot de passe ===================== */
+const EYE_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function eyeify(root) {
+  (root || document).querySelectorAll('input[type="password"]:not([data-eye])').forEach(inp => {
+    inp.dataset.eye = "1";
+    const w = document.createElement("span"); w.className = "pw";
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.innerHTML = EYE_OFF;
+    b.setAttribute("aria-label", "Afficher le mot de passe"); b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      const show = inp.type === "password"; inp.type = show ? "text" : "password";
+      b.innerHTML = show ? EYE_ON : EYE_OFF; b.setAttribute("aria-pressed", String(show));
+      b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe"); inp.focus();
+    };
+    b.addEventListener("mousedown", e => e.preventDefault());
+    w.appendChild(b);
+  });
+}
+eyeify();
+
+/* ===================== Verrouillage (code ou Face ID) ===================== */
+// Le verrou est un contrôle local : il masque l'appli à quiconque la ouvre. Face ID passe par une clé « passkey » de l'appareil.
+const LOCK_LS = "rat-lock";
+const lockCfg = () => { try { return JSON.parse(lsGet(LOCK_LS)); } catch (e) { return null; } };
+const lockSave = c => { if (c) lsSet(LOCK_LS, JSON.stringify(c)); else { try { localStorage.removeItem(LOCK_LS); } catch (e) {} } };
+const lockEl = $("#lock");
+const lockIsFull = () => !lockEl.hidden && !lockEl.classList.contains("cover");
+function lockHide() {
+  document.documentElement.classList.remove("locked");
+  lockEl.hidden = true; lockEl.classList.remove("cover"); $("#lock-pin").value = "";
+}
+function lockShow(cover) {
+  const c = lockCfg();
+  if (!c) return lockHide();
+  document.documentElement.classList.add("locked");
+  lockEl.hidden = false; lockEl.classList.toggle("cover", !!cover);
+  if (cover) return;
+  $("#lock-info").textContent = "";
+  const bio = c.mode === "bio";
+  $("#lock-bio").hidden = !bio; $("#lock-usepin").hidden = !(bio && c.hash); $("#lock-form").hidden = bio;
+  $("#lock-msg").textContent = "Saisissez votre code"; $("#lock-pin").value = "";
+  if (!bio) setTimeout(() => $("#lock-pin").focus(), 80); else setTimeout(autoBio, 350);
+}
+$("#lock-form").onsubmit = async e => {
+  e.preventDefault();
+  const c = lockCfg(); if (!c) return lockHide();
+  if (c.until && Date.now() < c.until) { $("#lock-msg").textContent = `Trop d'essais. Patientez ${Math.ceil((c.until - Date.now()) / 1000)} s.`; return; }
+  const pin = $("#lock-pin").value; $("#lock-pin").value = "";
+  if (pin && await hashSecret(pin, c.salt) === c.hash) { lockSave({ ...c, fails: 0, until: 0 }); lockHide(); return; }
+  const fails = (c.fails || 0) + 1;
+  lockSave({ ...c, fails, until: fails >= 5 ? Date.now() + Math.min(900, 30 * 2 ** (fails - 5)) * 1000 : 0 });
+  $("#lock-msg").textContent = fails >= 5 ? "Trop d'essais. Patientez un moment." : "Code incorrect";
+};
+async function bioAuth() {
+  const c = lockCfg();
+  await navigator.credentials.get({ publicKey: { challenge: rand(32), allowCredentials: [{ type: "public-key", id: b64d(c.credId), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+}
+let bioBusy = false;
+// Tentative automatique à l'affichage du verrou (si iOS l'exige, le bouton reste disponible)
+function autoBio() {
+  const c = lockCfg();
+  if (!c || c.mode !== "bio" || bioBusy || !lockIsFull() || document.visibilityState !== "visible") return;
+  $("#lock-bio").click();
+}
+$("#lock-bio").onclick = async () => {
+  if (bioBusy) return; bioBusy = true;
+  try { await bioAuth(); lockSave({ ...lockCfg(), fails: 0, until: 0 }); lockHide(); }
+  catch (e) { const c = lockCfg(); $("#lock-info").textContent = "Non reconnu ou annulé : réessayez." + (c && c.hash ? " Vous pouvez aussi utiliser le code de secours." : ""); if (c && c.hash) $("#lock-form").hidden = false; }
+  bioBusy = false;
+};
+$("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
+$("#lock-forgot").onclick = () => {
+  if (!confirm("Effacer toutes les données de cet appareil ?\n\nVous pourrez les récupérer depuis votre compte ou une sauvegarde en fichier, mais pas sans.")) return;
+  try { localStorage.clear(); } catch (e) {}
+  try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
+  setTimeout(() => location.reload(), 300);
+};
+async function askNewPin() {
+  const r = await askSecret({ title: "Nouveau code", text: "De 4 à 8 chiffres. Ne l'oubliez pas : sans lui, il faudra effacer les données de l'appareil et restaurer une sauvegarde.",
+    fields: [{ label: "Code", inputmode: "numeric", maxlength: 8 }, { label: "Confirmer le code", inputmode: "numeric", maxlength: 8 }], ok: "Enregistrer" });
+  if (!r) return null;
+  if (!validPin(r[0])) { toast("Le code doit contenir de 4 à 8 chiffres"); return null; }
+  if (r[0] !== r[1]) { toast("Les deux codes sont différents"); return null; }
+  return r[0];
+}
+async function lockSetPin(mode) {
+  const old = lockCfg();
+  // Mode « appareil » : Face ID / Touch ID, ou le code de l'iPhone si la biométrie n'est pas reconnue, sans second code à retenir
+  const pin = mode === "pin" ? await askNewPin() : null;
+  if (mode === "pin" && !pin) return;
+  let credId = null;
+  if (mode === "bio") {
+    try {
+      if (!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) throw new Error("indisponible");
+      const cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: "Rat d'Or" }, user: { id: rand(16), name: "rat-dor", displayName: "Rat d'Or" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000 } });
+      credId = b64e(new Uint8Array(cred.rawId));
+    } catch (e) { return toast("Face ID / Touch ID indisponible ou refusé sur cet appareil. Utilisez un code."); }
+  }
+  const salt = pin ? b64e(rand(16)) : null;
+  lockSave({ mode, salt, hash: pin ? await hashSecret(pin, salt) : null, credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
+  renderLock(); toast(mode === "bio" ? "Verrouillage par l'appareil activé" : "Code activé");
+}
+function renderLock() {
+  const c = lockCfg();
+  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, ou code de l'iPhone." : "🔒 Actif : code propre à l'appli.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
+  $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller avec un code propre à l'appli";
+  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID / code iPhone" : "Verrouiller avec Face ID ou le code de l'iPhone";
+  $("#lock-extra").hidden = !c;
+}
+$("#lock-set-pin").onclick = () => lockSetPin("pin");
+$("#lock-set-bio").onclick = () => lockSetPin("bio");
+$("#lock-now").onclick = () => lockShow(false);
+$("#lock-off").onclick = () => { if (confirm("Désactiver le verrouillage ?")) { lockSave(null); renderLock(); toast("Verrouillage désactivé"); } };
+// Le code / Face ID n'est demandé qu'à l'ouverture de l'appli quand elle était fermée.
+// En quittant l'appli (sélecteur d'applications), l'écran est seulement masqué ; en y revenant, on le dévoile sans rien redemander.
+document.addEventListener("visibilitychange", () => {
+  const c = lockCfg(); if (!c) return;
+  if (document.visibilityState === "hidden") {
+    if (lockIsFull()) return;
+    lockShow(true);
+  } else if (!lockEl.hidden && lockEl.classList.contains("cover")) lockHide();
+  else if (lockIsFull()) setTimeout(autoBio, 350);
+});
+
+// Première ouverture : proposer de protéger l'appli (une seule fois)
+const WELCOME_LS = "rat-welcome";
+const dlgWel = $("#dlg-welcome");
+function maybeWelcome() {
+  if (lockCfg() || lsGet(WELCOME_LS)) return;
+  lsSet(WELCOME_LS, "1");
+  openDlg(dlgWel);
+}
+$("#wl-bio").onclick = () => { dlgWel.close(); lockSetPin("bio"); };
+$("#wl-pin").onclick = () => { dlgWel.close(); lockSetPin("pin"); };
+$("#wl-later").onclick = () => { dlgWel.close(); toast("Vous pourrez l'activer dans Réglages (touchez le logo)"); };
+
+/* ===================== Chiffrement des sauvegardes ===================== */
+// Le mot de passe n'est jamais enregistré : on garde seulement la clé dérivée (non exportable) dans IndexedDB, pour chiffrer les envois automatiques.
+const ENC_LS = "rat-enc";
+const encCfg = () => { try { return JSON.parse(lsGet(ENC_LS)); } catch (e) { return null; } };
+let encKeyMem = null;
+async function encKey() {
+  if (encKeyMem) return encKeyMem;
+  try { const k = await idb.get("enckey"); if (k) encKeyMem = k; } catch (e) {}
+  return encKeyMem;
+}
+async function serializeBackup(obj, pretty) {
+  const c = encCfg();
+  if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
+  const key = await encKey();
+  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Données > Sécurité)");
+  return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
+}
+async function parseBackup(text) {
+  const o = JSON.parse(text);
+  if (!isEnvelope(o) || o.kind === "share") return o;
+  const r = await askSecret({ title: "Sauvegarde chiffrée", text: "Saisissez le mot de passe de chiffrement de cette sauvegarde.", fields: [{ label: "Mot de passe" }], ok: "Déchiffrer" });
+  if (!r) throw new Error("Restauration annulée");
+  return decryptWithPass(o, r[0]);
+}
+async function renderEnc() {
+  const c = encCfg(), on = !!(c && c.on), k = on ? await encKey() : null;
+  $("#enc-status").textContent = !on ? "Exports non chiffrés : les fichiers de sauvegarde sont lisibles par quiconque y accède."
+    : k ? "🔐 Exports de sauvegarde chiffrés." : "⚠️ Chiffrement actif mais la clé manque sur cet appareil : ressaisissez le mot de passe.";
+  $("#enc-on").textContent = !on ? "Activer le chiffrement" : k ? "Changer le mot de passe" : "Ressaisir le mot de passe";
+  $("#enc-off").hidden = !on;
+}
+async function encStoreKey(key) { encKeyMem = key; try { await idb.set("enckey", key); } catch (e) { toast("Clé gardée jusqu'à la fermeture de l'appli seulement"); } }
+$("#enc-on").onclick = async () => {
+  const c = encCfg();
+  if (c && c.on && !(await encKey())) {
+    const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
+    if (!r) return;
+    await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
+    renderEnc(); return;
+  }
+  const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
+    fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
+  if (!r) return;
+  if (r[0].length < 8) return toast("8 caractères minimum");
+  if (r[0] !== r[1]) return toast("Les deux mots de passe sont différents");
+  const salt = rand(16);
+  await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
+  lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
+  renderEnc(); toast("Chiffrement activé");
+};
+$("#enc-off").onclick = async () => {
+  if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
+  lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
+  renderEnc();
+};
+
+/* ===================== Partage d'un compte avec une autre personne =====================
+   Le compte partagé a son propre espace chiffré, avec sa propre clé aléatoire (jamais visible du serveur).
+   - Le propriétaire saisit l'adresse e-mail de l'autre personne : seul ce compte utilisateur peut ouvrir l'invitation.
+   - Un code d'invitation (à transmettre par un autre moyen que l'e-mail) permet de déchiffrer la clé.
+   - Ensuite chacun lit et modifie le compte ; les changements se fusionnent comme entre vos propres appareils.
+   Les autres comptes restent privés. Le propriétaire peut arrêter le partage ; l'invité peut le quitter. */
+const SH_KEY = "rat-shares2";
+const shGet = () => { try { const a = JSON.parse(lsGet(SH_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function shPersist(a) {
+  lsSet(SH_KEY, JSON.stringify(a));
+  const m = syncMetaLoad();
+  if (m && m.uid) { m.shared = [...new Set(a.map(x => x.acc).filter(Boolean))]; stampSync(m, state, Date.now()); syncMetaSave(m); }
+}
+const isShared = accId => shGet().some(r => r.acc === accId);
+const shGenChars = n => { const r = rand(n); let o = ""; for (let i = 0; i < n; i++) o += CODE_ALPHA[r[i] & 31]; return o; };
+const shFmt = c => c.replace(/(.{4})(?=.)/g, "$1-");
+const shDocName = sid => "projects/" + fbCfg().projectId + "/databases/(default)/documents/shares/" + sid;
+const fsArr = list => ({ arrayValue: { values: list.map(x => ({ stringValue: x })) } });
+async function shAuth() {
+  let m = syncMetaLoad();
+  if (!m || !m.uid) throw new Error("Connectez-vous d'abord à votre compte (Réglages › Compte & synchronisation).");
+  if (!fbReady()) throw new Error("Le service en ligne n'est pas configuré.");
+  if (navigator.onLine === false) throw new Error("Pas de connexion internet.");
+  await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
+  return fbToken(m);
+}
+const shKeyOf = async rec => dekKey(await openBytes(rec.kw, dek));
+async function shDocGet(m, sid) {
+  const r = await fsFetch(m, "/shares/" + sid);
+  if (r.status === 404 || r.status === 403) return { gone: true };
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json(), f = d.fields || {}, sv = k => (f[k] || {}).stringValue || "";
+  return { owner: sv("owner"), ownerEmail: sv("ownerEmail"), guestEmail: sv("guestEmail"), label: sv("label"), inv: sv("inv"), updateTime: d.updateTime,
+    members: (((f.members || {}).arrayValue || {}).values || []).map(x => x.stringValue) };
+}
+async function shCommit(m, writes) {
+  const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
+  if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
+  if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
+}
+const shMemName = (m, sid) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/mem/" + sid;
+const shMemWrite = (m, rec) => ({ update: { name: shMemName(m, rec.sid), fields: { kw: { stringValue: rec.kw }, role: { stringValue: rec.role }, acc: { stringValue: rec.acc }, label: { stringValue: rec.label }, email: { stringValue: rec.email || "" } } } });
+async function shMemList(m) {
+  const r = await fsFetch(m, "/users/" + m.uid + "/mem?pageSize=100");
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  const d = await r.json();
+  return (d.documents || []).map(x => { const f = x.fields || {}, sv = k => (f[k] || {}).stringValue || ""; return { sid: x.name.split("/").pop(), kw: sv("kw"), role: sv("role"), acc: sv("acc"), label: sv("label"), email: sv("email") }; }).filter(x => x.kw && x.acc);
+}
+// Propriétaire : crée l'espace partagé et renvoie le code d'invitation (à montrer, une fois, à l'autre personne)
+async function shareCreate(accId, email) {
+  const m = await shAuth(), acc = state.accounts.find(a => a.id === accId);
+  if (!acc) throw new Error("Compte introuvable.");
+  email = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Adresse e-mail invalide.");
+  if (email === String(m.email || "").toLowerCase()) throw new Error("Saisissez l'adresse de l'autre personne, pas la vôtre.");
+  if (isShared(accId)) throw new Error("Ce compte est déjà partagé.");
+  const sk = rand(32), sid = shGenChars(12), secret = shGenChars(16);
+  const inv = JSON.stringify(await wrapDek(sk, secret));
+  await shCommit(m, [{ update: { name: shDocName(sid), fields: { owner: { stringValue: m.uid }, ownerEmail: { stringValue: String(m.email || "") }, guestEmail: { stringValue: email }, label: { stringValue: acc.name }, inv: { stringValue: inv }, members: fsArr([m.uid]) } }, currentDocument: { exists: false } }]);
+  const rec = { sid, role: "owner", acc: accId, label: acc.name, email, kw: await sealBytes(sk, dek), joined: false };
+  await shCommit(m, [shMemWrite(m, rec)]);
+  shPersist([...shGet(), rec]);
+  try { await shareSyncOne(m, rec); } catch (e) { rec.error = e.message; }
+  shPersist(shGet().map(x => x.sid === sid ? { ...x, ...rec } : x));
+  return shFmt(sid + secret);
+}
+async function shareReinvite(rec) {
+  const m = await shAuth(), secret = shGenChars(16);
+  const d = await shDocGet(m, rec.sid); if (d.gone) throw new Error("Ce partage n'existe plus.");
+  const sk = await openBytes(rec.kw, dek);
+  await shCommit(m, [{ update: { name: shDocName(rec.sid), fields: { inv: { stringValue: JSON.stringify(await wrapDek(sk, secret)) } } }, updateMask: { fieldPaths: ["inv"] } }]);
+  return shFmt(rec.sid + secret);
+}
+// Invité : saisit le code reçu ; le compte apparaît ensuite chez lui
+async function shareJoin(codeRaw, confirmFn) {
+  const c = normCode(codeRaw);
+  if (c.length !== 28) throw new Error("Le code d'invitation comporte 28 caractères.");
+  const m = await shAuth(), sid = c.slice(0, 12), secret = c.slice(12);
+  if (shGet().some(r => r.sid === sid)) throw new Error("Vous avez déjà rejoint ce partage.");
+  const d = await shDocGet(m, sid);
+  if (d.gone) throw new Error("Invitation introuvable. Vérifiez le code, et que l'invitation a été faite pour l'adresse e-mail de votre compte (" + (m.email || "") + ").");
+  let sk; try { sk = await unwrapDek(JSON.parse(d.inv), secret); } catch (e) { throw new Error("Code d'invitation incorrect."); }
+  if (confirmFn && !confirmFn(d)) return null;
+  if (!d.members.includes(m.uid)) {
+    await shCommit(m, [{ update: { name: shDocName(sid), fields: { members: fsArr([...d.members, m.uid]) } }, updateMask: { fieldPaths: ["members"] }, currentDocument: { updateTime: d.updateTime } }])
+      .catch(e => { throw e.conflict ? new Error("Le partage vient d'être modifié : réessayez.") : e; });
+  }
+  const key = await dekKey(sk), rem = await fsRead(m, "shares/" + sid, key);
+  const ak = rem.payload && Object.keys(rem.payload.ents || {}).find(k => k[0] === "a");
+  if (!ak) throw new Error("Le compte partagé est introuvable : demandez à l'autre personne de l'ouvrir une fois dans son appli.");
+  ctAdd(d.ownerEmail);
+  const rec = { sid, role: "guest", acc: ak.slice(2), label: d.label || "Compte partagé", email: d.ownerEmail, kw: await sealBytes(sk, dek), joined: true };
+  await shCommit(m, [shMemWrite(m, rec)]);
+  shPersist([...shGet(), rec]);
+  await shareSyncOne(m, rec);
+  return rec;
+}
+// Fusionne le compte partagé avec l'espace commun (appelée par la synchronisation)
+async function shareSyncOne(m, rec) {
+  const key = await shKeyOf(rec), root = "shares/" + rec.sid;
+  const d = await shDocGet(m, rec.sid);
+  if (d.gone) return "gone";
+  rec.joined = d.members.length > 1; rec.error = "";
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let meta = syncMetaLoad() || m; meta.shared = [...new Set(shGet().map(x => x.acc))];
+    stampSync(meta, state, Date.now());
+    const rem = await fsRead(m, root, key);
+    const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
+    if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+    syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (r.remoteChanged || !rem.payload) { try { await fsWrite(m, r.payload, rem, root, key); } catch (e) { if (e.conflict) continue; throw e; } }
+    break;
+  }
+  rec.lastSync = Date.now();
+  return "ok";
+}
+function shMetaClean(acc) {
+  const m = syncMetaLoad(); if (!m) return;
+  for (const k of Object.keys(m.own || {})) if (m.own[k] === acc) delete m.own[k];
+  for (const k of Object.keys(m.dOwn || {})) if (m.dOwn[k] === acc) delete m.dOwn[k];
+  m.shared = (m.shared || []).filter(x => x !== acc); syncMetaSave(m);
+}
+async function shareDrop(m, rec) {            // oublie ce partage sur cet appareil (les données restent comme compte ordinaire)
+  const next = shGet().filter(x => x.sid !== rec.sid); lsSet(SH_KEY, JSON.stringify(next));
+  shMetaClean(rec.acc);
+  try { await shCommit(m, [{ delete: shMemName(m, rec.sid) }]); } catch (e) {}
+}
+// Synchronise tous les partages ; récupère aussi ceux créés ou rejoints depuis un autre de vos appareils
+async function shareSyncAll(m) {
+  let notes = [];
+  try {
+    const known = new Set(shGet().map(r => r.sid));
+    const add = (await shMemList(m)).filter(x => !known.has(x.sid));
+    if (add.length) shPersist([...shGet(), ...add.map(x => ({ ...x, joined: x.role === "guest" ? true : undefined }))]);
+  } catch (e) { /* pas bloquant : on réessaiera */ }
+  const list = shGet(); if (!list.length) return notes;
+  for (const rec of list) {
+    try {
+      const was = !!rec.joined, res = await shareSyncOne(m, rec);
+      if (rec.role === "owner" && !was && rec.joined && res !== "gone") notes.push((rec.email || "L'autre personne") + " a accepté l'invitation : le compte « " + rec.label + " » est maintenant partagé.");
+      if (res === "gone") {
+        await shareDrop(m, rec);
+        notes.push(rec.role === "owner" ? "Partage « " + rec.label + " » supprimé." : "Le partage « " + rec.label + " » a été arrêté. Une copie du compte reste sur cet appareil.");
+      } else shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, joined: rec.joined, lastSync: rec.lastSync, error: "" } : x));
+    } catch (e) { shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, error: e.message } : x)); }
+  }
+  return notes;
+}
+async function shareStop(rec) {                // propriétaire : supprime l'espace partagé
+  const m = await shAuth(), root = "shares/" + rec.sid;
+  const meta = await fsFetch(m, "/" + root + "/sync/meta");
+  if (meta.ok) {
+    const n = +((((await meta.json()).fields || {}).n || {}).integerValue || 0), w = [{ delete: fsNameAt(root, "meta") }];
+    for (let i = 0; i < n; i++) w.push({ delete: fsNameAt(root, "part" + i) });
+    await shCommit(m, w);
+  }
+  const d = await shDocGet(m, rec.sid);
+  if (!d.gone) await shCommit(m, [{ delete: shDocName(rec.sid) }]);
+  await shareDrop(m, rec);
+}
+async function shareLeave(rec) {               // invité : se retire des membres
+  const m = await shAuth(), d = await shDocGet(m, rec.sid);
+  if (!d.gone) await shCommit(m, [{ update: { name: shDocName(rec.sid), fields: { members: fsArr(d.members.filter(x => x !== m.uid)) } }, updateMask: { fieldPaths: ["members"] }, currentDocument: { updateTime: d.updateTime } }]);
+  await shareDrop(m, rec);
+}
+function renderShares() {
+  const list = shGet(), box = $("#share-list");
+  if (!box) return;
+  box.innerHTML = list.length ? list.map(r => {
+    const owner = r.role === "owner", acc = state.accounts.find(a => a.id === r.acc);
+    return `<div class="shr"><b data-notr>${esc(acc ? acc.name : r.label)}</b>` +
+      `<small class="muted">${owner ? "Partagé avec" : "Partagé par"} <span data-notr>${esc(r.email || "?")}</span></small>` +
+      `<small class="${r.joined ? "pos" : "muted"}">${r.joined ? "✅ Partage actif · les deux personnes peuvent modifier" : "⏳ En attente : l'invitation n'a pas encore été acceptée"}</small>` +
+      (r.error ? `<small class="neg" data-notr>${esc(r.error)}</small>` : "") +
+      `<div class="row">${owner && !r.joined ? `<button class="btn ghost" type="button" data-sh-inv="${esc(r.sid)}">Nouvelle invitation</button>` : ""}` +
+      `<button class="btn danger" type="button" data-sh-stop="${esc(r.sid)}">${owner ? "Arrêter le partage" : "Quitter le partage"}</button></div></div>`;
+  }).join("") : `<p class="muted small">Aucun compte partagé pour l'instant.</p>`;
+}
+
+/* ---- Invitations reçues : carte sur l'accueil quand quelqu'un propose de partager un compte avec vous ---- */
+let invites = [];
+const invIgnored = () => { try { return JSON.parse(lsGet("rat-inv-ign") || "[]"); } catch (e) { return []; } };
+async function shPendingInvites() {
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady() || gated || navigator.onLine === false || !m0.email) return [];
+  const m = await fbToken(m0);
+  const r = await fsFetch(m, ":runQuery", { method: "POST", body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "shares" }], where: { fieldFilter: { field: { fieldPath: "guestEmail" }, op: "EQUAL", value: { stringValue: String(m0.email).toLowerCase() } } }, limit: 20 } }) });
+  if (!r.ok) return [];                                                          // règles pas encore à jour, ou pas de droit : on reste silencieux
+  const mine = new Set(shGet().map(x => x.sid)), ign = invIgnored();
+  return (await r.json()).filter(x => x.document).map(x => {
+    const f = x.document.fields || {}, sv = k => (f[k] || {}).stringValue || "", mem = (((f.members || {}).arrayValue || {}).values || []).map(v => v.stringValue);
+    return { sid: x.document.name.split("/").pop(), ownerEmail: sv("ownerEmail"), label: sv("label"), joined: mem.includes(m0.uid) };
+  }).filter(x => !x.joined && !mine.has(x.sid) && !ign.includes(x.sid));
+}
+function renderInvites() {
+  const box = $("#invites"); if (!box) return;
+  box.hidden = !invites.length;
+  box.innerHTML = invites.map(i => `<div class="inv"><div class="inv-t"><b>👥 <span>Invitation à partager un compte</span></b><br><span data-notr>${esc(i.ownerEmail)}</span> <span>vous invite à partager le compte</span> <b data-notr>« ${esc(i.label)} »</b>.<br><small class="muted">Pour accepter, saisissez le code d'invitation qu'elle vous a transmis.</small></div><div class="inv-b"><button type="button" class="btn" data-inv-go="${esc(i.sid)}">Répondre</button><button type="button" class="linkbtn" data-inv-ign="${esc(i.sid)}">Ignorer</button></div></div>`).join("");
+  const mas = document.getElementById("mascot"); mas.classList.toggle("has-news", invites.length > 0);
+  let dot = mas.querySelector(".news-dot"); if (!dot) { dot = document.createElement("i"); dot.className = "news-dot"; dot.setAttribute("aria-hidden", "true"); mas.appendChild(dot); } dot.hidden = !invites.length;
+}
+let invBusy = false;
+async function checkInvites() {
+  if (invBusy) return; invBusy = true;
+  try { const before = invites.map(i => i.sid).join(); invites = await shPendingInvites(); renderInvites(); if (invites.map(i => i.sid).join() !== before && invites.length && !document.querySelector("dialog[open]")) toast(invites.length > 1 ? "Nouvelles invitations de partage reçues" : "Nouvelle invitation de partage reçue"); }
+  catch (e) { /* silencieux */ } finally { invBusy = false; }
+}
+$("#invites").addEventListener("click", e => {
+  const go = e.target.closest("[data-inv-go]"), ig = e.target.closest("[data-inv-ign]");
+  if (go) { const i = invites.find(x => x.sid === go.dataset.invGo); openSettings(true); showPane("partage"); $("#share-join").click(); const inf = $("#sj-info"); if (inf && i) { inf.hidden = false; inf.textContent = ""; inf.append(i.ownerEmail + " → « " + i.label + " »"); } }
+  else if (ig) { lsSet("rat-inv-ign", JSON.stringify([...invIgnored(), ig.dataset.invIgn])); invites = invites.filter(x => x.sid !== ig.dataset.invIgn); renderInvites(); }
+});
+setInterval(() => { if (document.visibilityState === "visible" && !gated) checkInvites(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gated) checkInvites(); });
+setTimeout(() => { if (!gated) checkInvites(); }, 2500);
+const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
+const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Compte & synchronisation)"); return false; };
+const ctGet = () => { try { const a = JSON.parse(lsGet("rat-contacts")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+function ctAdd(email) {
+  email = String(email || "").trim().toLowerCase(); if (!email) return;
+  lsSet("rat-contacts", JSON.stringify([email, ...ctGet().filter(x => x !== email)].slice(0, 12)));
+}
+function openShareNew(preId) {
+  if (!needAcct()) return;
+  const free = state.accounts.filter(a => !isShared(a.id));
+  if (!free.length) return toast("Tous vos comptes sont déjà partagés");
+  $("#sn-acc").innerHTML = free.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  if (preId && free.some(a => a.id === preId)) $("#sn-acc").value = preId;
+  const me = String((syncMetaLoad() || {}).email || "").toLowerCase();
+  const cts = [...new Set([...ctGet(), ...shGet().map(r => String(r.email || "").toLowerCase())])].filter(x => x && x !== me);
+  $("#sn-contacts-box").hidden = !cts.length;
+  $("#sn-contacts").innerHTML = cts.map(x => `<button type="button" class="btn ghost" data-ct="${esc(x)}" data-notr>${esc(x)}</button>`).join("");
+  $("#sn-email").value = ""; $("#sn-msg").textContent = ""; openDlg(dlgShN);
+}
+$("#share-new").onclick = () => openShareNew();
+$("#sn-contacts").addEventListener("click", e => { const b = e.target.closest("[data-ct]"); if (b) $("#sn-email").value = b.dataset.ct; });
+$("#acc-share").onclick = () => {
+  if (!editingAcc) return; const id = editingAcc.id; dlgAcc.close();
+  if (isShared(id)) { openSettings(true); showPane("partage"); } else openShareNew(id);
+};
+$("#sn-cancel").onclick = () => dlgShN.close();
+function showInvite(code, who, acc) {
+  $("#si-acc").textContent = acc; $("#si-who").textContent = who; $("#si-code").textContent = code.replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n");
+  $("#si-send").hidden = !navigator.share; openDlg(dlgShI);
+}
+$("#form-share-new").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("#sn-ok"), msg = $("#sn-msg"); btn.disabled = true; msg.textContent = "";
+  try {
+    const accId = $("#sn-acc").value, email = $("#sn-email").value, acc = accName(accId);
+    const code = await shareCreate(accId, email); ctAdd(email);
+    dlgShN.close(); renderShares(); render(); showInvite(code, email.trim().toLowerCase(), acc);
+  } catch (err) { msg.textContent = window.ratTr(err.message); }
+  btn.disabled = false;
+};
+$("#si-close").onclick = () => dlgShI.close();
+const inviteMsg = () => {
+  const code = $("#si-code").textContent.replace(/[\s-]/g, ""), pretty = $("#si-code").textContent.replace("\n", "-");
+  const link = baseUrl() + "#invite=" + code;
+  return window.ratTr("Je t'invite à partager le compte « {1} » dans Rat d'Or. Ouvre ce lien et connecte-toi avec ton compte ({2}) :").replace("{1}", $("#si-acc").textContent).replace("{2}", $("#si-who").textContent) + "\n" + link + "\n" + window.ratTr("Si le lien ne s'ouvre pas dans l'appli, code d'invitation :") + " " + pretty;
+};
+$("#si-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(inviteMsg()); };
+$("#si-wa").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(inviteMsg()), "_blank", "noopener"); };
+$("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: inviteMsg() }); } catch (e) {} };
+$("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText(inviteMsg()); toast("Message copié"); } catch (e) { toast("Copiez le code à la main"); } };
+/* Lien d'invitation reçu : #invite=CODE → ouvre « Rejoindre » avec le code prérempli */
+(function () {
+  const m = /[#&]invite=([A-Za-z0-9-]{20,40})/.exec(location.hash || "");
+  if (m) { try { sessionStorage.setItem("rat-pend-inv", m[1]); } catch (e) {} try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+})();
+function tryPendingInvite() {
+  let c = null; try { c = sessionStorage.getItem("rat-pend-inv"); } catch (e) {}
+  if (!c || gated || document.querySelector("dialog[open]")) return;
+  const mt = syncMetaLoad(); if (!(mt && mt.uid)) return;
+  try { sessionStorage.removeItem("rat-pend-inv"); } catch (e) {}
+  openSettings(true); showPane("partage"); $("#share-join").click(); $("#sj-code").value = c;
+  const inf = $("#sj-info"); inf.hidden = false; inf.textContent = window.ratTr("Code reçu par lien : appuyez sur Rejoindre.");
+  if (inBrowserTab()) inf.textContent += " " + window.ratTr("Vous êtes dans le navigateur : une fois fait, fermez l'onglet et revenez sur l'appli de votre écran d'accueil.");
+}
+setTimeout(tryPendingInvite, 1500); setInterval(tryPendingInvite, 3000);
+$("#share-join").onclick = () => { if (!needAcct()) return; $("#sj-code").value = ""; $("#sj-msg").textContent = ""; { const inf = $("#sj-info"); if (inf) inf.hidden = true; } openDlg(dlgShJ); };
+$("#sj-cancel").onclick = () => dlgShJ.close();
+const inBrowserTab = () => !((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true);
+$("#sd-ok").onclick = () => $("#dlg-share-done").hidden = true;
+$("#form-share-join").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("#sj-ok"), msg = $("#sj-msg"); btn.disabled = true; msg.textContent = "";
+  try {
+    const rec = await shareJoin($("#sj-code").value, d => confirm(`Rejoindre le partage « ${d.label} » proposé par ${d.ownerEmail} ?\n\nVous pourrez tous les deux ajouter, modifier et supprimer des opérations de ce compte.`));
+    if (rec) { dlgShJ.close(); renderShares(); render(); checkInvites(); if (inBrowserTab()) openDlg($("#dlg-share-done")); else toast("Compte partagé ajouté"); }
+  } catch (err) { msg.textContent = window.ratTr(err.message); }
+  btn.disabled = false;
+};
+$("#share-list").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const rec = shGet().find(r => r.sid === (t.dataset.shInv || t.dataset.shStop)); if (!rec) return;
+  t.disabled = true;
+  try {
+    if (t.dataset.shInv) { const code = await shareReinvite(rec); showInvite(code, rec.email, accName(rec.acc)); }
+    else if (rec.role === "owner") {
+      if (confirm(`Arrêter le partage de « ${accName(rec.acc)} » ?\n\nLe compte reste chez vous. L'autre personne n'y aura plus accès et en gardera une copie figée.`)) { await shareStop(rec); toast("Partage arrêté"); }
+    } else if (confirm(`Quitter le partage de « ${accName(rec.acc)} » ?\n\nUne copie du compte reste sur cet appareil, mais il ne sera plus mis à jour.`)) { await shareLeave(rec); toast("Partage quitté"); }
+  } catch (err) { toast(window.ratTr(err.message)); }
+  t.disabled = false; renderShares(); render();
+});
+
+/* ===================== Boîte à signalements ===================== */
+const bugTech = () => "v" + APP_VERSION + " · " + (((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) ? "appli installée" : "navigateur") + " · " + (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Macintosh|Linux)/) || ["?"])[0] + " · " + innerWidth + "×" + innerHeight + (document.documentElement.classList.contains("is-beta") ? " · bêta" : "");
+const bugPayload = () => ({ type: $("#bug-type").value, text: $("#bug-text").value.trim().slice(0, 1000), tech: $("#bug-tech").checked ? bugTech() : "" });
+$("#bug-copy").onclick = async () => { const p = bugPayload(); try { await navigator.clipboard.writeText("[" + p.type + "] " + p.text + (p.tech ? "\n" + p.tech : "")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
+$("#form-bug").onsubmit = async e => {
+  e.preventDefault(); const btn = $("#bug-ok"), msg = $("#bug-msg"), p = bugPayload();
+  if (p.text.length < 5) return statusMsg(msg, "err", "Décrivez un peu plus le problème.");
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady()) return statusMsg(msg, "err", "Connectez-vous d'abord à votre compte, ou utilisez « Copier le texte ».");
+  btn.disabled = true; statusMsg(msg, "load", "Envoi…");
+  try {
+    const m = await fbToken(m0);
+    const r = await fsFetch(m, "/bugs", { method: "POST", body: JSON.stringify({ fields: { type: { stringValue: p.type }, text: { stringValue: p.text }, tech: { stringValue: p.tech }, at: { integerValue: String(Date.now()) } } }) });
+    if (!r.ok) throw new Error("Envoi impossible pour le moment. Réessayez plus tard.");
+    $("#bug-text").value = ""; statusMsg(msg, "ok", "Merci ! Votre signalement a bien été envoyé.");
+  } catch (err) { statusMsg(msg, "err", window.ratTr(err.message)); }
+  btn.disabled = false;
+};
+let bugList = [];
+async function bugFetch() {                         // réservé à l'administrateur : les règles refusent la lecture aux autres
+  const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !fbReady() || navigator.onLine === false) return null;
+  const m = await fbToken(m0);
+  const r = await fsFetch(m, "/bugs?pageSize=100"); if (!r.ok) return null;
+  const d = await r.json();
+  return (d.documents || []).map(x => { const f = x.fields || {}, s = k => (f[k] || {}).stringValue || ""; return { id: x.name.split("/").pop(), type: s("type"), text: s("text"), tech: s("tech"), at: Number((f.at || {}).integerValue || 0) }; }).sort((a, b) => a.at - b.at);
+}
+const baSel = new Set();
+function bugAdminChan() {
+  const beta = document.documentElement.classList.contains("is-beta");
+  $("#ba-chan").textContent = beta ? "Vous êtes sur la version BÊTA (visible par vous seul). Les utilisateurs ont la version publique." : "Vous êtes sur la version PUBLIQUE (celle des utilisateurs). La version bêta, avec les nouveautés, est à part.";
+  $("#ba-chan-link").textContent = beta ? "Ouvrir la version publique" : "Ouvrir la version bêta";
+  $("#ba-chan-link").href = beta ? baseUrl() : baseUrl() + "beta/";
+}
+function bugAdminRender() {
+  bugAdminChan();
+  for (const id of [...baSel]) if (!bugList.some(b => b.id === id)) baSel.delete(id);
+  $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente") + " · " + baSel.size + " " + window.ratTr("sélectionné(s)");
+  $("#ba-copy").disabled = $("#ba-clear").disabled = !baSel.size;
+  $("#ba-all").textContent = window.ratTr(baSel.size === bugList.length && bugList.length ? "Tout désélectionner" : "Tout sélectionner");
+  $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item ba-it"><label class="chk"><input type="checkbox" data-ba="${esc(b.id)}"${baSel.has(b.id) ? " checked" : ""}><span><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><br><span data-notr>${esc(b.text)}</span><br><small class="muted" data-notr>${esc(b.tech)}</small></span></label><button type="button" class="linkbtn" data-ba-del="${esc(b.id)}">Supprimer</button></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
+}
+async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} { const adm = lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; } $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
+$("#ba-refresh").onclick = bugAdminLoad;
+$("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
+$("#ba-all").onclick = () => { if (baSel.size === bugList.length) baSel.clear(); else bugList.forEach(b => baSel.add(b.id)); bugAdminRender(); };
+$("#ba-copy").onclick = async () => { const l = bugList.filter(b => baSel.has(b.id)); if (!l.length) return; try { await navigator.clipboard.writeText(l.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
+async function baDelete(ids) {
+  if (!ids.length || !confirm(window.ratTr("Supprimer définitivement") + " " + ids.length + " " + window.ratTr("signalement(s) ?"))) return;
+  const m = await fbToken(syncMetaLoad()); const done = new Set();
+  for (const id of ids) { try { const r = await fsFetch(m, "/bugs/" + id, { method: "DELETE" }); if (r.ok) done.add(id); } catch (e) {} }
+  bugList = bugList.filter(b => !done.has(b.id)); done.forEach(id => baSel.delete(id)); bugAdminRender(); toast(done.size === ids.length ? "Supprimé" : "Suppression incomplète : réessayez");
+}
+$("#ba-clear").onclick = () => baDelete([...baSel]);
+$("#ba-list").addEventListener("click", e => { const d = e.target.closest("[data-ba-del]"); if (d) baDelete([d.dataset.baDel]); });
+setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
+
+/* ===================== Démarrage ===================== */
+const hadStored = lsGet(KEY) !== null;
+state = load();
+viewKey = periodKey(state, today());
+if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
+{ const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
+render();
+renderReminders();
+renderBackupInfo();
+dbxLegacyCleanup();
+{ const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }
+renderLock(); renderEnc(); renderShares(); renderAcct(); syncNow(false);
+if (lockCfg()) lockShow(false);
+setTimeout(maybeWelcome, 600);
+// Le stockage principal est vide (nettoyage par le téléphone ?) mais la copie de secours existe : on la récupère
+if (!hadStored && window.indexedDB) {
+  idb.get("state").then(raw => {
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && s.accounts && (s.transactions.length || s.accounts.length > 1)) {
+      state = normalize(s); viewKey = periodKey(state, today()); save(); render();
+      toast("Données récupérées depuis la copie de secours");
+    }
+  }).catch(() => {});
+}
+// rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
+});
+
+/* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
+{
+  const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
+  const topbar = document.querySelector(".topbar");
+  const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
+  const tabs = document.querySelector(".tabs");
+  const syncTabs = () => document.documentElement.style.setProperty("--tabh", Math.round(tabs.getBoundingClientRect().height) + "px");
+  syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
+  syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
+  if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
+  const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)
+  const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
+  setOpen(false);
+  grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
+  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (y0 === null || window.__hswipe) return;
+    dy = e.touches[0].clientY - y0;
+    if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
+    if (bar.classList.contains("open")) return;
+    if (dy <= 4) { if (drag) { bar.style.transform = ""; } return; }
+    drag = true; bar.classList.add("drag");                                     // la barre descend en suivant le doigt (sans saut)
+    const base = hiddenPos();
+    bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
+  }, { passive: false });
+  const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
+  document.addEventListener("touchend", release, { passive: true });
+  document.addEventListener("touchcancel", release, { passive: true });
+  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); grab.classList.toggle("away", window.scrollY > 8); }, { passive: true });
+  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target) && !e.target.closest("#period-chip")) setOpen(false); });   // un toucher ailleurs la referme
+  window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
+}
+
+/* ===================== Pas de zoom ===================== */
+// Safari ignore parfois user-scalable=no : on bloque aussi le pincement (le double-tap l'est par touch-action: manipulation en CSS)
+["gesturestart", "gesturechange", "gestureend"].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+
+/* ===================== Diagnostic ===================== */
+let storageOk = true;
+try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); } catch (e) { storageOk = false; }
+$("#app-version").textContent = "Version " + APP_VERSION + (storageOk ? " · stockage OK" : " · STOCKAGE BLOQUÉ");
+if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne seront pas conservées. Ouvrez l'appli depuis l'icône de l'écran d'accueil, hors navigation privée.");
+
+/* ===================== Hors ligne ===================== */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
+}
+
+if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+  encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
