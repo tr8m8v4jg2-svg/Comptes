@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120410";
+const APP_VERSION = "0.26120412";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2944,16 +2944,8 @@ function devVis() {                                                   // groupe 
   devCheck().then(ok => {
     $("#home-dev").hidden = $("#home-dev-h").hidden = !ok;
     $("#home-bugadmin").hidden = !(ok && isBeta() && lsGet("rat-admin") === "1");
-    const b = isBeta();
-    $("#home-switch-t").textContent = b ? "Passer à la version publique" : "Passer à la version bêta";
-    $("#home-switch-s").textContent = b ? "Voir l'application comme vos utilisateurs" : "Les nouveautés, avant leur publication";
   });
 }
-$("#home-switch").onclick = () => {
-  if (!devOk) return;
-  if (isBeta()) location.href = baseUrl() + "?public";
-  else { try { sessionStorage.removeItem("rat-nobeta"); } catch (e) {} location.href = baseUrl() + "beta/"; }
-};
 async function bugAdminLoad() { if (!isBeta()) return; try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} devVis(); $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
 $("#ba-refresh").onclick = bugAdminLoad;
 $("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
