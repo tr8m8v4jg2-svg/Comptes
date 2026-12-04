@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120438";
+const APP_VERSION = "0.26120439";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3170,9 +3170,9 @@ document.addEventListener("visibilitychange", () => {
   const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
   setOpen(false);
   grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
+  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !(e.target.closest && e.target.closest("#tl-list summary")) ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
   document.addEventListener("touchmove", e => {
-    if (y0 === null || window.__hswipe) return;
+    if (y0 === null || window.__hswipe || window.__toolDrag) return;
     dy = e.touches[0].clientY - y0;
     if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
     if (bar.classList.contains("open")) return;

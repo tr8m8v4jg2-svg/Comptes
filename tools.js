@@ -325,7 +325,7 @@
     var el = s.parentNode, x = e.clientX, y = e.clientY, pid = e.pointerId;
     clearTimeout(press);
     press = setTimeout(function () {
-      drag = { el: el, pid: pid, y: y }; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+      drag = { el: el, pid: pid, y: y }; window.__toolDrag = true; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
       if (el.open) el.open = false;
     }, 450);
     var cancel = function (ev) { if (!drag && Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) > 8) { clearTimeout(press); } };
@@ -347,7 +347,7 @@
     var oa = a.style.order; a.style.order = b.style.order; b.style.order = oa;
     drag.y = e.clientY; a.style.transform = "";
   }
-  function endDrag() { if (!drag) return; drag.el.classList.remove("tl-drag"); drag.el.style.transform = ""; drag = null; pSave(); renderPick(); setTimeout(function () { swallow = false; }, 80); }
+  function endDrag() { if (!drag) return; drag.el.classList.remove("tl-drag"); drag.el.style.transform = ""; drag = null; window.__toolDrag = false; pSave(); renderPick(); setTimeout(function () { swallow = false; }, 80); }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
   document.addEventListener("touchmove", function (e) { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
   list.addEventListener("contextmenu", function (e) { if (e.target.closest("summary")) e.preventDefault(); });
