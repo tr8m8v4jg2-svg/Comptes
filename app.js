@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120426";
+const APP_VERSION = "0.26120427";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -916,7 +916,7 @@ function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
   const va = fa.value, vc = fc.value;
   fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), NOCAT, TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   fa.value = va; fc.value = vc;
   renderAccChips();
 }
@@ -1010,7 +1010,7 @@ function renderBudgets() {
     for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
     const budgeted = cats.filter(c => bud[c] > 0);
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
-    const ovs = horsOver(acc.id, spent), hors = cats.filter(c => !(bud[c] > 0)).reduce((s, c) => s + (spent[c] || 0), 0) + ovs.reduce((s, o) => s + o.x, 0);
+    const ovs = horsOver(acc.id, spent), hors = Object.keys(spent).filter(c => !(bud[c] > 0) && !INCOME_CATS.includes(c)).reduce((s, c) => s + (spent[c] || 0), 0) + ovs.reduce((s, o) => s + o.x, 0);
     const rest = round2(totB - totS);
     const rows = budgeted.map(c => {
       const limit = bud[c], s = spent[c] || 0;
@@ -1194,7 +1194,7 @@ function fillTxCats(keep) {
   if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
   if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
   const cur = keep || formTx.category.value;
-  formTx.category.innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  formTx.category.innerHTML = `<option value="">Aucune catégorie (hors budget)</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   if (list.includes(cur)) formTx.category.value = cur;
 }
 formTx.account.addEventListener("change", () => fillTxCats());
@@ -1246,7 +1246,8 @@ function openTx(tx) {
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
-const txCat = (f, type) => type !== "in" ? f.category.value : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
+const NOCAT = "Hors budget";                                           // dépense sans catégorie choisie : rangée « hors budget » du compte
+const txCat = (f, type) => type !== "in" ? (f.category.value || NOCAT) : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
 // « Virement » : un virement n'est pas forcément dans un budget → il s'ouvre dans sa fenêtre dédiée (montant et libellé repris)
 formTx.querySelector("[name=type][value=transfer]").addEventListener("change", () => {
   const amt = formTx.amount.value, label = formTx.label.value, date = formTx.date.value, acc = formTx.account.value;
@@ -1684,13 +1685,13 @@ function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formRec.category.innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  formRec.category.innerHTML = `<option value="">Aucune catégorie (hors budget)</option>` + sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
     formRec.type.value = rec.amount >= 0 ? "in" : "out";
     formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
-    formRec.account.value = rec.account; formRec.category.value = rec.category;
+    formRec.account.value = rec.account; formRec.category.value = rec.category === NOCAT ? "" : rec.category;
     formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
     formRec.start.value = rec.start; formRec.end.value = rec.end || "";
   } else {
@@ -1709,7 +1710,7 @@ formRec.onsubmit = e => {
   if (!amt) return;
   const v = {
     label: f.label.value.trim(), amount: f.type.value === "in" ? amt : -amt,
-    account: f.account.value, category: f.category.value, freq: f.freq.value,
+    account: f.account.value, category: f.category.value || (f.type.value === "in" ? "Salaire" : NOCAT), freq: f.freq.value,
     day: Math.min(31, Math.max(1, parseInt(f.day.value, 10) || 1)),
     start: f.start.value, end: f.end.value || null,
   };
