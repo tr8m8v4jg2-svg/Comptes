@@ -674,3 +674,24 @@ html:not(.is-beta) .tabs [data-view="tools"],html:not(.is-beta) #view-tools{disp
 .tl-sp-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
 .tl-sp-list button{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 10px;cursor:pointer}
 body:has(#view-tools.active) .fab{display:none}
+/* flèches des rubriques masquées (la rubrique s'ouvre et se ferme toujours en la touchant) */
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
+.fold>summary::after,.fcd>summary::before{content:none!important;display:none!important}
+/* boîte à outils : liste ordonnable */
+#tl-list{display:flex;flex-direction:column}
+#tl-list>details[hidden]{display:none}
+#tl-list>details.tool>summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#tl-list>details.tl-drag{position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.35);transform-origin:center;opacity:.96;outline:2px solid var(--accent)}
+#tl-list>details.tl-drag>summary{touch-action:none}
+.tl-empty{padding:18px 4px}
+#tl-choose{margin:14px 0 6px;width:100%}
+.tl-prow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tl-prow:last-child{border-bottom:0}
+.tl-prow label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-weight:600;cursor:pointer}
+.tl-prow input[type=checkbox]{width:22px;height:22px;flex:none}
+.tl-mv{display:flex;gap:6px;flex:none}
+.tl-mv button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px}
+.tl-mv button[disabled]{opacity:.3}
+html:not(.is-beta) [data-go="outils"],html:not(.is-beta) .spane[data-pane="outils"]{display:none!important}
