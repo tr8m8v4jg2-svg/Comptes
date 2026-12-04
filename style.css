@@ -625,6 +625,12 @@ html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;
 .acc-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .acc-chip .ci img.emo{width:1.5em;height:1.5em;margin:-.2em 0}
 
-/* Budgets : rubrique « À classer » */
-.aclasser{border:1.5px dashed #d9822b;background:rgba(217,130,43,.08);margin-bottom:10px}
-.aclasser .catdet{margin:8px 0 0}
+/* Budgets : rubrique « À associer à un budget » (hors liste des budgets) */
+.aclasser-box{margin:10px 0 12px;border:1.5px dashed #d9822b;background:rgba(217,130,43,.09);border-radius:14px;padding:4px 10px 8px}
+.acl-btn{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.acl-btn b{display:block;color:#b8651a}
+.acl-btn small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.acl-btn i{font-style:normal;color:#b8651a;font-size:1.1rem}
+.acl-grp .catdet{margin:4px 0 8px}
+.hors-lbl{font-weight:600;color:var(--muted)}
+.hors-lbl small{font-weight:400;font-size:.8em}
