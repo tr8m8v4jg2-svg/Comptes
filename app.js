@@ -106,10 +106,16 @@ function occurrences(rec, from, to) {
   return res;
 }
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
+const AHEAD_DAYS = 3;                                  // un récurrent qui arrive d'ici 3 jours apparaît déjà dans les opérations (« solde à venir ») et compte dans les budgets
+function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
+  state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today));
+  const r = state.recurring.find(x => x.id === recId); if (r && r.lastDone && r.lastDone > today) r.lastDone = today;
+}
 function materialize(state, today) {
   let n = 0;
+  const limit = addDays(today, AHEAD_DAYS);
   for (const r of state.recurring) {
-    const due = occurrences(r, r.start, today).filter(d => !r.lastDone || d > r.lastDone);
+    const due = occurrences(r, r.start, limit).filter(d => !r.lastDone || d > r.lastDone);
     for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
       const k = r.id + ":" + d;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
@@ -161,15 +167,16 @@ function forecast(state, accId, key, today) {
     else { const v = -t.amount; addOut(t.category, v, fut); if (fut) outF += v; else outA += v; }
   }
   const from = addDays(ref, 1) > ps ? addDays(ref, 1) : ps;
+  const fromR = r => (r.lastDone && addDays(r.lastDone, 1) > from ? addDays(r.lastDone, 1) : from);   // échéances déjà créées (à venir) : déjà comptées dans les opérations
   for (const r of state.recurring) {
     if (r.to && (r.account === accId || r.to === accId)) {                       // virement : touche le solde, pas revenus/dépenses
-      const n = occurrences(r, from, pe).length, v = Math.abs(r.amount) * n;
+      const n = occurrences(r, fromR(r), pe).length, v = Math.abs(r.amount) * n;
       delta += r.to === accId ? v : -v;
       if (r.account === accId && realCat(r.category) && v) { addOut(r.category, v, true); outF += v; }   // virement rattaché à un budget
       continue;
     }
     if (r.account !== accId) continue;
-    for (const d of occurrences(r, from, pe)) {
+    for (const d of occurrences(r, fromR(r), pe)) {
       delta += r.amount;
       if (r.amount >= 0) incF += r.amount; else { addOut(r.category, -r.amount, true); outF += -r.amount; }
     }
@@ -640,7 +647,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120416";
+const APP_VERSION = "0.26120417";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -898,7 +905,7 @@ function renderTransactions() {
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${esc(t.category)}</span>${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -914,7 +921,7 @@ function catTxHtml(accId, cat) {
   if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
   const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
   const ovHtml = ov.map(o => `<li><span><b data-notr>${esc(o.c)}</b><small>Dépassement du budget</small></span><span class="neg">-${eur(o.x)}</span></li>`).join("");
-  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span>(à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + esc(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : ""}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
 }
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
@@ -1421,11 +1428,12 @@ formVir.onsubmit = e => {
     const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: f.cat.value || TRANSFER, amount: -amt, freq: f.freq.value,
       day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-    if (editingVirRec) Object.assign(editingVirRec, v); else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
   }
   if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
+    dropPending(state, editingVirRec.id, today());
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
   const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
@@ -1435,6 +1443,7 @@ formVir.onsubmit = e => {
 $("#vir-delete").onclick = () => {
   if (editingVirRec) {
     if (!confirm(`Supprimer le virement récurrent « ${editingVirRec.label} » ? Les virements déjà créés sont conservés.`)) return;
+    dropPending(state, editingVirRec.id, today());
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   } else if (editingVir) {
     if (!confirm("Supprimer ce virement ?")) return;
@@ -1661,13 +1670,14 @@ formRec.onsubmit = e => {
     start: f.start.value, end: f.end.value || null,
   };
   if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-  if (editingRec) Object.assign(editingRec, v);
+  if (editingRec) { dropPending(state, editingRec.id, today()); Object.assign(editingRec, v); }
   else state.recurring.push({ id: uid(), ...v, lastDone: null });
   const n = materialize(state, today());
   save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${n} échéance(s) créée(s)` : "Enregistré");
 };
 $("#rec-delete").onclick = () => {
   if (!editingRec || !confirm(`Supprimer « ${editingRec.label} » ? Les opérations déjà créées sont conservées.`)) return;
+  dropPending(state, editingRec.id, today());
   state.recurring = state.recurring.filter(r => r.id !== editingRec.id);
   save(); render(); dlgRec.close();
 };
