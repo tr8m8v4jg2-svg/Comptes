@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120446";
+const APP_VERSION = "0.26120447";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1237,6 +1237,7 @@ document.addEventListener("click", e => { const b = e.target.closest("#view-data
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
+$("#f-search").addEventListener("input", () => { if (opsMode === "rec") renderRecurring(); });
 const goPeriod = k => { viewKey = k; render(); };
 $("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
 $("#p-next").onclick = () => goPeriod(shiftPeriod(viewKey, 1));
@@ -1756,7 +1757,9 @@ let editingRec = null;
 
 function renderRecurring() {
   const t = today(), fa = $("#f-account").value, recs = fa === SAV ? state.recurring.filter(r => [r.account, r.to].some(id => (state.accounts.find(x => x.id === id) || {}).kind === "epargne")) : fa ? state.recurring.filter(r => r.account === fa || r.to === fa) : state.recurring;      // le compte touché dans Opérations filtre aussi les récurrents
-  const list = recs.slice().sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
+  const q = $("#f-search").value.trim().toLowerCase(), norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const hit = r => !q || [r.label, r.category, accName(r.account), r.to ? accName(r.to) : ""].some(s => norm(s).includes(norm(q)));
+  const list = recs.filter(hit).sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
   const monthly = round2(recs.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
   $("#rec-summary").textContent = recs.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
   $("#rec-list").innerHTML = list.length
@@ -1765,7 +1768,7 @@ function renderRecurring() {
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
         return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
       }).join("")
-    : `<li class="empty">${fa ? "Aucune opération récurrente pour ce compte." : "Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…"}</li>`;
+    : `<li class="empty">${q ? "Aucune récurrente ne correspond à la recherche." : fa ? "Aucune opération récurrente pour ce compte." : "Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…"}</li>`;
 }
 let opsMode = "ops";
 function setOpsMode(m) {                                                      // Opérations | Récurrentes : même onglet, le compte touché reste sélectionné
