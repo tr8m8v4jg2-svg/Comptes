@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120441";
+const APP_VERSION = "0.26120442";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2264,6 +2264,27 @@ async function doSign(create, email, pw, msg) {
   try { return await completeSign(await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }), email, pw, msg); }
   catch (e) { localStorage.removeItem(SYNC_LS); msg.textContent = e.message; return false; }
 }
+// Limite d'utilisateurs : compteur dans Firestore (document meta/users, champ n). Si le compteur est absent ou illisible, l'inscription reste permise.
+const MAX_USERS = 50;
+async function quotaCheck() {
+  try {
+    const r = await fetch(fsBase() + "/meta/users"); if (!r.ok) return { full: false };
+    const d = await r.json(), n = Number(((d.fields || {}).n || {}).integerValue);
+    return { full: isFinite(n) && n >= MAX_USERS, n };
+  } catch (e) { return { full: false }; }
+}
+async function quotaTake(j) {      // réserve une place après la création du compte (nouvelle inscription seulement)
+  try {
+    const h = { Authorization: "Bearer " + j.idToken, "Content-Type": "application/json" };
+    for (let i = 0; i < 3; i++) {
+      const g = await fetch(fsBase() + "/meta/users", { headers: h }); if (!g.ok) return;
+      const d = await g.json(), n = Number(((d.fields || {}).n || {}).integerValue);
+      if (!isFinite(n)) return;
+      const p = await fetch(fsBase() + "/meta/users?updateMask.fieldPaths=n&currentDocument.updateTime=" + encodeURIComponent(d.updateTime), { method: "PATCH", headers: h, body: JSON.stringify({ fields: { n: { integerValue: String(n + 1) } } }) });
+      if (p.ok) return;
+    }
+  } catch (e) {}
+}
 // Fenêtre « Créer un compte » : e-mail + mot de passe x2, puis validation de l'adresse par e-mail (lien envoyé par Firebase)
 function signupFlow(pref) {
   return new Promise(resolve => {
@@ -2282,7 +2303,8 @@ function signupFlow(pref) {
       msg.textContent = "Création du compte…";
       try {
         let j;
-        try { j = await idt("signUp", { email, password: pw, returnSecureToken: true }); }
+        if ((await quotaCheck()).full) throw new Error("Les inscriptions sont complètes pour le moment (" + MAX_USERS + " utilisateurs au maximum). Réessayez plus tard.");
+        try { j = await idt("signUp", { email, password: pw, returnSecureToken: true }); quotaTake(j); }
         catch (err) {      // adresse déjà utilisée : si c'est un compte jamais validé, on reprend la validation
           if (!/déjà un compte/.test(err.message)) throw err;
           j = await idt("signInWithPassword", { email, password: pw, returnSecureToken: true }).catch(() => { throw new Error(err.message); });
