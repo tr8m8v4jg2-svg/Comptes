@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.04.01";
+const APP_VERSION = "0.26.12.04.02";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1032,6 +1032,7 @@ $("#guide").addEventListener("click", e => {
 });
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
 // Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
+const isBeta = () => document.documentElement.classList.contains("is-beta");        // version bêta = réservée au développeur
 const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, "");   // adresse publique (même depuis la version bêta)
 const appLink = () => baseUrl();
 const appInviteMsg = () => {
@@ -1066,7 +1067,7 @@ function showPane(p) {
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
-  if (curPane === "home") { renderHome(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
@@ -2872,7 +2873,7 @@ async function bugFetch() {                         // réservé à l'administra
 }
 const baSel = new Set();
 function bugAdminChan() {
-  const beta = document.documentElement.classList.contains("is-beta");
+  const beta = isBeta();
   $("#ba-chan").textContent = beta ? "Vous êtes sur la version BÊTA (visible par vous seul). Les utilisateurs ont la version publique." : "Vous êtes sur la version PUBLIQUE (celle des utilisateurs). La version bêta, avec les nouveautés, est à part.";
   $("#ba-chan-link").textContent = beta ? "Ouvrir la version publique" : "Ouvrir la version bêta";
   $("#ba-chan-link").href = beta ? baseUrl() : baseUrl() + "beta/";
@@ -2885,7 +2886,8 @@ function bugAdminRender() {
   $("#ba-all").textContent = window.ratTr(baSel.size === bugList.length && bugList.length ? "Tout désélectionner" : "Tout sélectionner");
   $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item ba-it"><label class="chk"><input type="checkbox" data-ba="${esc(b.id)}"${baSel.has(b.id) ? " checked" : ""}><span><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><br><span data-notr>${esc(b.text)}</span><br><small class="muted" data-notr>${esc(b.tech)}</small></span></label><button type="button" class="linkbtn" data-ba-del="${esc(b.id)}">Supprimer</button></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
 }
-async function bugAdminLoad() { try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} { const adm = lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; } $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
+function devVis() { const adm = isBeta() && lsGet("rat-admin") === "1"; $("#home-dev").hidden = !adm; $("#home-dev-h").hidden = !adm; }
+async function bugAdminLoad() { if (!isBeta()) return; try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} devVis(); $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
 $("#ba-refresh").onclick = bugAdminLoad;
 $("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
 $("#ba-all").onclick = () => { if (baSel.size === bugList.length) baSel.clear(); else bugList.forEach(b => baSel.add(b.id)); bugAdminRender(); };
