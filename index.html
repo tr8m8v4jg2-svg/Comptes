@@ -659,5 +659,6 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
 /* le français (langue des sources) n'a besoin d'aucune table de traduction : on évite ~160 Ko de script */
 var f=l==="fr"?["i18n.js","content.js"]:["i18n-data.js","i18n.js","content.js","content-"+l+".js"];f.push("app.js");f.forEach(function(s){document.write('<script src="'+s+'"><\/script>')})})()</script>
 <script src="emo.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

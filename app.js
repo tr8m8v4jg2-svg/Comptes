@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.38";
+const APP_VERSION = "0.26120411";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
