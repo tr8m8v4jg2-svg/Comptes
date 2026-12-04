@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120419";
+const APP_VERSION = "0.26120420";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -739,6 +739,15 @@ const heroIds = () => {                                                         
   try { const v = JSON.parse(localStorage.getItem("rat-hero") || "null"), ok = Array.isArray(v) ? v.filter(id => state.accounts.some(a => a.id === id)) : []; return ok.length ? ok : null; } catch (_) { return null; }
 };
 let selAcc = null;                                                                 // compte dont le détail est affiché (touché en haut de l'accueil)
+/* « Solde à venir » (comme Crédit Agricole) : solde une fois passées les opérations déjà enregistrées mais pas encore arrivées */
+function avenirHtml(a, f) {
+  const t0 = today(), cur = accountBalance(state, a.id, t0);
+  if (f.balanceNow !== cur) return "";                                           // période passée ou future affichée : pas concerné
+  const fut = state.transactions.filter(t => t.account === a.id && t.date > t0), n = fut.length;
+  if (!n) return "";
+  const end = accountBalance(state, a.id), d = round2(end - cur);
+  return `<div class="fc-line avenir"><span>Solde à venir <small>${n} opération${n > 1 ? "s" : ""} · ${d > 0 ? "+" : ""}${eur(d)}</small></span><b class="${end < 0 ? "neg" : ""}">${eur(end)}</b></div>`;
+}
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
@@ -760,11 +769,12 @@ function renderForecast() {
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
     if (a.kind === "epargne") return `<div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
-      ${interestHtml(a, f.balanceNow)}${goalHtml(a, f.balanceNow)}</div>`;
+      ${avenirHtml(a, f)}${interestHtml(a, f.balanceNow)}${goalHtml(a, f.balanceNow)}</div>`;
     const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
+      ${avenirHtml(a, f)}
       <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
