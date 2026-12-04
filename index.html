@@ -435,7 +435,8 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
       </select>
     </label>
     <label>Solde initial (<span class="cur">€</span>)<input name="opening" type="number" step="0.01" value="0" inputmode="decimal"></label>
-    <label id="row-goal" hidden>Objectif d'épargne à atteindre au 31/12 (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
+    <label id="row-goal" hidden>Montant à atteindre (<span class="cur">€</span>)<input name="goal" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Ex. 5000"></label>
+    <label id="row-goaldate" hidden>Date à laquelle atteindre l'objectif<input name="goalDate" type="date"><small class="muted">Facultatif : sans date, c'est le 31 décembre de cette année. L'appli calcule ce qu'il faut épargner chaque mois.</small></label>
     <button type="button" class="btn ghost" id="acc-share" hidden style="width:100%;margin-top:14px">👥 Partager ce compte</button>
     <div class="actions">
       <button type="button" class="btn ghost" id="acc-cancel">Annuler</button>
