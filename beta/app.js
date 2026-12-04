@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120439";
+const APP_VERSION = "0.26120440";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1158,7 +1158,7 @@ $("#inv-send").onclick = async () => {
 };
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
-  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + c.map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + c.filter(s => !s.beta || isBeta()).map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
 }
 function renderAbout() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
