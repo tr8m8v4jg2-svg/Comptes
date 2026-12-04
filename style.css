@@ -561,3 +561,11 @@ html.beta-lock body>*:not(#beta-block):not(script),html.beta-lock.gated body>*:n
 html.beta-lock body>#beta-block#beta-block{display:flex!important;position:fixed;inset:0;z-index:2147483647;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b3d33;color:#fff;font-family:system-ui,sans-serif}
 #beta-block a{color:#fff;text-decoration:underline;font-weight:700}
 .goal .goalmo{margin-top:6px}.goal .goalmo b{color:var(--accent,#00614f)}
+.projets{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line,#d5e3de)}
+.projets .proj{padding:10px 0;border-top:1px solid var(--line,#e3ece8);cursor:pointer}
+.projets .proj:first-of-type{border-top:0}
+.projets .pn{font-weight:700}
+.projets .goalmo.tot{margin-top:6px;padding-top:8px;border-top:1px solid var(--line,#e3ece8)}
+.modal .actions #proj-del{margin-right:auto;color:#cf4040}
+.projets>.fc-line:first-child{align-items:center}
+.projets .linkbtn[data-proj-add]{color:#00614f;font-weight:700;text-decoration:none;background:#e0f1ec;border:0;border-radius:999px;padding:4px 14px;min-height:36px}
