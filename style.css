@@ -582,3 +582,7 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 .linkbtn.pressed,.chip-f.pressed{transform:scale(.92);filter:brightness(.82)}
 @media (prefers-reduced-motion:reduce){.pressed,button:active{transform:none!important}button,.srow,.card{transition:filter .1s,background-color .1s}}
 .ver-foot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;color:rgba(255,255,255,.65);font-size:12px;letter-spacing:.03em;pointer-events:none}
+
+/* Compte épargne : taux d'intérêt */
+.ratein{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted,#5b7a72)}
+.ratein input{width:5.2em;padding:6px 8px;border:1px solid rgba(0,0,0,.18);border-radius:10px;font:inherit;text-align:right;background:var(--card,#fff);color:inherit}
