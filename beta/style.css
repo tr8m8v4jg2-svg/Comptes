@@ -555,3 +555,8 @@ img{-webkit-user-drag:none}
 .btn:disabled{opacity:.45}
 /* Version bêta (réservée au développeur) : bandeau discret en haut à gauche */
 html.is-beta body::before{content:"BÊTA";position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 2px);left:50%;transform:translateX(-50%);background:#d9822b;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;padding:3px 8px;border-radius:0 0 8px 8px;pointer-events:none}
+/* Bêta verrouillée tant que le compte développeur n'est pas reconnu */
+#beta-block{display:none}
+html.beta-lock body>*:not(#beta-block):not(script),html.beta-lock.gated body>*:not(#beta-block):not(script){display:none!important}
+html.beta-lock body>#beta-block#beta-block{display:flex!important;position:fixed;inset:0;z-index:2147483647;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b3d33;color:#fff;font-family:system-ui,sans-serif}
+#beta-block a{color:#fff;text-decoration:underline;font-weight:700}
