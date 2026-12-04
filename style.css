@@ -673,3 +673,4 @@ html:not(.is-beta) .tabs [data-view="tools"],html:not(.is-beta) #view-tools{disp
 .tl-sp-list{list-style:none;margin:10px 0 0;padding:0}
 .tl-sp-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px}
 .tl-sp-list button{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:4px 10px;cursor:pointer}
+body:has(#view-tools.active) .fab{display:none}
