@@ -13,5 +13,5 @@ window.RAT_NEWS = {
     { t: "Listes déroulantes", d: "Retouchez la liste (ou touchez ailleurs) pour la refermer." },
     { t: "Graphique Évolution", d: "Touchez une barre verte ou rouge pour voir son montant." }
   ],
-  fixes: ["Les onglets du bas ne flottent plus au-dessus du clavier : ils se cachent pendant la saisie.", "Les bugs d'affichage remontés ont été corrigés.", "L'application est pour l'instant en français et en euros."]
+  fixes: ["L'onglet Opérations : la bascule « Opérations | Récurrentes » et les filtres occupent maintenant toute la largeur, sans case vide.", "Les onglets du bas ne flottent plus au-dessus du clavier : ils se cachent pendant la saisie.", "Les bugs d'affichage remontés ont été corrigés.", "L'application est pour l'instant en français et en euros."]
 };

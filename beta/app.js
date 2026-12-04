@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120437";
+const APP_VERSION = "0.26120438";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1175,6 +1175,7 @@ function showPane(p) {
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
+  if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
@@ -3084,7 +3085,20 @@ function devVis() {                                                   // groupe 
     $("#home-bugadmin").hidden = !(ok && isBeta() && lsGet("rat-admin") === "1");
   });
 }
-async function bugAdminLoad() { if (!isBeta()) return; try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} devVis(); $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
+async function bugAdminLoad() { if (!isBeta()) return; try { const l = await bugFetch(); if (l) { bugList = l; lsSet("rat-admin", "1"); } } catch (e) {} devVis(); devCheck().then(baBadge); $("#home-bugadmin-sub").textContent = bugList.length ? bugList.length + " " + window.ratTr("en attente") : window.ratTr("Signalements des utilisateurs"); if (curPane === "bugadmin") bugAdminRender(); }
+/* Pastille « nouveau signalement » : réservée au compte développeur (version bêta) */
+const baSeenGet = () => { try { return new Set(JSON.parse(lsGet("rat-ba-seen") || "[]")); } catch (e) { return new Set(); } };
+let baNotified = null;
+function baBadge() {
+  const on = devOk && isBeta() && lsGet("rat-admin") === "1", seen = baSeenGet(), n = on ? bugList.filter(b => !seen.has(b.id)).length : 0;
+  const dot = $("#ba-dot"); if (dot) { dot.hidden = !n; dot.textContent = n > 9 ? "9+" : String(n); }
+  const row = $("#home-bugadmin-new"); if (row) { row.hidden = !n; row.textContent = n + " nouveau" + (n > 1 ? "x" : ""); }
+  try { if (navigator.setAppBadge) { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {}
+  if (on) { if (baNotified !== null && n > baNotified) toast(n - baNotified > 1 ? "Nouveaux signalements d'utilisateurs" : "Nouveau signalement d'un utilisateur"); baNotified = n; }
+}
+function baMarkSeen() { lsSet("rat-ba-seen", JSON.stringify(bugList.map(b => b.id))); baBadge(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } });
+setInterval(() => { if (!document.hidden && !gated && isBeta()) { window.__baAt = Date.now(); bugAdminLoad(); } }, 180000);
 $("#ba-refresh").onclick = bugAdminLoad;
 $("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; if (!id) return; if (e.target.checked) baSel.add(id); else baSel.delete(id); bugAdminRender(); });
 $("#ba-all").onclick = () => { if (baSel.size === bugList.length) baSel.clear(); else bugList.forEach(b => baSel.add(b.id)); bugAdminRender(); };

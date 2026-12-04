@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rat d'Or Bêta</title>
@@ -62,7 +62,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
-  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
+  <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-recurrents.png" alt=""></span><span class="m" data-m="budgets"><img src="mascot-budgets.png" alt=""></span></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -166,7 +166,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="scard"><button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b>Compte &amp; synchronisation</b><small id="home-acct-sub"></small></span></button><button type="button" class="srow" id="home-logout" hidden><i class="sic" style="background:#cf4040">↪</i><span><b>Se déconnecter</b><small id="home-logout-sub"></small></span></button></div>
       <h3 class="sgrp">Application</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois, devise</small></span></button>
+        <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois</small></span></button>
         <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small>Choisir et ranger mes outils</small></span></button>
         <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>iPhone, iPad, Android</small></span></button>
       </div>
@@ -185,7 +185,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
       </div>
 <h3 class="sgrp" id="home-dev-h" hidden>Développeur</h3>
-      <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin" hidden><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span></button></div>
+      <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin" hidden><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span><em class="ba-new" id="home-bugadmin-new" hidden></em></button></div>
     </div>
     <div class="spane" data-pane="compte" hidden>
 <span class="state" id="acct-state" hidden></span>
@@ -215,7 +215,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="outils" hidden>
       <h3 class="sgrp">Mes outils</h3>
-      <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Les flèches changent leur ordre (vous pouvez aussi garder le doigt appuyé sur un outil, dans l'onglet Outils, puis le glisser).</p>
+      <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Pour changer l'ordre, gardez le doigt appuyé sur un outil, dans l'onglet Outils, puis glissez-le : sa place est mémorisée.</p>
       <div id="tools-pick"></div>
     </div>
     <div class="spane" data-pane="affichage" hidden>
