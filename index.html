@@ -15,9 +15,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
+<script>/* Version bêta : réservée au développeur (compte vérifié par empreinte, l'adresse n'apparaît pas dans le code) */
+(function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;R.classList.add("beta-lock");
+try{var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";
+if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")R.classList.remove("beta-lock")})}catch(_){}})();</script>
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
+<div id="beta-block"><div><h2>Version bêta</h2><p>Cette version est réservée au développeur de l'application.</p><p>Si c'est vous : connectez-vous d'abord dans l'application publique avec votre compte, puis revenez ici.</p><p><a href="../">Ouvrir l'application</a></p></div></div>
 <div id="lock" hidden>
   <div class="lock-box">
     <img class="lock-logo" src="icon-192.png" alt="" width="88" height="88">
