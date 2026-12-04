@@ -14,7 +14,7 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try{var _l=localStorage.getItem("rat-lang");if(_l&&_l!=="fr"){document.documentElement.classList.add("i18n-pending");setTimeout(function(){document.documentElement.classList.remove("i18n-pending")},3000)}}catch(e){}</script>
+<script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
@@ -198,10 +198,6 @@
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
     <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
     <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
-      <h3 class="sgrp">Langue</h3>
-      <label class="field rowfield">Langue de l'appli
-        <select id="in-lang" data-notr><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="es">Español</option></select>
-      </label>
       <h3 class="sgrp">Devise</h3>
       <label class="field rowfield">Affichage des montants
         <select id="in-cur"><option value="EUR">€ Euro</option><option value="USD">$ Dollar</option><option value="GBP">£ Livre sterling</option></select>
@@ -299,6 +295,7 @@
         <p class="muted small" style="margin-top:0" id="ba-info"></p>
         <div class="stack"><button type="button" class="btn" id="ba-copy">Copier la sélection</button><button type="button" class="btn ghost" id="ba-clear">Supprimer la sélection</button><button type="button" class="btn ghost" id="ba-all">Tout sélectionner</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button></div>
       </div>
+      <div class="panel"><p class="muted small" style="margin-top:0" id="ba-chan"></p><div class="stack"><a class="btn ghost" id="ba-chan-link" href="#">Ouvrir</a></div></div>
       <div class="scard about-sec" id="ba-list"></div>
     </div>
     <div class="spane" data-pane="stockage" hidden>
@@ -650,9 +647,9 @@
 </div>
 
 <div id="toast" class="toast" hidden></div>
-<script>(function(){var l="";try{l=localStorage.getItem("rat-lang")||""}catch(e){}if(!/^(fr|en|de|it|es)$/.test(l)){l=String(navigator.language||"fr").slice(0,2).toLowerCase();if(!/^(en|de|it|es)$/.test(l))l="fr"}
-/* le français (langue des sources) n'a besoin d'aucune table de traduction : on évite ~160 Ko de script */
-var f=l==="fr"?["i18n.js","content.js"]:["i18n-data.js","i18n.js","content.js","content-"+l+".js"];f.push("app.js");f.forEach(function(s){document.write('<script src="'+s+'"><\/script>')})})()</script>
+<script src="i18n.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
 <script src="emo.js"></script>
 </body>
 </html>

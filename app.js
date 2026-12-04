@@ -640,7 +640,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26.12.03.38";
+const APP_VERSION = "0.26.12.04.01";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -670,7 +670,7 @@ function render() {
   $("#total").textContent = eur(totalBalance(state, today()));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
-  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); $("#in-lang").value = curLang(); applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-cur").value = curCode(); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
 }
@@ -1032,7 +1032,8 @@ $("#guide").addEventListener("click", e => {
 });
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
 // Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
-const appLink = () => location.origin + location.pathname.replace(/index\.html$/, "");
+const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, "");   // adresse publique (même depuis la version bêta)
+const appLink = () => baseUrl();
 const appInviteMsg = () => {
   const T = window.ratTr;
   return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" +
@@ -1069,7 +1070,6 @@ function showPane(p) {
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#in-lang").onchange = e => { window.ratSetLang(e.target.value); location.reload(); };
 $("#in-cur").onchange = e => { state.settings.currency = e.target.value; save(); render(); toast("Devise : " + CURS[curCode()]); };
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
@@ -1908,7 +1908,7 @@ async function fbPost(url, body) {
 const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
 // Mot de passe oublié : l'e-mail renvoie vers la page Firebase ; le lien « Continuer » ramène ensuite dans l'appli (sans lui, la demande part quand même)
 async function resetMail(email) {
-  const cont = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const cont = baseUrl();
   try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: cont }); }
   catch (e) { if (/connexion internet/.test(e.message)) throw e; await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); }
 }
@@ -2797,7 +2797,7 @@ $("#form-share-new").onsubmit = async e => {
 $("#si-close").onclick = () => dlgShI.close();
 const inviteMsg = () => {
   const code = $("#si-code").textContent.replace(/[\s-]/g, ""), pretty = $("#si-code").textContent.replace("\n", "-");
-  const link = location.origin + location.pathname + "#invite=" + code;
+  const link = baseUrl() + "#invite=" + code;
   return window.ratTr("Je t'invite à partager le compte « {1} » dans Rat d'Or. Ouvre ce lien et connecte-toi avec ton compte ({2}) :").replace("{1}", $("#si-acc").textContent).replace("{2}", $("#si-who").textContent) + "\n" + link + "\n" + window.ratTr("Si le lien ne s'ouvre pas dans l'appli, code d'invitation :") + " " + pretty;
 };
 $("#si-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(inviteMsg()); };
@@ -2846,7 +2846,7 @@ $("#share-list").addEventListener("click", async e => {
 });
 
 /* ===================== Boîte à signalements ===================== */
-const bugTech = () => "v" + APP_VERSION + " · " + (((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) ? "appli installée" : "navigateur") + " · " + (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Macintosh|Linux)/) || ["?"])[0] + " · " + innerWidth + "×" + innerHeight + " · " + (localStorage.getItem("rat-lang") || "fr");
+const bugTech = () => "v" + APP_VERSION + " · " + (((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) ? "appli installée" : "navigateur") + " · " + (navigator.userAgent.match(/(iPhone|iPad|Android[^;)]*|Windows|Macintosh|Linux)/) || ["?"])[0] + " · " + innerWidth + "×" + innerHeight + (document.documentElement.classList.contains("is-beta") ? " · bêta" : "");
 const bugPayload = () => ({ type: $("#bug-type").value, text: $("#bug-text").value.trim().slice(0, 1000), tech: $("#bug-tech").checked ? bugTech() : "" });
 $("#bug-copy").onclick = async () => { const p = bugPayload(); try { await navigator.clipboard.writeText("[" + p.type + "] " + p.text + (p.tech ? "\n" + p.tech : "")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
 $("#form-bug").onsubmit = async e => {
@@ -2871,7 +2871,14 @@ async function bugFetch() {                         // réservé à l'administra
   return (d.documents || []).map(x => { const f = x.fields || {}, s = k => (f[k] || {}).stringValue || ""; return { id: x.name.split("/").pop(), type: s("type"), text: s("text"), tech: s("tech"), at: Number((f.at || {}).integerValue || 0) }; }).sort((a, b) => a.at - b.at);
 }
 const baSel = new Set();
+function bugAdminChan() {
+  const beta = document.documentElement.classList.contains("is-beta");
+  $("#ba-chan").textContent = beta ? "Vous êtes sur la version BÊTA (visible par vous seul). Les utilisateurs ont la version publique." : "Vous êtes sur la version PUBLIQUE (celle des utilisateurs). La version bêta, avec les nouveautés, est à part.";
+  $("#ba-chan-link").textContent = beta ? "Ouvrir la version publique" : "Ouvrir la version bêta";
+  $("#ba-chan-link").href = beta ? baseUrl() : baseUrl() + "beta/";
+}
 function bugAdminRender() {
+  bugAdminChan();
   for (const id of [...baSel]) if (!bugList.some(b => b.id === id)) baSel.delete(id);
   $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente") + " · " + baSel.size + " " + window.ratTr("sélectionné(s)");
   $("#ba-copy").disabled = $("#ba-clear").disabled = !baSel.size;

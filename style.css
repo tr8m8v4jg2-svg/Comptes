@@ -553,3 +553,5 @@ img{-webkit-user-drag:none}
 .ba-it .chk{flex:1;min-width:0;word-break:break-word}
 .ba-it .linkbtn{flex:none;color:#cf4040}
 .btn:disabled{opacity:.45}
+/* Version bêta (réservée au développeur) : bandeau discret en haut à gauche */
+html.is-beta body::before{content:"BÊTA";position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 2px);left:50%;transform:translateX(-50%);background:#d9822b;color:#fff;font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;padding:3px 8px;border-radius:0 0 8px 8px;pointer-events:none}
