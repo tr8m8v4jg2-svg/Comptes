@@ -122,7 +122,8 @@ chk();setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}ca
   <section id="view-transactions" class="view">
     <div class="filters">
       <input type="search" id="f-search" placeholder="Rechercher…">
-      <select id="f-account"></select>
+      <div id="f-acc-chips" class="acc-chips" role="group" aria-label="Compte"></div>
+      <select id="f-account" hidden></select>
       <select id="f-category"></select>
       <select id="f-period"><option value="period">Période affichée</option><option value="all">Toutes les périodes</option></select>
     </div>

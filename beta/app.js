@@ -648,7 +648,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120424";
+const APP_VERSION = "0.26120425";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -912,12 +912,23 @@ function renderSuivi() {
 }
 $("#s-range").addEventListener("change", renderSuivi);
 
+const KIND_ICON = { courant: "💳", epargne: "🐷", carte: "💳", especes: "💶", invest: "📈" };
+function renderAccChips() {                                          // comptes à toucher (au lieu d'une liste déroulante) : touchez un compte pour ne voir que lui, retouchez pour tout revoir
+  const box = $("#f-acc-chips"), cur = $("#f-account").value;
+  box.innerHTML = state.accounts.map(a => `<button type="button" class="acc-chip${a.id === cur ? " on" : ""}" data-fa="${a.id}" aria-pressed="${a.id === cur}"><span class="ci" aria-hidden="true">${KIND_ICON[a.kind] || "💳"}</span><span class="cn" data-notr>${esc(a.name)}</span></button>`).join("");
+}
+$("#f-acc-chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-fa]"); if (!b) return;
+  const sel = $("#f-account"); sel.value = sel.value === b.dataset.fa ? "" : b.dataset.fa;
+  renderAccChips(); renderTransactions();
+});
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
   const va = fa.value, vc = fc.value;
   fa.innerHTML = `<option value="">Tous les comptes</option>` + state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   fc.innerHTML = `<option value="">Toutes catégories</option>` + [...sortedCats(), TRANSFER].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   fa.value = va; fc.value = vc;
+  renderAccChips();
 }
 
 let onlyOpen = false, onlyHidden = false, selMode = false; const selIds = new Set();
@@ -928,7 +939,7 @@ const byBadge = t => byRecent(t) ? `<span class="by" title="${esc(t.by)}" aria-l
 const byAgo = t => byRecent(t) ? ` · <span class="by-ago">${agoTxt(t.at)}</span>` : "";   // « il y a 2 min » : seulement pendant les 24 premières heures
 let me0 = "";
 function renderTransactions() {
-  me0 = meId();
+  me0 = meId(); renderAccChips();
   const q = $("#f-search").value.trim().toLowerCase();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const list = state.transactions
@@ -1232,7 +1243,12 @@ function openTx(tx) {
     formTx.amount.value = Math.abs(tx.amount);
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
     fillTxCats(tx.category);
-  } else formTx.date.value = today();
+  } else {
+    formTx.date.value = today();
+    const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings"), fa = $("#f-account").value;
+    const pre = onOps && fa ? fa : (document.querySelector("#view-dashboard.active") ? selAcc : null);     // le compte déjà choisi est proposé par défaut
+    if (pre && state.accounts.some(a => a.id === pre)) formTx.account.value = pre;
+  }
   syncTxType();
   formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
   $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
