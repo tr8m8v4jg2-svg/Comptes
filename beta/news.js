@@ -1,6 +1,6 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir. */
 window.RAT_NEWS = {
-  id: "2026-12-10",
+  id: "2026-12-11",
   title: "Rat d'Or a été mis à jour",
   items: [
     { t: "Épargne plus compacte", d: "Dans l'onglet Épargne, chaque compte se réduit à son nom et son solde : touchez-le pour voir le détail. Les boutons Opérations | Récurrentes | Budgets restent en haut de la page Opérations." },

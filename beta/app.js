@@ -1295,7 +1295,7 @@ function renderQuick() {
     if (isTransfer(t) || t.recurId || t.date > today()) continue;
     const k = t.label.trim().toLowerCase();                                  // un seul bouton par libellé : sa dernière utilisation
     if (seen.has(k)) continue; seen.add(k); items.push(t);
-    if (items.length === 20) break;
+    if (items.length === 10) break;
   }
   const box = $("#tx-quick");
   box.hidden = !items.length || !!editingTx;
