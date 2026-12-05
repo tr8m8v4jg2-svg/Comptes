@@ -100,6 +100,13 @@ window.RAT_CONTENT.fr = {
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
       "Les taux de change viennent de la Banque centrale européenne et sont mis à jour chaque nuit. Les résultats sont des estimations indicatives."] },
+    { i: "💳", t: "Enregistrer mes paiements Apple Pay (iPhone)", p: [
+      "Chaque paiement fait avec Apple Pay peut s'ajouter tout seul dans Rat d'Or grâce à l'appli <b>Raccourcis</b> de l'iPhone (iOS 17 ou plus récent). À faire une seule fois.",
+      "1. Ouvrez <b>Raccourcis › Automatisation › + › Transaction</b> et choisissez vos cartes. Puis <b>Exécuter immédiatement</b> et touchez Suivant.",
+      "2. Ajoutez l'action <b>Ouvrir les URL</b> avec ce texte, en touchant les mots entre crochets pour les remplacer par les variables du paiement (Montant, Commerçant) : <br><b>https://tr8m8v4jg2-svg.github.io/Comptes/?pay=1&amp;montant=[Montant]&amp;libelle=[Commerçant]&amp;compte=Courant</b>",
+      "3. Remplacez « Courant » par le nom exact du compte à utiliser (sans « &compte=… », c'est le premier compte hors épargne). Ajoutez « &amp;type=in » pour un remboursement reçu.",
+      "À chaque paiement, Rat d'Or s'ouvre, ajoute l'opération du jour dans la catégorie « à associer à un budget » et affiche une confirmation. Un même paiement n'est jamais ajouté deux fois.",
+      "Vous n'avez rien d'autre à faire : touchez simplement l'opération plus tard pour lui choisir son budget."], beta: true },
     { i: "📲", t: "Installer l'appli", p: [
       "<b>iPhone / iPad :</b> ouvrez le site dans Safari, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Android :</b> ouvrez le site dans Chrome, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",

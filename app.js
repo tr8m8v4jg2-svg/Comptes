@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120454";
+const APP_VERSION = "0.26120455";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3083,6 +3083,39 @@ $("#si-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponen
 $("#si-wa").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(inviteMsg()), "_blank", "noopener"); };
 $("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: inviteMsg() }); } catch (e) {} };
 $("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText(inviteMsg()); toast("Message copié"); } catch (e) { toast("Copiez le code à la main"); } };
+/* Paiement mobile (Raccourcis iOS) : ?pay=1&montant=12,50&libelle=Netflix&compte=Courant → l'opération est ajoutée toute seule à l'ouverture */
+(function () {
+  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  if (!q.get("pay")) return;
+  const rec = { m: q.get("montant") || q.get("amount") || "", l: q.get("libelle") || q.get("label") || "", c: q.get("compte") || "", t: q.get("type") || "", r: q.get("ref") || "", at: Date.now() };
+  try { const l = JSON.parse(localStorage.getItem("rat-pay-pending") || "[]"); l.push(rec); localStorage.setItem("rat-pay-pending", JSON.stringify(l.slice(-20))); } catch (e) {}
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+})();
+function parsePayAmount(s) {
+  let v = String(s || "").replace(/[\u00a0\u202f\s€$£]/g, "").replace(/[^0-9,.\-]/g, "");
+  if (v.includes(",") && v.includes(".")) v = v.lastIndexOf(",") > v.lastIndexOf(".") ? v.replace(/\./g, "").replace(",", ".") : v.replace(/,/g, "");
+  else v = v.replace(",", ".");
+  const n = parseFloat(v); return isFinite(n) ? Math.abs(round2(n)) : 0;
+}
+function processPay() {
+  let list = []; try { list = JSON.parse(localStorage.getItem("rat-pay-pending") || "[]"); } catch (e) {}
+  if (!list.length || gated || document.documentElement.classList.contains("locked") || !state || !state.accounts.length) return;
+  try { localStorage.removeItem("rat-pay-pending"); } catch (e) {}
+  let done = [], seen = []; try { seen = JSON.parse(localStorage.getItem("rat-pay-seen") || "[]"); } catch (e) {}
+  for (const r of list) {
+    const amt = parsePayAmount(r.m); if (!amt) continue;
+    const label = (r.l || "").trim().slice(0, 80) || "Paiement mobile", key = r.r || [amt, label.toLowerCase(), Math.floor(r.at / 120000)].join("|");
+    if (seen.includes(key)) continue; seen.push(key);
+    const wanted = (r.c || "").trim().toLowerCase();
+    const acc = state.accounts.find(x => wanted && x.name.trim().toLowerCase() === wanted) || state.accounts.find(x => x.kind !== "epargne") || state.accounts[0];
+    const income = /^(in|entree|entrée|revenu|credit|crédit)$/i.test(r.t || "");
+    state.transactions.push({ id: uid(), date: today(), label, account: acc.id, category: income ? "Salaire" : NOCAT, amount: income ? amt : -amt, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) });
+    done.push(`${label} ${income ? "+" : "−"}${eur(amt)}`);
+  }
+  try { localStorage.setItem("rat-pay-seen", JSON.stringify(seen.slice(-50))); } catch (e) {}
+  if (done.length) { save(); render(); toast(done.length === 1 ? `Paiement ajouté : ${done[0]}` : `${done.length} paiements ajoutés`); }
+}
+setTimeout(processPay, 1200); setInterval(processPay, 2500);
 /* Lien d'invitation reçu : #invite=CODE → ouvre « Rejoindre » avec le code prérempli */
 (function () {
   const m = /[#&]invite=([A-Za-z0-9-]{20,40})/.exec(location.hash || "");
