@@ -5,7 +5,7 @@ window.RAT_CONTENT.fr = {
     intro: "Rat d'Or est votre carnet de comptes personnel. Il est né d'une idée simple : suivre son argent en un coup d'œil, sans publicité, sans revendre ses données et sans dépendre d'une banque. Vous gardez la main sur tout.",
     why: [
       ["Simple", "Comptes, opérations, budgets, récurrents, épargne : l'essentiel, présenté clairement, pensé pour le téléphone et la tablette. En français et en euros."],
-      ["Privé", "Vos chiffres vous appartiennent. Aucune publicité, aucun outil de suivi, aucune revente."],
+      ["Privé", "Vos chiffres vous appartiennent. Aucune publicité, aucun pistage, aucune revente."],
       ["Partout", "Même compte sur votre téléphone et votre tablette. L'appli fonctionne aussi sans connexion internet."],
       ["Toujours à jour", "L'appli se met à jour automatiquement, et une fenêtre « Nouveautés » vous explique chaque changement."]
     ],
@@ -15,7 +15,7 @@ window.RAT_CONTENT.fr = {
       ["🔑 Une clé que vous seul détenez", "La clé est protégée par votre mot de passe (renforcé par 250 000 calculs, ce qui rend les attaques par essais extrêmement lentes) et par un code de récupération personnel, affiché une seule fois à la création du compte."],
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
       ["🔒 Verrouillage de l'appli", "Face ID, code de l'iPhone ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
-      ["📵 Aucun pistage", "Pas de publicité, pas de statistiques d'usage, pas de revente. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
+      ["📵 Aucun pistage", "Pas de publicité, pas de revente. Seul un compteur anonyme (+1 par jour et par appareil, sans nom ni donnée) indique combien de personnes ouvrent Rat d'Or. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
@@ -65,10 +65,10 @@ window.RAT_CONTENT.fr = {
       "L'accueil résume la période : revenus, dépenses, solde, dépenses par catégorie et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>revenus</b> (moitié gauche) ou ses <b>dépenses</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Préférences.",
-      "Le <b>jour de début de période</b> se règle dans Réglages › Préférences : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
+      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période.",
+      "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", t: "Import, export et sauvegardes", p: [
-      "<b>Importer un CSV bancaire</b> (Réglages › Stockage & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
+      "<b>Importer un CSV bancaire</b> (Réglages › Import, export & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans Fichiers pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sécurité)."] },
@@ -83,7 +83,7 @@ window.RAT_CONTENT.fr = {
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Sécurité › Mon compte."] },
     { i: "👥", t: "Partager un compte", p: [
-      "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Confidentialité & partage</b>. Vos autres comptes restent privés.",
+      "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
       "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",

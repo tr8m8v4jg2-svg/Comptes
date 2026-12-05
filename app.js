@@ -122,7 +122,7 @@ function materialize(state, today) {
     for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
       const k = r.id + ":" + d;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
-        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id };
+        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
       } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
       n++;
@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120449";
+const APP_VERSION = "0.26120476";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -703,7 +703,8 @@ function projectsOf(a) {
 function projInfo(a, p, bal, d = new Date()) {
   const target = p.target || 0, ds = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : d.getFullYear() + "-12-31";
   const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
-  const saved = p.saved == null ? (projectsOf(a).length === 1 ? Math.max(0, bal) : 0) : p.saved;
+  const linked = round2(state.transactions.filter(t => t.projId === p.id && t.account === a.id && t.amount > 0 && t.date <= today()).reduce((s, t) => s + t.amount, 0));   // virements rattachés au projet
+  const saved = p.saved == null && projectsOf(a).length === 1 ? Math.max(0, bal) : round2((p.saved || 0) + linked);
   const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
   return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
@@ -733,7 +734,7 @@ function goalHtml(a, bal) {
   const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
   return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
     (ps.length ? ps.map(({ p, g }) => `<div class="proj" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
-      <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
+      <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
       <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
       ${g.left <= 0 ? `<div class="fc-line goalmo"><span>Projet atteint, bravo !</span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
     : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
@@ -797,7 +798,7 @@ function renderForecast() {
 
 
 /* ===================== Onglet Épargne : tout pour gérer ses comptes d'épargne ===================== */
-const savOpen = new Set();
+const savOpen = new Set(); let savPage = 0;
 function renderSavings() {
   const root = $("#sav-root"); if (!root) return;
   const sv = state.accounts.filter(a => a.kind === "epargne"), t0 = today();
@@ -806,7 +807,9 @@ function renderSavings() {
     return;
   }
   const bal = a => accountBalance(state, a.id, t0), tot = round2(sv.reduce((s, a) => s + bal(a), 0));
-  const last = state.transactions.filter(t => sv.some(a => a.id === t.account) && !t.hidden).sort((x, y) => y.date.localeCompare(x.date) || created(y) - created(x) || (y.id > x.id ? 1 : -1)).slice(0, 6);
+  const last = state.transactions.filter(t => sv.some(a => a.id === t.account) && !t.hidden).sort((x, y) => y.date.localeCompare(x.date) || created(y) - created(x) || (y.id > x.id ? 1 : -1));
+  const pages = Math.max(1, Math.ceil(last.length / 10)); savPage = Math.min(savPage, pages - 1);
+  const shown = last.slice(savPage * 10, savPage * 10 + 10);
   root.innerHTML = `<h2>Épargne</h2>
     <div class="fc sav-total"><div class="fc-head"><b>Épargne totale</b><b>${eur(tot)}</b></div></div>
     <div class="row sav-actions"><button class="btn" type="button" data-sav-vir>⇄ Virement vers l'épargne</button><button class="btn ghost" type="button" data-sav-new>+ Compte épargne</button></div>` +
@@ -815,7 +818,7 @@ function renderSavings() {
       <div class="sav-body">${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
       <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}">Voir ses opérations</button></div></div></details>`; }).join("") +
     `<h3 class="sgrp">Dernières opérations d'épargne</h3>` +
-    (last.length ? `<ul class="tx-list sav-ops">${last.map(t => `<li data-edit-tx="${t.id}"><div class="pt-body"><div class="l"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")}</ul>` : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
+    (last.length ? `<ul class="tx-list sav-ops">${shown.map(t => `<li data-edit-tx="${t.id}"><div class="pt-body"><div class="l"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")}</ul>` + (pages > 1 ? `<div class="pager"><button type="button" data-sav-pg="-1"${savPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${savPage + 1} / ${pages}</span><button type="button" data-sav-pg="1"${savPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button></div>` : "") : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
 }
 {
   const root = $("#sav-root");
@@ -833,7 +836,8 @@ function renderSavings() {
     const ed = e.target.closest("[data-proj-edit]"); if (ed) return openProj(acc, ed.dataset.projEdit);
     if (e.target.closest("[data-sav-new]")) { openAcc(); formAcc.kind.value = "epargne"; syncGoalRow(); return; }
     const sed = e.target.closest("[data-sav-edit]"); if (sed) return openAcc(state.accounts.find(x => x.id === sed.dataset.savEdit));
-    if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; return; }
+    if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; fillVirCat(""); syncVirTo(""); return; }
+    const sp = e.target.closest("[data-sav-pg]"); if (sp && !sp.disabled) { savPage += +sp.dataset.savPg; renderSavings(); return; }
     const so = e.target.closest("[data-sav-ops]"); if (so) { $("#f-account").value = SAV; goTab("transactions"); setOpsMode("ops"); renderAccChips(); renderTransactions(); return; }
     const tx = e.target.closest("[data-edit-tx]"); if (tx) { const t = state.transactions.find(x => x.id === tx.dataset.editTx); if (t) openTx(t); }
   });
@@ -856,6 +860,8 @@ function renderDashboard() {
   const an = selAcc && (state.accounts.find(a => a.id === selAcc) || {}).name;
   $("#acc-actions").hidden = !!selAcc;
   $("#suivi-head").hidden = !!selAcc;
+  $("#cat-fold").style.display = selAcc ? "" : "none";
+  $("#trend-fold").style.display = selAcc ? "" : "none";   // pas de compte touché : pas de graphique de catégories
   $("#cat-title").innerHTML = "📊 Dépenses par catégorie" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   $("#trend-title").innerHTML = "📈 Évolution" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   renderSuivi();
@@ -1136,12 +1142,13 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", affichage: "Affichage & période", securite: "Sécurité", partage: "Comptes partagés", stockage: "Import, export & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
-  $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
-  $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
+  $("#home-acct-title").textContent = m && m.uid && m.email ? m.email : "Compte & synchronisation";
+  $("#home-acct-sub").textContent = m && m.uid ? "Synchronisé · compte & mot de passe" : "Non connecté";
+  $("#home-logout").hidden = !(m && m.uid);
   $("#home-about-sub").textContent = "Version " + APP_VERSION + (isBeta() ? " · bêta" : "");
 }
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
@@ -1295,7 +1302,7 @@ function renderQuick() {
     if (isTransfer(t) || t.recurId || t.date > today()) continue;
     const k = t.label.trim().toLowerCase();                                  // un seul bouton par libellé : sa dernière utilisation
     if (seen.has(k)) continue; seen.add(k); items.push(t);
-    if (items.length === 20) break;
+    if (items.length === 10) break;
   }
   const box = $("#tx-quick");
   box.hidden = !items.length || !!editingTx;
@@ -1327,6 +1334,7 @@ function openTx(tx) {
     const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings"), fa = $("#f-account").value;
     const pre = onOps && fa ? (fa === SAV ? (state.accounts.find(a => a.kind === "epargne") || {}).id : fa) : document.querySelector("#view-savings.active") ? (state.accounts.find(a => a.kind === "epargne") || {}).id : (document.querySelector("#view-dashboard.active") ? selAcc : null);     // le compte déjà choisi est proposé par défaut
     if (pre && state.accounts.some(a => a.id === pre)) formTx.account.value = pre;
+    fillTxCats();                                                              // les budgets proposés sont ceux du compte présélectionné
   }
   syncTxType();
   formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
@@ -1346,6 +1354,7 @@ formTx.querySelector("[name=type][value=transfer]").addEventListener("change", (
   if (label && label !== "Virement") formVir.label.value = label;
   if (date) formVir.date.value = date;
   formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
+  fillVirCat(""); syncVirTo("");
 });
 const syncTxType = () => { $("#row-cat").hidden = formTx.type.value !== "out"; };
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
@@ -1514,6 +1523,15 @@ function fillVirCat(keep) {                                                     
   formVir.cat.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   formVir.cat.value = list.includes(cur) ? cur : "";
 }
+function syncVirTo(keepProj) {                                                    // vers l'épargne : pas de budget, mais un projet du compte s'il y en a ; sinon l'inverse
+  const to = state.accounts.find(x => x.id === formVir.to.value), sav = !!to && to.kind === "epargne", ps = sav ? projectsOf(to) : [];
+  $("#row-vir-cat").hidden = sav; if (sav) formVir.cat.value = "";
+  const cur = keepProj !== undefined ? keepProj : formVir.proj.value;
+  formVir.proj.innerHTML = `<option value="">Aucun projet</option>` + ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  formVir.proj.value = ps.some(p => p.id === cur) ? cur : "";
+  $("#row-vir-proj").hidden = !ps.length;
+}
+formVir.to.addEventListener("change", () => syncVirTo());
 formVir.from.addEventListener("change", () => fillVirCat());
 function syncVir() { $("#row-vir-end").hidden = !formVir.freq.value; $("#lbl-vir-date").firstChild.textContent = formVir.freq.value ? "Premier virement le" : "Date"; }
 formVir.freq.addEventListener("change", syncVir);
@@ -1523,7 +1541,7 @@ function openVir(tx, rec) {
   const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   formVir.from.innerHTML = opts; formVir.to.innerHTML = opts;
   formVir.to.value = (state.accounts[1] || state.accounts[0]).id;
-  fillVirCat("");
+  fillVirCat(""); syncVirTo("");
   formVir.date.value = today(); formVir.label.value = "Virement";
   $("#vir-delete").hidden = !(tx || rec);
   $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis Opérations › Récurrentes
@@ -1532,7 +1550,7 @@ function openVir(tx, rec) {
     $("#vir-title").textContent = "Virement récurrent";
     formVir.amount.value = Math.abs(rec.amount); formVir.label.value = rec.label;
     formVir.from.value = rec.account; formVir.to.value = rec.to;
-    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) ? rec.category : "");
+    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) ? rec.category : ""); syncVirTo(rec.projId || "");
     $("#row-vir-freq").hidden = false;
   } else if (tx) {
     editingVir = tx; $("#vir-title").textContent = "Modifier le virement";
@@ -1540,7 +1558,7 @@ function openVir(tx, rec) {
     const f = pair.find(x => x.amount < 0), t = pair.find(x => x.amount > 0);
     formVir.amount.value = Math.abs(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
     if (f) formVir.from.value = f.account; if (t) formVir.to.value = t.account;
-    fillVirCat(realCat(tx.category) ? tx.category : "");
+    fillVirCat(realCat(tx.category) ? tx.category : ""); syncVirTo(tx.projId || "");
   }
   formVir.from.disabled = formVir.to.disabled = !!tx;
   syncVir();
@@ -1551,18 +1569,18 @@ $("#btn-transfer").onclick = () => state.accounts.length > 1 ? openVir() : toast
 $("#btn-add-vir").onclick = () => { if (state.accounts.length < 2) return toast("Créez d'abord un second compte"); openVir(); formVir.freq.value = "monthly"; syncVir(); };
 formVir.onsubmit = e => {
   e.preventDefault();
-  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value)));
+  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value))), projId = $("#row-vir-proj").hidden ? "" : f.proj.value;
   if (!amt) return;
   if (editingVir) {
-    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; });
+    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; if (projId) t.projId = projId; else delete t.projId; });
     save(); render(); dlgVir.close(); return toast("Enregistré");
   }
   if (f.from.value === f.to.value) return toast("Choisissez deux comptes différents");
   if (f.freq.value) {
     const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: f.cat.value || TRANSFER, amount: -amt, freq: f.freq.value,
-      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
+      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null, ...(projId ? { projId } : {}) };
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); delete editingVirRec.projId; Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
   }
@@ -1570,7 +1588,7 @@ formVir.onsubmit = e => {
     dropPending(state, editingVirRec.id, today());
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
-  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, ...(projId ? { projId } : {}), transferId, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) };
   state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
   save(); render(); dlgVir.close(); toast("Enregistré");
 };
@@ -1674,7 +1692,7 @@ formAcc.onsubmit = e => {
 };
 $("#acc-delete").onclick = () => {
   if (!editingAcc) return;
-  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Confidentialité & partage), puis supprimez-le.");
+  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Comptes partagés), puis supprimez-le.");
   const n = state.transactions.filter(t => t.account === editingAcc.id).length;
   if (!confirm(`Supprimer « ${editingAcc.name} » et ses ${n} opération(s) ?`)) return;
   const ids = new Set(state.transactions.filter(t => t.account === editingAcc.id && t.transferId).map(t => t.transferId));
@@ -3288,7 +3306,26 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
+/* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
+async function visitPing() {
+  try {
+    if (isBeta() || gated || !fbReady()) return;
+    const m0 = syncMetaLoad(); if (!m0 || !m0.refresh && !m0.idToken) return;
+    if (await devCheck()) return;
+    const n = new Date(), day = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    if (lsGet("rat-ping") === day) return;
+    const m = await fbToken(m0), c = fbCfg(), doc = "projects/" + c.projectId + "/databases/(default)/documents/stats/" + day;
+    const r = await fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(c.projectId) + "/databases/(default)/documents:commit", {
+      method: "POST", headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } }] })
+    });
+    if (r.ok) lsSet("rat-ping", day);
+  } catch (e) {}
+}
+setTimeout(visitPing, 6000);
+
 }
 
 if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
+
