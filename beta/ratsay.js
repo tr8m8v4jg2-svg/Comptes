@@ -45,7 +45,10 @@
   "La vie est comme une boîte de chocolats. Ton budget, sans surprise !",
   "Jacquouille voulait retrouver sa fortune. Toi, suis la tienne !",
   "Obélix a sa potion magique. Ta potion, c'est ton budget !",
-  "Quand c'est fini, ça recommence : chaque mois, un nouveau départ !"
+  "Quand c'est fini, ça recommence : chaque mois, un nouveau départ !",
+  "Ra traversait le ciel chaque jour. Moi, je traverse ton mois avec toi !",
+  "Rat d'Or, comme Ra : un rayon de soleil sur tes comptes !",
+  "Ra se lève chaque matin. Et toi, un coup d'œil à tes comptes ?"
  ],
  "transactions": [
   "Ajoute tes dépenses tout de suite, avant qu'elles ne s'échappent !",
@@ -90,7 +93,9 @@
   "« Vends-moi ce stylo » ? Non : note-le dans tes dépenses !",
   "Quand c'est fini, ça recommence : c'est le mois suivant !",
   "Il va falloir un plus gros budget courses ? Regarde où ça passe !",
-  "Mission impossible ? Rester dans ton budget est tout à fait possible !"
+  "Mission impossible ? Rester dans ton budget est tout à fait possible !",
+  "Les Égyptiens notaient tout sur papyrus. Toi, note tes dépenses ici !",
+  "Les scribes de l'Égypte ancienne comptaient tout. Moi, je t'aide à compter !"
  ],
  "savings": [
   "Un petit virement vers l'épargne vaut mieux qu'un gros regret.",
@@ -124,7 +129,9 @@
   "Il pleut, il pleut, bergère : j'ai mis ton épargne à l'abri !",
   "Pas besoin d'un braquage à la Ocean's Eleven : une réserve suffit !",
   "Comme Rocky, un peu chaque jour, et tu montes les marches !",
-  "Mon précieux… c'est ton épargne. Prends-en soin !"
+  "Mon précieux… c'est ton épargne. Prends-en soin !",
+  "Pour les Égyptiens, l'or brillait comme le soleil. Fais briller ton épargne !",
+  "Une pyramide se bâtit pierre par pierre. Ton épargne aussi !"
  ],
  "tools": [
   "Un jour, un crédit m'embêtait. Le simulateur m'a tiré d'affaire !",
@@ -155,7 +162,9 @@
   "Ce message ne s'autodétruira pas : mes outils sont toujours là !",
   "Les Visiteurs ont traversé le temps. Mon simulateur te montre demain !",
   "Un voyage ? Le convertisseur de devises, c'est mon passeport !",
-  "Un calcul de crédit, et même un loup de Wall Street réfléchirait !"
+  "Un calcul de crédit, et même un loup de Wall Street réfléchirait !",
+  "Les Égyptiens prévoyaient les crues du Nil. Toi, simule ton avenir !",
+  "Bâtir une pyramide demande des calculs. Mes outils t'aident aux tiens !"
  ]
 };
   var E={
@@ -363,7 +372,9 @@
   "dashboard": [
    "Bonnes vacances ! Un budget bien préparé, et l'été est serein.",
    "Profite de l'été : un petit budget vacances, et tout roule !",
-   "Soleil et sérénité : voilà mon programme de l'été !"
+   "Soleil et sérénité : voilà mon programme de l'été !",
+   "Ra est au zénith : profite du soleil de l'été !",
+   "Soleil de Ra, soleil d'été : budget prêt, vacances sereines !"
   ],
   "transactions": [
    "Vacances : note tes dépenses au fil de l'eau, zéro surprise au retour !",
