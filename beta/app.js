@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120452";
+const APP_VERSION = "0.26120453";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -733,7 +733,7 @@ function goalHtml(a, bal) {
   const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
   return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
     (ps.length ? ps.map(({ p, g }) => `<div class="proj" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
-      <div class="bar goalbar"><i style="width:${g.pct}%"></i></div>
+      <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
       <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
       ${g.left <= 0 ? `<div class="fc-line goalmo"><span>Projet atteint, bravo !</span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
     : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
