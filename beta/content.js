@@ -65,10 +65,10 @@ window.RAT_CONTENT.fr = {
       "L'accueil résume la période : revenus, dépenses, solde, dépenses par catégorie et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>revenus</b> (moitié gauche) ou ses <b>dépenses</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Préférences.",
-      "Le <b>jour de début de période</b> se règle dans Réglages › Préférences : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
+      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période.",
+      "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", t: "Import, export et sauvegardes", p: [
-      "<b>Importer un CSV bancaire</b> (Réglages › Stockage & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
+      "<b>Importer un CSV bancaire</b> (Réglages › Import, export & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans Fichiers pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sécurité)."] },
@@ -83,7 +83,7 @@ window.RAT_CONTENT.fr = {
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Sécurité › Mon compte."] },
     { i: "👥", t: "Partager un compte", p: [
-      "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Confidentialité & partage</b>. Vos autres comptes restent privés.",
+      "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
       "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",

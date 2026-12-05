@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120459";
+const APP_VERSION = "0.26120460";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1137,12 +1137,13 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", affichage: "Affichage & période", securite: "Sécurité", partage: "Comptes partagés", stockage: "Import, export & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad();
-  $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
-  $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
+  $("#home-acct-title").textContent = m && m.uid && m.email ? m.email : "Compte & synchronisation";
+  $("#home-acct-sub").textContent = m && m.uid ? "Synchronisé · compte & mot de passe" : "Non connecté";
+  $("#home-logout").hidden = !(m && m.uid);
   $("#home-about-sub").textContent = "Version " + APP_VERSION + (isBeta() ? " · bêta" : "");
 }
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
@@ -1686,7 +1687,7 @@ formAcc.onsubmit = e => {
 };
 $("#acc-delete").onclick = () => {
   if (!editingAcc) return;
-  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Confidentialité & partage), puis supprimez-le.");
+  if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Comptes partagés), puis supprimez-le.");
   const n = state.transactions.filter(t => t.account === editingAcc.id).length;
   if (!confirm(`Supprimer « ${editingAcc.name} » et ses ${n} opération(s) ?`)) return;
   const ids = new Set(state.transactions.filter(t => t.account === editingAcc.id && t.transferId).map(t => t.transferId));
