@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "2026-12-16",
+  id: "2026-12-17",
   title: "Rat d'Or a été mis à jour",
   items: [
     { t: "Virement vers un projet d'épargne", d: "Dans un virement vers un compte épargne, le budget disparaît et vous pouvez choisir le projet d'épargne à alimenter (s'il y en a sur ce compte). La barre du projet avance toute seule." },
