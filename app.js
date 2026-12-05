@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120448";
+const APP_VERSION = "0.26120449";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1295,7 +1295,7 @@ function renderQuick() {
     if (isTransfer(t) || t.recurId || t.date > today()) continue;
     const k = t.label.trim().toLowerCase();                                  // un seul bouton par libellé : sa dernière utilisation
     if (seen.has(k)) continue; seen.add(k); items.push(t);
-    if (items.length === 20) break;
+    if (items.length === 10) break;
   }
   const box = $("#tx-quick");
   box.hidden = !items.length || !!editingTx;
