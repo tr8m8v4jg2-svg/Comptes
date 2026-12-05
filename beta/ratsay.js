@@ -6,7 +6,6 @@
   "Mon ami Rémy cuisine comme un chef. Moi, je gère ton budget !",
   "Splinter forme des tortues ninja. Moi, je forme tes économies !",
   "Mon cousin Roddy vit à Londres. Moi, je vis dans ton téléphone !",
-  "Croûtard a vécu 12 ans chez les Weasley. Moi, j'ai ton budget !",
   "Rizzo a toujours un plan. Moi aussi : ton budget !",
   "Templeton déniche toujours à manger. Moi, tes bonnes affaires !",
   "Les rats de NIMH sont malins. Moi, je suis malin avec tes chiffres !",
@@ -25,7 +24,23 @@
   "Un rat d'or, ça se mérite. Tu es sur la bonne voie !",
   "Pas de panique : avec moi, tout est sous contrôle !",
   "Un peu d'ordre aujourd'hui, beaucoup de sérénité demain !",
-  "Bonne journée de la part de ton rat préféré, Rat d'Or !"
+  "Bonne journée de la part de ton rat préféré, Rat d'Or !",
+  "Croûtard se cachait chez les Weasley. Moi, je ne cache rien !",
+  "Queudver a trahi. Moi, je reste fidèle à tes comptes !",
+  "Je jure solennellement de bien garder tes comptes !",
+  "Le Vif d'or vaut 150 points. Moi, je vaux de l'or !",
+  "Comme Fievel, j'ai quitté mon trou pour tenter ma chance !",
+  "Bernard et Bianca sauvent des orphelins. Moi, ton budget !",
+  "Gus et Jaq cousent une robe. Moi, je couds tes comptes !",
+  "Tout le monde peut cuisiner. Et tout le monde peut gérer son budget !",
+  "Et ce soir, Cerveau ? Comme chaque soir : les comptes !",
+  "Joueur de flûte, pas la peine : je suis déjà là !",
+  "Une souris verte, moi ? Non : un rat d'or !",
+  "Au clair de la lune, mon ami, je compte tes dépenses !",
+  "Promenons-nous dans tes comptes, tant que le chat n'y est pas !",
+  "Hakuna matata : avec moi, ton budget est carré !",
+  "Roquefort adore le fromage. Moi, les budgets bien tenus !",
+  "Minnie a son nœud rose. Moi, mon nœud papillon !"
  ],
  "transactions": [
   "Ajoute tes dépenses tout de suite, avant qu'elles ne s'échappent !",
@@ -57,7 +72,16 @@
   "Ton mois, en clair : ce qui sort, ce qui rentre, ce qui reste !",
   "Les rats comptent tout. C'est notre côté chef comptable !",
   "Une dépense oubliée, c'est une surprise de plus. Note-la !",
-  "Ouf, je vois enfin où file ton argent !"
+  "Ouf, je vois enfin où file ton argent !",
+  "Gallions, mornilles, noises : chez moi, tout se compte en euros !",
+  "Hermione planifie tout. Moi, ton budget !",
+  "Pas besoin de Felix Felicis : un bon budget suffit !",
+  "Pas de Polynectar : je vois toutes tes dépenses sous leur vrai visage !",
+  "Ma Pensine, c'est ton historique : tous tes souvenirs de dépenses !",
+  "Jerry déjoue toujours Tom. Moi, les dépenses de trop !",
+  "Plus rapide que Speedy Gonzales : ton opération est notée !",
+  "Basil mène l'enquête. Moi, je traque tes dépenses !",
+  "Dormez-vous ? Moi non : je surveille tes comptes !"
  ],
  "savings": [
   "Un petit virement vers l'épargne vaut mieux qu'un gros regret.",
@@ -84,7 +108,13 @@
   "Un objectif atteint, c'est une barre toute verte. Je vise la tienne !",
   "Épargner, c'est se faire un cadeau pour plus tard !",
   "Aucun chat à l'horizon : profites-en pour épargner un peu !",
-  "Un rat prudent amasse. Un rat malin amasse tôt !"
+  "Un rat prudent amasse. Un rat malin amasse tôt !",
+  "Chez Gringotts, les gobelins gardent l'or. Chez moi, c'est le rat d'or !",
+  "Un coffre à Gringotts, c'est bien. Une barre verte ici, c'est mieux !",
+  "Accio économies !",
+  "Stuart Little est petit mais déterminé. Comme tes petites économies !",
+  "Despereaux était petit mais courageux. Comme ton épargne !",
+  "Il pleut, il pleut, bergère : j'ai mis ton épargne à l'abri !"
  ],
  "tools": [
   "Un jour, un crédit m'embêtait. Le simulateur m'a tiré d'affaire !",
@@ -108,7 +138,9 @@
   "Partager les frais sans se disputer ? Mon outil préféré !",
   "Mon marteau, mes outils, mes calculs : tout est là pour toi !",
   "Un outil de plus dans la caisse, et un souci de moins !",
-  "Petit tour dans mes outils ? Tu y trouveras peut-être ta solution !"
+  "Petit tour dans mes outils ? Tu y trouveras peut-être ta solution !",
+  "Mon simulateur de crédit, c'est un Retourneur de Temps !",
+  "Poudlard a ses cours. Moi, j'ai ma caisse à outils !"
  ]
 };
   var el=document.getElementById("ratsay"),mas=document.getElementById("mascot");if(!el||!mas)return;
