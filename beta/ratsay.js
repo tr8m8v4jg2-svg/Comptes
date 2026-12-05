@@ -40,7 +40,12 @@
   "Promenons-nous dans tes comptes, tant que le chat n'y est pas !",
   "Hakuna matata : avec moi, ton budget est carré !",
   "Roquefort adore le fromage. Moi, les budgets bien tenus !",
-  "Minnie a son nœud rose. Moi, mon nœud papillon !"
+  "Minnie a son nœud rose. Moi, mon nœud papillon !",
+  "Que le budget soit avec toi !",
+  "La vie est comme une boîte de chocolats. Ton budget, sans surprise !",
+  "Jacquouille voulait retrouver sa fortune. Toi, suis la tienne !",
+  "Obélix a sa potion magique. Ta potion, c'est ton budget !",
+  "Quand c'est fini, ça recommence : chaque mois, un nouveau départ !"
  ],
  "transactions": [
   "Ajoute tes dépenses tout de suite, avant qu'elles ne s'échappent !",
@@ -64,7 +69,7 @@
   "Ton budget courses est-il encore au vert ? Jette-y un œil !",
   "Une dépense partagée ? Mets-la sur le compte commun !",
   "Un virement vers l'épargne se note aussi. Je fais le tri !",
-  "Les petites dépenses font les gros totaux. Je les repère toutes !",
+  "Les petites dépenses font les gros totaux. Repère-les toutes !",
   "Pas de stress : même un rat se trompe. Tu peux modifier une opération !",
   "Le chat guette tes frais. Note-les, et tu gardes la main !",
   "Chaque euro a sa place. Je m'occupe de lui trouver son trou !",
@@ -79,9 +84,13 @@
   "Pas de Polynectar : aucune dépense ne se déguise quand tu la notes !",
   "Ma Pensine, c'est ton historique : tous tes souvenirs de dépenses !",
   "Jerry déjoue toujours Tom. Moi, les dépenses de trop !",
-  "Plus rapide que Speedy Gonzales : ton opération est notée !",
   "Basil mène l'enquête. Mène la tienne : où va ton argent ?",
-  "Dormez-vous ? Fais tes comptes, tu dormiras mieux !"
+  "Dormez-vous ? Fais tes comptes, tu dormiras mieux !",
+  "Le Loup de Wall Street dépensait sans compter. Toi, compte !",
+  "« Vends-moi ce stylo » ? Non : note-le dans tes dépenses !",
+  "Quand c'est fini, ça recommence : c'est le mois suivant !",
+  "Il va falloir un plus gros budget courses ? Regarde où ça passe !",
+  "Mission impossible ? Rester dans ton budget est tout à fait possible !"
  ],
  "savings": [
   "Un petit virement vers l'épargne vaut mieux qu'un gros regret.",
@@ -109,12 +118,13 @@
   "Épargner, c'est se faire un cadeau pour plus tard !",
   "Aucun chat à l'horizon : profites-en pour épargner un peu !",
   "Un rat prudent amasse. Un rat malin amasse tôt !",
-  "Chez Gringotts, les gobelins gardent l'or. Chez moi, c'est le rat d'or !",
-  "Un coffre à Gringotts, c'est bien. Une barre verte ici, c'est mieux !",
   "Accio économies !",
   "Stuart Little est petit mais déterminé. Comme tes petites économies !",
   "Despereaux était petit mais courageux. Comme ton épargne !",
-  "Il pleut, il pleut, bergère : j'ai mis ton épargne à l'abri !"
+  "Il pleut, il pleut, bergère : j'ai mis ton épargne à l'abri !",
+  "Pas besoin d'un braquage à la Ocean's Eleven : une réserve suffit !",
+  "Comme Rocky, un peu chaque jour, et tu montes les marches !",
+  "Mon précieux… c'est ton épargne. Prends-en soin !"
  ],
  "tools": [
   "Un jour, un crédit m'embêtait. Le simulateur m'a tiré d'affaire !",
@@ -140,7 +150,12 @@
   "Un outil de plus dans la caisse, et un souci de moins !",
   "Petit tour dans mes outils ? Tu y trouveras peut-être ta solution !",
   "Mon simulateur de crédit, c'est un Retourneur de Temps !",
-  "Poudlard a ses cours. Moi, j'ai ma caisse à outils !"
+  "Poudlard a ses cours. Moi, j'ai ma caisse à outils !",
+  "Mon simulateur d'épargne, c'est ma DeLorean : direction ton futur !",
+  "Ce message ne s'autodétruira pas : mes outils sont toujours là !",
+  "Les Visiteurs ont traversé le temps. Mon simulateur te montre demain !",
+  "Un voyage ? Le convertisseur de devises, c'est mon passeport !",
+  "Un calcul de crédit, et même un loup de Wall Street réfléchirait !"
  ]
 };
   var el=document.getElementById("ratsay"),mas=document.getElementById("mascot");if(!el||!mas)return;
