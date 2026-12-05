@@ -122,7 +122,7 @@ function materialize(state, today) {
     for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
       const k = r.id + ":" + d;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
-        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id };
+        const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
       } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id });
       n++;
@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120453";
+const APP_VERSION = "0.26120454";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -703,7 +703,8 @@ function projectsOf(a) {
 function projInfo(a, p, bal, d = new Date()) {
   const target = p.target || 0, ds = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : d.getFullYear() + "-12-31";
   const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
-  const saved = p.saved == null ? (projectsOf(a).length === 1 ? Math.max(0, bal) : 0) : p.saved;
+  const linked = round2(state.transactions.filter(t => t.projId === p.id && t.account === a.id && t.amount > 0 && t.date <= today()).reduce((s, t) => s + t.amount, 0));   // virements rattachés au projet
+  const saved = p.saved == null && projectsOf(a).length === 1 ? Math.max(0, bal) : round2((p.saved || 0) + linked);
   const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
   return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
@@ -833,7 +834,7 @@ function renderSavings() {
     const ed = e.target.closest("[data-proj-edit]"); if (ed) return openProj(acc, ed.dataset.projEdit);
     if (e.target.closest("[data-sav-new]")) { openAcc(); formAcc.kind.value = "epargne"; syncGoalRow(); return; }
     const sed = e.target.closest("[data-sav-edit]"); if (sed) return openAcc(state.accounts.find(x => x.id === sed.dataset.savEdit));
-    if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; return; }
+    if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; fillVirCat(""); syncVirTo(""); return; }
     const so = e.target.closest("[data-sav-ops]"); if (so) { $("#f-account").value = SAV; goTab("transactions"); setOpsMode("ops"); renderAccChips(); renderTransactions(); return; }
     const tx = e.target.closest("[data-edit-tx]"); if (tx) { const t = state.transactions.find(x => x.id === tx.dataset.editTx); if (t) openTx(t); }
   });
@@ -1347,6 +1348,7 @@ formTx.querySelector("[name=type][value=transfer]").addEventListener("change", (
   if (label && label !== "Virement") formVir.label.value = label;
   if (date) formVir.date.value = date;
   formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
+  fillVirCat(""); syncVirTo("");
 });
 const syncTxType = () => { $("#row-cat").hidden = formTx.type.value !== "out"; };
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
@@ -1515,6 +1517,15 @@ function fillVirCat(keep) {                                                     
   formVir.cat.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   formVir.cat.value = list.includes(cur) ? cur : "";
 }
+function syncVirTo(keepProj) {                                                    // vers l'épargne : pas de budget, mais un projet du compte s'il y en a ; sinon l'inverse
+  const to = state.accounts.find(x => x.id === formVir.to.value), sav = !!to && to.kind === "epargne", ps = sav ? projectsOf(to) : [];
+  $("#row-vir-cat").hidden = sav; if (sav) formVir.cat.value = "";
+  const cur = keepProj !== undefined ? keepProj : formVir.proj.value;
+  formVir.proj.innerHTML = `<option value="">Aucun projet</option>` + ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  formVir.proj.value = ps.some(p => p.id === cur) ? cur : "";
+  $("#row-vir-proj").hidden = !ps.length;
+}
+formVir.to.addEventListener("change", () => syncVirTo());
 formVir.from.addEventListener("change", () => fillVirCat());
 function syncVir() { $("#row-vir-end").hidden = !formVir.freq.value; $("#lbl-vir-date").firstChild.textContent = formVir.freq.value ? "Premier virement le" : "Date"; }
 formVir.freq.addEventListener("change", syncVir);
@@ -1524,7 +1535,7 @@ function openVir(tx, rec) {
   const opts = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
   formVir.from.innerHTML = opts; formVir.to.innerHTML = opts;
   formVir.to.value = (state.accounts[1] || state.accounts[0]).id;
-  fillVirCat("");
+  fillVirCat(""); syncVirTo("");
   formVir.date.value = today(); formVir.label.value = "Virement";
   $("#vir-delete").hidden = !(tx || rec);
   $("#row-vir-freq").hidden = !!tx;                                              // la récurrence se règle à la création ou depuis Opérations › Récurrentes
@@ -1533,7 +1544,7 @@ function openVir(tx, rec) {
     $("#vir-title").textContent = "Virement récurrent";
     formVir.amount.value = Math.abs(rec.amount); formVir.label.value = rec.label;
     formVir.from.value = rec.account; formVir.to.value = rec.to;
-    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) ? rec.category : "");
+    formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) ? rec.category : ""); syncVirTo(rec.projId || "");
     $("#row-vir-freq").hidden = false;
   } else if (tx) {
     editingVir = tx; $("#vir-title").textContent = "Modifier le virement";
@@ -1541,7 +1552,7 @@ function openVir(tx, rec) {
     const f = pair.find(x => x.amount < 0), t = pair.find(x => x.amount > 0);
     formVir.amount.value = Math.abs(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
     if (f) formVir.from.value = f.account; if (t) formVir.to.value = t.account;
-    fillVirCat(realCat(tx.category) ? tx.category : "");
+    fillVirCat(realCat(tx.category) ? tx.category : ""); syncVirTo(tx.projId || "");
   }
   formVir.from.disabled = formVir.to.disabled = !!tx;
   syncVir();
@@ -1552,18 +1563,18 @@ $("#btn-transfer").onclick = () => state.accounts.length > 1 ? openVir() : toast
 $("#btn-add-vir").onclick = () => { if (state.accounts.length < 2) return toast("Créez d'abord un second compte"); openVir(); formVir.freq.value = "monthly"; syncVir(); };
 formVir.onsubmit = e => {
   e.preventDefault();
-  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value)));
+  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value))), projId = $("#row-vir-proj").hidden ? "" : f.proj.value;
   if (!amt) return;
   if (editingVir) {
-    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; });
+    state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; if (projId) t.projId = projId; else delete t.projId; });
     save(); render(); dlgVir.close(); return toast("Enregistré");
   }
   if (f.from.value === f.to.value) return toast("Choisissez deux comptes différents");
   if (f.freq.value) {
     const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: f.cat.value || TRANSFER, amount: -amt, freq: f.freq.value,
-      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
+      day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null, ...(projId ? { projId } : {}) };
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); delete editingVirRec.projId; Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
   }
@@ -1571,7 +1582,7 @@ formVir.onsubmit = e => {
     dropPending(state, editingVirRec.id, today());
     state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id);
   }
-  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, transferId, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) };
+  const transferId = uid(), base = { date: f.date.value, label: f.label.value, category: f.cat.value || TRANSFER, ...(projId ? { projId } : {}), transferId, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) };
   state.transactions.push({ ...base, id: uid(), account: f.from.value, amount: -amt }, { ...base, id: uid(), account: f.to.value, amount: amt });
   save(); render(); dlgVir.close(); toast("Enregistré");
 };
