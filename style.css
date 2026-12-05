@@ -735,9 +735,9 @@ body:has(#view-savings.active) .fab{display:none}
 #sav-root .sav-row .linkbtn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 2px}
 .ratsay{display:none;position:absolute;left:128px;right:132px;top:14px;min-height:60px;max-height:78px;overflow:hidden;padding:7px 9px;background:#fff;color:#1b2b26;border-radius:12px;font-size:11.5px;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.3);z-index:4;align-items:center;pointer-events:none}
 .ratsay::before{content:"";position:absolute;left:-5px;top:26px;width:11px;height:11px;background:#fff;transform:rotate(45deg)}
-.topbar:has(.m[data-m="dashboard"].on) .ratsay:not(:empty){display:flex}
+.ratsay:not(:empty){display:flex}
 body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-height:96px}
-@media (max-width:359px){.topbar:has(.m[data-m="dashboard"].on) .ratsay:not(:empty){display:none}}
+@media (max-width:359px){.ratsay:not(:empty){display:none}}
 .ratsay{left:112px;right:140px;top:12px;border:2.5px solid #1b2b26;border-radius:50% / 42%;background:#fffdf3;font-family:"Chalkboard SE","Marker Felt","Comic Sans MS","Bradley Hand",cursive;font-weight:700;font-size:10.5px;text-align:center;justify-content:center;padding:8px 12px;box-shadow:2px 3px 0 rgba(0,0,0,.35);overflow:visible;max-height:none}
 .ratsay::before{left:-17px;top:auto;bottom:6px;width:22px;height:16px;background:#1b2b26;transform:none;clip-path:polygon(0 100%,100% 0,100% 70%)}
 .ratsay::after{content:"";position:absolute;left:-12px;bottom:8px;width:17px;height:12px;background:#fffdf3;clip-path:polygon(0 100%,100% 0,100% 80%)}
