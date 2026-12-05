@@ -170,7 +170,6 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="scard">
         <button type="button" class="srow" data-go="prefs"><i class="sic" style="background:#e69a1a">⚙️</i><span><b>Préférences</b><small>Début du mois</small></span></button>
         <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small>Choisir et ranger mes outils</small></span></button>
-        <button type="button" class="srow" id="home-pay" data-go="paiements" hidden><i class="sic" style="background:#1f9d55">💳</i><span><b>Paiements mobiles</b><small>Apple Pay : opérations automatiques</small></span></button>
         <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small>Téléphone, tablette</small></span></button>
       </div>
       <h3 class="sgrp">Données &amp; sécurité</h3>
@@ -220,27 +219,6 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <h3 class="sgrp">Mes outils</h3>
       <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Pour changer l'ordre, gardez le doigt appuyé sur un outil, dans l'onglet Outils, puis glissez-le : sa place est mémorisée.</p>
       <div id="tools-pick"></div>
-    </div>
-    <div class="spane" data-pane="paiements" hidden>
-      <h3 class="sgrp">Apple Pay → Rat d'Or</h3>
-      <p class="muted small" style="margin-top:0">Chaque paiement fait avec une carte de votre Wallet peut s'ajouter tout seul ici grâce à l'appli <b>Raccourcis</b> de l'iPhone (iOS 17 ou plus récent). À faire une seule fois.</p>
-      <label class="field">Compte à utiliser<select id="pay-acc"></select></label>
-      <label class="field">Lien à copier dans Raccourcis<input id="pay-link" readonly style="font-size:16px;display:block;width:100%;max-width:none;margin-top:6px;box-sizing:border-box"></label>
-      <div class="row"><button type="button" class="btn" id="pay-copy">Copier le lien</button><button type="button" class="btn ghost" id="pay-open">Ouvrir Raccourcis</button></div>
-      <p class="muted small"><b>Une fois, pour préparer :</b> ouvrez ce lien dans <b>Safari</b> et connectez-vous à Rat d'Or avec votre compte (restez connecté). C'est nécessaire car Raccourcis ouvre le lien dans Safari.</p>
-      <ol class="muted small" style="line-height:1.55;padding-left:20px">
-        <li>Touchez <b>Copier le lien</b> ci-dessus, puis ouvrez l'appli <b>Raccourcis</b> (icône bleu-rose).</li>
-        <li>En bas, touchez <b>Automatisation</b>, puis <b>+</b> en haut à droite, puis <b>Créer une automatisation personnelle</b> et cherchez <b>Transaction</b>.</li>
-        <li>Touchez <b>Cartes ou badges</b> et cochez vos cartes. Touchez <b>OK</b>, puis <b>Suivant</b>.</li>
-        <li>Touchez <b>Ajouter une action</b>, tapez <b>Texte</b> et choisissez l'action « Texte ». Dans sa case, collez le lien copié.</li>
-        <li>Dans le texte collé, effacez le mot <b>MONTANT</b>. Au même endroit, touchez <b>Entrée du raccourci</b> dans la barre au-dessus du clavier : une pastille bleue apparaît. Touchez-la et choisissez <b>Montant</b>.</li>
-        <li>Faites pareil pour <b>COMMERCANT</b> : effacez-le, touchez <b>Entrée du raccourci</b>, puis la pastille, et choisissez <b>Commerçant</b>.</li>
-        <li>Touchez <b>+</b> sous l'action Texte, tapez <b>Ouvrir les URL</b> et choisissez-la. Elle doit utiliser le <b>Texte</b> juste au-dessus.</li>
-        <li>Touchez <b>Suivant</b>, choisissez <b>Exécuter immédiatement</b>, désactivez <b>Notifier à l'exécution</b>, puis <b>OK</b>.</li>
-      </ol>
-      <p class="muted small">Pour un remboursement reçu, ajoutez <b>&amp;type=in</b> à la fin du lien.</p>
-      <h3 class="sgrp">Derniers paiements reçus</h3>
-      <div class="scard" id="pay-list"></div>
     </div>
     <div class="spane" data-pane="affichage" hidden>
     <label class="field rowfield">Appareil

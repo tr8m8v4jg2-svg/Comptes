@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120458";
+const APP_VERSION = "0.26120459";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1137,10 +1137,9 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { paiements: "Paiements mobiles", outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", prefs: "Préférences", affichage: "Affichage", securite: "Sécurité", partage: "Confidentialité & partage", stockage: "Stockage & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
 let curPane = "home";
 function renderHome() {
-  $("#home-pay").hidden = !isBeta();                                              // Paiements mobiles : bêta d'abord
   const m = syncMetaLoad();
   $("#home-acct-sub").textContent = m && m.uid ? (m.email || "Connecté") : "Non connecté";
   $("#home-logout").hidden = !(m && m.uid); $("#home-logout-sub").textContent = m && m.uid ? (m.email || "") : "";
@@ -1233,7 +1232,6 @@ function showPane(p) {
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "paiements") renderPay();
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
@@ -3085,57 +3083,6 @@ $("#si-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponen
 $("#si-wa").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(inviteMsg()), "_blank", "noopener"); };
 $("#si-send").onclick = () => { try { navigator.share({ title: "Rat d'Or", text: inviteMsg() }); } catch (e) {} };
 $("#si-copy").onclick = async () => { try { await navigator.clipboard.writeText(inviteMsg()); toast("Message copié"); } catch (e) { toast("Copiez le code à la main"); } };
-/* Paiement mobile (Raccourcis iOS) : ?pay=1&montant=12,50&libelle=Netflix&compte=Courant → l'opération est ajoutée toute seule à l'ouverture */
-(function () {
-  let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
-  if (!q.get("pay")) return;
-  const rec = { m: q.get("montant") || q.get("amount") || "", l: q.get("libelle") || q.get("label") || "", c: q.get("compte") || "", t: q.get("type") || "", r: q.get("ref") || "", at: Date.now() };
-  try { const l = JSON.parse(localStorage.getItem("rat-pay-pending") || "[]"); l.push(rec); localStorage.setItem("rat-pay-pending", JSON.stringify(l.slice(-20))); } catch (e) {}
-  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-})();
-function parsePayAmount(s) {
-  let v = String(s || "").replace(/[\u00a0\u202f\s€$£]/g, "").replace(/[^0-9,.\-]/g, "");
-  if (v.includes(",") && v.includes(".")) v = v.lastIndexOf(",") > v.lastIndexOf(".") ? v.replace(/\./g, "").replace(",", ".") : v.replace(/,/g, "");
-  else v = v.replace(",", ".");
-  const n = parseFloat(v); return isFinite(n) ? Math.abs(round2(n)) : 0;
-}
-function processPay() {
-  let list = []; try { list = JSON.parse(localStorage.getItem("rat-pay-pending") || "[]"); } catch (e) {}
-  if (!list.length || gated || document.documentElement.classList.contains("locked") || !state || !state.accounts.length) return;
-  try { localStorage.removeItem("rat-pay-pending"); } catch (e) {}
-  let done = [], seen = []; try { seen = JSON.parse(localStorage.getItem("rat-pay-seen") || "[]"); } catch (e) {}
-  for (const r of list) {
-    const amt = parsePayAmount(r.m); if (!amt) continue;
-    const label = (r.l || "").trim().slice(0, 80) || "Paiement mobile", key = r.r || [amt, label.toLowerCase(), Math.floor(r.at / 120000)].join("|");
-    if (seen.includes(key)) continue; seen.push(key);
-    const wanted = (r.c || "").trim().toLowerCase();
-    const acc = state.accounts.find(x => wanted && x.name.trim().toLowerCase() === wanted) || state.accounts.find(x => x.kind !== "epargne") || state.accounts[0];
-    const income = /^(in|entree|entrée|revenu|credit|crédit)$/i.test(r.t || "");
-    state.transactions.push({ id: uid(), date: today(), label, account: acc.id, category: income ? "Salaire" : NOCAT, amount: income ? amt : -amt, ts: Date.now(), via: "pay", ...(meId() ? { by: meId(), at: Date.now() } : {}) });
-    done.push(`${label} ${income ? "+" : "−"}${eur(amt)}`);
-  }
-  try { localStorage.setItem("rat-pay-seen", JSON.stringify(seen.slice(-50))); } catch (e) {}
-  if (done.length) { save(); render(); toast(done.length === 1 ? `Paiement ajouté : ${done[0]}` : `${done.length} paiements ajoutés`); }
-}
-/* Réglages › Paiements mobiles : lien pour Raccourcis iOS + derniers paiements reçus */
-function payBase() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
-function payLink() {
-  const acc = state.accounts.find(x => x.id === $("#pay-acc").value);
-  return `${payBase()}?pay=1&montant=MONTANT&libelle=COMMERCANT${acc ? "&compte=" + encodeURIComponent(acc.name) : ""}`;
-}
-function renderPay() {
-  const sel = $("#pay-acc"), cur = sel.value, accs = state.accounts.filter(a => a.kind !== "epargne");
-  sel.innerHTML = accs.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  if (accs.some(a => a.id === cur)) sel.value = cur;
-  $("#pay-link").value = payLink();
-  const l = state.transactions.filter(t => t.via === "pay").sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, 8);
-  $("#pay-list").innerHTML = l.length ? l.map(t => `<button type="button" class="srow" data-pay-tx="${t.id}"><span><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)} · ${esc(accName(t.account))}</small></span><b class="${t.amount < 0 ? "neg" : "pos"}">${sgn(t.amount)}</b></button>`).join("") : `<p class="muted small" style="padding:12px">Aucun paiement reçu pour l'instant.</p>`;
-}
-$("#pay-acc").onchange = () => { $("#pay-link").value = payLink(); };
-$("#pay-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#pay-link").value); toast("Lien copié"); } catch (e) { $("#pay-link").select(); toast("Copiez le lien à la main"); } };
-$("#pay-open").onclick = () => { location.href = "shortcuts://"; };
-$("#pay-list").addEventListener("click", e => { const b = e.target.closest("[data-pay-tx]"); const t = b && state.transactions.find(x => x.id === b.dataset.payTx); if (t) openTx(t); });
-setTimeout(processPay, 1200); setInterval(processPay, 2500);
 /* Lien d'invitation reçu : #invite=CODE → ouvre « Rejoindre » avec le code prérempli */
 (function () {
   const m = /[#&]invite=([A-Za-z0-9-]{20,40})/.exec(location.hash || "");

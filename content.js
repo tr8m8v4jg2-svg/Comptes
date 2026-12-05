@@ -100,10 +100,6 @@ window.RAT_CONTENT.fr = {
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
       "Les taux de change viennent de la Banque centrale européenne et sont mis à jour chaque nuit. Les résultats sont des estimations indicatives."] },
-    { i: "💳", t: "Enregistrer mes paiements Apple Pay (iPhone)", p: [
-      "Chaque paiement fait avec une carte de votre Wallet peut s'ajouter tout seul dans Rat d'Or. Le pas-à-pas détaillé est dans <b>Réglages › Paiements mobiles</b> : un lien à copier et huit étapes dans l'appli Raccourcis de l'iPhone (iOS 17 ou plus récent). À faire une seule fois.",
-      "<a href=\"#\" data-go=\"paiements\" class=\"btn\" style=\"display:inline-block;text-decoration:none\">Ouvrir le pas-à-pas</a>",
-      "Chaque paiement est ajouté dans la catégorie « à associer à un budget » : touchez-le plus tard pour lui choisir son budget. Un même paiement n'est jamais ajouté deux fois."], beta: true },
     { i: "📲", t: "Installer l'appli", p: [
       "<b>iPhone / iPad :</b> ouvrez le site dans Safari, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Android :</b> ouvrez le site dans Chrome, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
