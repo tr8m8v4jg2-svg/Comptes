@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120467";
+const APP_VERSION = "0.26120468";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -860,6 +860,7 @@ function renderDashboard() {
   const an = selAcc && (state.accounts.find(a => a.id === selAcc) || {}).name;
   $("#acc-actions").hidden = !!selAcc;
   $("#suivi-head").hidden = !!selAcc;
+  $("#cat-fold").style.display = selAcc ? "" : "none";   // pas de compte touché : pas de graphique de catégories
   $("#cat-title").innerHTML = "📊 Dépenses par catégorie" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   $("#trend-title").innerHTML = "📈 Évolution" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   renderSuivi();
