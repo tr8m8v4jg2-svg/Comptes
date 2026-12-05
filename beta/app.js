@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120475";
+const APP_VERSION = "0.26120476";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3306,7 +3306,26 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
+/* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
+async function visitPing() {
+  try {
+    if (isBeta() || gated || !fbReady()) return;
+    const m0 = syncMetaLoad(); if (!m0 || !m0.refresh && !m0.idToken) return;
+    if (await devCheck()) return;
+    const n = new Date(), day = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+    if (lsGet("rat-ping") === day) return;
+    const m = await fbToken(m0), c = fbCfg(), doc = "projects/" + c.projectId + "/databases/(default)/documents/stats/" + day;
+    const r = await fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(c.projectId) + "/databases/(default)/documents:commit", {
+      method: "POST", headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } }] })
+    });
+    if (r.ok) lsSet("rat-ping", day);
+  } catch (e) {}
+}
+setTimeout(visitPing, 6000);
+
 }
 
 if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
+
