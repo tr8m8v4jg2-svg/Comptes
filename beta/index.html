@@ -63,6 +63,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <script>try{if(document.documentElement.classList.contains("gated"))document.getElementById("gate").hidden=false}catch(e){}</script>
 <header class="topbar">
   <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-outils.png" alt=""></span><span class="m" data-m="savings"><img src="mascot-budgets.png" alt=""></span></div>
+  <div class="ratsay" id="ratsay" aria-hidden="true"></div>
   <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
 </header>
 
@@ -678,6 +679,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <script src="i18n.js"></script>
 <script src="content.js"></script>
 <script src="app.js"></script>
+<script src="ratsay.js"></script>
 <script src="emo.js"></script>
 <script src="news.js"></script>
 <script src="rates.js"></script>
