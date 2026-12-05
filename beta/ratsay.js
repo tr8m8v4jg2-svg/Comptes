@@ -223,7 +223,7 @@
   "dashboard": [
    "Poisson d'avril ! Mais je ne plaisante jamais avec tes comptes !",
    "Poisson d'avril : le rat qui rit, c'est moi !",
-   "Poisson d'avril ! Mon conseil, lui, est très sérieux : fais tes comptes !"
+   "Poisson d'avril ! Mon conseil, lui, est sérieux : fais tes comptes !"
   ],
   "transactions": [
    "Poisson d'avril ! Ta dépense oubliée, elle, n'est pas une blague !",
@@ -418,6 +418,186 @@
    "Un gros achat pendant les soldes ? Simule d'abord ton budget !",
    "Soldes : calcule avant de craquer !"
   ]
+ },
+ "m_matin": {
+  "dashboard": [
+   "Bonjour ! Un café et un coup d'œil à tes comptes ?",
+   "Belle journée à toi ! On démarre par un petit point ?"
+  ],
+  "transactions": [
+   "Bonjour ! Une dépense hier ? Note-la tant que tu t'en souviens !",
+   "Le matin, c'est idéal pour noter les dépenses de la veille !"
+  ],
+  "savings": [
+   "Bonjour ! Un petit pas vers ton projet d'épargne aujourd'hui ?",
+   "Un bon réveil : une barre d'épargne qui avance !"
+  ],
+  "tools": [
+   "Bonjour ! Un calcul en tête ? Mes outils sont prêts !",
+   "Journée neuve, calculs neufs : essaie un simulateur !"
+  ]
+ },
+ "m_soir": {
+  "dashboard": [
+   "Bonsoir ! Une minute pour tes comptes avant de te détendre ?",
+   "Bonne soirée ! Un petit point rapide et tu es tranquille !"
+  ],
+  "transactions": [
+   "Bonsoir ! As-tu noté tes dépenses du jour ?",
+   "Le soir, c'est le bon moment pour faire le bilan de la journée !"
+  ],
+  "savings": [
+   "Bonsoir ! Et si tu mettais un peu de côté avant de te détendre ?",
+   "Une soirée sereine : ton épargne avance doucement !"
+  ],
+  "tools": [
+   "Bonsoir ! Un voyage en tête ? Prépare-le avec mes outils !",
+   "Un soir calme, c'est parfait pour simuler un projet !"
+  ]
+ },
+ "m_nuit": {
+  "dashboard": [
+   "Il se fait tard : tes comptes attendront demain, bonne nuit !",
+   "Les rats sont des oiseaux de nuit, mais toi, repose-toi !"
+  ],
+  "transactions": [
+   "Il est tard : note ta dernière dépense et va dormir !",
+   "Une dernière opération, puis au lit !"
+  ],
+  "savings": [
+   "Dors bien : ton épargne travaille pendant ton sommeil !",
+   "Bonne nuit ! Ton projet d'épargne t'attend demain !"
+  ],
+  "tools": [
+   "Il est tard : le simulateur sera encore là demain !",
+   "Bonne nuit ! Les calculs peuvent attendre !"
+  ]
+ },
+ "m_lundi": {
+  "dashboard": [
+   "C'est lundi ! Une nouvelle semaine, de nouveaux bons réflexes !",
+   "Bon début de semaine ! On remet les comptes à jour ?"
+  ],
+  "transactions": [
+   "Lundi : note les dépenses du week-end !",
+   "Nouvelle semaine : un œil sur tes budgets pour bien démarrer !"
+  ],
+  "savings": [
+   "Lundi : et si tu programmais ton épargne de la semaine ?",
+   "Nouvelle semaine, nouveau petit pas vers ton projet !"
+  ],
+  "tools": [
+   "Lundi : un outil pour planifier ta semaine ?",
+   "Nouvelle semaine : simule un projet pour te motiver !"
+  ]
+ },
+ "m_vendredi": {
+  "dashboard": [
+   "C'est vendredi ! Un petit point sur tes comptes avant le week-end ?",
+   "Bientôt le week-end ! Tes comptes sont à jour ?"
+  ],
+  "transactions": [
+   "Vendredi : note tes dépenses de la semaine avant le week-end !",
+   "Un week-end prévu ? Fixe-lui une petite enveloppe !"
+  ],
+  "savings": [
+   "Vendredi : un petit virement vers ton épargne avant de souffler ?",
+   "Fin de semaine : ton épargne mérite un coup de pouce !"
+  ],
+  "tools": [
+   "Un week-end en vue ? Calcule ton budget avec mes outils !",
+   "Vendredi : l'outil voyage prépare ton escapade !"
+  ]
+ },
+ "m_weekend": {
+  "dashboard": [
+   "Bon week-end ! Prends du bon temps, tes comptes sont en forme !",
+   "Week-end : profite, et reviens quand tu veux !"
+  ],
+  "transactions": [
+   "Sorties du week-end ? Note-les en quelques secondes !",
+   "Week-end : une enveloppe loisirs, et zéro stress !"
+  ],
+  "savings": [
+   "Week-end : un moment calme pour regarder tes projets d'épargne !",
+   "Un dimanche tranquille, c'est parfait pour épargner un peu !"
+  ],
+  "tools": [
+   "Week-end : le moment idéal pour essayer un simulateur !",
+   "Un projet pour le week-end ? Mes outils t'aident !"
+  ]
+ },
+ "m_debutmois": {
+  "dashboard": [
+   "Un nouveau mois commence : repars du bon pied !",
+   "C'est le début du mois : fixe le cap !"
+  ],
+  "transactions": [
+   "Début de mois : jette un œil à tes budgets !",
+   "Un nouveau mois, un budget tout frais !"
+  ],
+  "savings": [
+   "Début de mois : et si tu épargnais en premier ?",
+   "Nouveau mois : un petit virement vers ton projet ?"
+  ],
+  "tools": [
+   "Nouveau mois : simule ton épargne des prochains mois !",
+   "Début de mois : prépare tes projets avec mes outils !"
+  ]
+ },
+ "m_finmois": {
+  "dashboard": [
+   "Fin de mois : fais le point, tu gardes la main !",
+   "Le mois touche à sa fin : un bilan rapide ?"
+  ],
+  "transactions": [
+   "Fin de mois : vérifie tes budgets avant de tourner la page !",
+   "Il reste quelques jours : où en sont tes budgets ?"
+  ],
+  "savings": [
+   "Fin de mois : un petit virement avant de tourner la page ?",
+   "Chaque fin de mois est une occasion d'épargner un peu !"
+  ],
+  "tools": [
+   "Fin de mois : un outil pour vérifier ton prochain gros achat !",
+   "Un calcul avant le mois prochain ? Mes outils t'attendent !"
+  ]
+ },
+ "rat": {
+  "dashboard": [
+   "4 avril : Journée mondiale du rat ! C'est un peu ma fête !",
+   "Aujourd'hui, c'est la fête des rats ! Merci de m'avoir ouvert !"
+  ],
+  "transactions": [
+   "Journée mondiale du rat : offre un cadeau à ton budget, note tout !",
+   "Fête des rats : un rat malin note ses dépenses !"
+  ],
+  "savings": [
+   "Journée mondiale du rat : un rat malin épargne !",
+   "Fête des rats : un petit virement vers ton épargne ?"
+  ],
+  "tools": [
+   "Journée mondiale du rat : mes outils sont ma fierté !",
+   "Fête des rats : un rat malin simule avant d'agir !"
+  ]
+ },
+ "epargne": {
+  "dashboard": [
+   "Journée mondiale de l'épargne : un petit pas aujourd'hui ?",
+   "31 octobre : c'est aussi la fête de l'épargne !"
+  ],
+  "transactions": [
+   "Journée mondiale de l'épargne : un budget, c'est déjà épargner !",
+   "31 octobre : note tes dépenses, c'est le premier pas pour épargner !"
+  ],
+  "savings": [
+   "Journée mondiale de l'épargne ! C'est ta fête, rat prévoyant !",
+   "Aujourd'hui, chaque euro épargné compte double dans mon cœur !"
+  ],
+  "tools": [
+   "Journée mondiale de l'épargne : essaie le simulateur d'épargne !",
+   "31 octobre : simule ton épargne de demain !"
+  ]
  }
 };
   var el=document.getElementById("ratsay"),mas=document.getElementById("mascot");if(!el||!mas)return;
@@ -433,8 +613,10 @@
     if(m===6&&d===21)return "musique";
     if(m===7&&(d===13||d===14))return "juillet";
     if(m===9&&d<=15)return "rentree";
+    if(m===10&&d===31&&Math.random()<.5)return "epargne";
     if(m===10&&d>=30)return "halloween";
     if(m===11){var f=new Date(y,10,1),t4=1+((4-f.getDay()+7)%7)+21;if(d>=t4&&d<=t4+4)return "blackfriday"}
+    if(m===4&&d===4)return "rat";
     if(m===12&&d>=23&&d<=26)return "fetes";
     var w=function(y,mo,nth){var f=new Date(y,mo,1).getDay();return 1+((3-f+7)%7)+7*(nth-1)};   /* n-ième mercredi */
     var sw=w(y,0,2);
@@ -444,7 +626,15 @@
     if(m===12&&d>=15||(m===1&&d<=6))return "fin";
     return "";
   }
-  var SEA=""; try{SEA=season()}catch(e){}
+  /* Hors fêtes : un moment de la vie courante (heure, jour de semaine, début/fin de mois), une fois sur trois. */
+  function moment(){
+    var n=new Date(),h=n.getHours(),w=n.getDay(),d=n.getDate(),l=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),c=[];
+    if(d<=3)c.push("m_debutmois"); if(d>=l-2)c.push("m_finmois");
+    if(w===1&&h<14)c.push("m_lundi"); if(w===5&&h>=12)c.push("m_vendredi"); if(w===0||w===6)c.push("m_weekend");
+    if(h>=5&&h<11)c.push("m_matin"); else if(h>=18&&h<22)c.push("m_soir"); else if(h>=22||h<5)c.push("m_nuit");
+    return c.length&&Math.random()<.34?c[Math.floor(Math.random()*c.length)]:"";
+  }
+  var SEA=""; try{SEA=season()||moment()}catch(e){}
   function get(k){
     var a=(SEA&&E[SEA]&&E[SEA][k])||P[k];if(!a)return "";
     if(pick[k]==null){
