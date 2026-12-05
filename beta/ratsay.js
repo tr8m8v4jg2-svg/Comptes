@@ -158,14 +158,299 @@
   "Un calcul de crédit, et même un loup de Wall Street réfléchirait !"
  ]
 };
+  var E={
+ "nouvelan": {
+  "dashboard": [
+   "Bonne année ! Cette année, on fait les comptes ensemble ?",
+   "Nouvelle année, nouveau départ pour tes comptes !",
+   "Bonne année ! Je te souhaite des comptes clairs et un budget serein !"
+  ],
+  "transactions": [
+   "Bonne année ! Une résolution : noter tes dépenses chaque semaine ?",
+   "Nouvelle année : le bon moment pour fixer tes budgets !",
+   "Un nouveau mois commence : repars sur de bonnes bases !"
+  ],
+  "savings": [
+   "Bonne année ! Et si ton projet d'épargne était ta résolution ?",
+   "Une bonne résolution : mettre un peu de côté chaque mois !"
+  ],
+  "tools": [
+   "Bonne année ! Un simulateur pour préparer tes projets ?",
+   "Nouvelle année : simule ton épargne des douze prochains mois !"
+  ]
+ },
+ "stvalentin": {
+  "dashboard": [
+   "Joyeuse Saint-Valentin ! Je t'aime bien, toi et ton budget !",
+   "Amoureux ou non, prends soin de tes comptes aujourd'hui !",
+   "Un petit mot doux de ton rat préféré : tu gères bien !"
+  ],
+  "transactions": [
+   "Saint-Valentin : un joli geste, oui, mais dans ton budget !",
+   "Un dîner à deux ? Note-le, sans culpabiliser !",
+   "Un cadeau, c'est une attention. Le budget, c'est une autre !"
+  ],
+  "savings": [
+   "Le plus bel élan : épargner à deux pour un projet commun !",
+   "Saint-Valentin : offre-toi un peu d'épargne !"
+  ],
+  "tools": [
+   "Un projet à deux ? Le partage de dépenses évite les disputes !",
+   "Saint-Valentin : simule ton projet à deux !"
+  ]
+ },
+ "paques": {
+  "dashboard": [
+   "Joyeuses Pâques ! Je pars à la chasse aux œufs… de bonnes habitudes !",
+   "Bon week-end de Pâques ! Du chocolat, et des comptes à jour !",
+   "Un week-end de printemps : respire, tes comptes sont à jour !"
+  ],
+  "transactions": [
+   "Chasse aux œufs : et si tu chassais les dépenses oubliées ?",
+   "Week-end de Pâques : note tes repas et tes sorties !",
+   "Chocolats, repas de famille : note-les sans stress !"
+  ],
+  "savings": [
+   "Chaque œuf trouvé, un peu d'épargne ! Joyeuses Pâques !",
+   "Pas tous les œufs dans le même panier : vieux proverbe, bon conseil !"
+  ],
+  "tools": [
+   "Un week-end en famille ? L'outil voyage t'aide à budgéter !",
+   "Pâques : un coup de convertisseur pour tes voyages !"
+  ]
+ },
+ "avril": {
+  "dashboard": [
+   "Poisson d'avril ! Mais je ne plaisante jamais avec tes comptes !",
+   "Poisson d'avril : le rat qui rit, c'est moi !",
+   "Poisson d'avril ! Mon conseil, lui, est très sérieux : fais tes comptes !"
+  ],
+  "transactions": [
+   "Poisson d'avril ! Ta dépense oubliée, elle, n'est pas une blague !",
+   "Aujourd'hui, pas de blague : note tes dépenses !",
+   "Même un jour de blague, un budget reste un budget !"
+  ],
+  "savings": [
+   "Poisson d'avril ? Non : ton épargne est bien réelle !",
+   "Pas de blague : chaque euro épargné compte !"
+  ],
+  "tools": [
+   "Poisson d'avril ! Mais mes calculs, eux, sont sérieux !",
+   "Pas de blague : simule en toute confiance !"
+  ]
+ },
+ "musique": {
+  "dashboard": [
+   "Fête de la musique ! Mon rythme : un budget en cadence !",
+   "Bonne fête de la musique ! Gardons la mesure de tes comptes !",
+   "Fête de la musique : que la soirée soit belle et le budget léger !"
+  ],
+  "transactions": [
+   "Fête de la musique : concerts gratuits, budget sorties ménagé !",
+   "Ce soir on danse : note tes sorties, sans fausse note !",
+   "Le plaisir, ça se prévoit : garde une petite enveloppe sorties !"
+  ],
+  "savings": [
+   "Épargner régulièrement, c'est garder le tempo !",
+   "Un petit refrain pour l'épargne : chaque mois, un peu !"
+  ],
+  "tools": [
+   "Un budget festival ? Mes outils gardent la mesure !",
+   "Fête de la musique : simule ton budget sorties !"
+  ]
+ },
+ "juillet": {
+  "dashboard": [
+   "Bonne fête nationale ! Que ce jour soit joyeux !",
+   "Feux d'artifice ce soir ? Pour tes comptes, le calme est de mise !",
+   "Bon jour férié ! Profite, et reviens faire le point plus tard !"
+  ],
+  "transactions": [
+   "Pique-nique, sorties : note les dépenses de ce jour férié !",
+   "Jour férié : le budget aussi peut souffler !",
+   "Un jour de fête, une petite enveloppe sorties, et c'est parfait !"
+  ],
+  "savings": [
+   "Jour férié, une pensée pour ton projet d'épargne !",
+   "Jour de fête : un petit virement vers ton projet ?"
+  ],
+  "tools": [
+   "Jour férié : prends le temps d'une simulation !",
+   "Un voyage cet été ? Le convertisseur de devises m'accompagne !"
+  ]
+ },
+ "halloween": {
+  "dashboard": [
+   "Joyeux Halloween ! Seule peur autorisée : celle des frais cachés !",
+   "Bouh ! Ne crains rien : tes comptes sont à ta portée !",
+   "Bonbons pour les enfants, budget pour les parents : tout est prévu !"
+  ],
+  "transactions": [
+   "Halloween : bonbons et déguisements, ça se note aussi !",
+   "Fais peur aux dépenses de trop : fixe un budget !",
+   "Même un jour de frissons, un budget rassure !"
+  ],
+  "savings": [
+   "Le plus effrayant, c'est de n'avoir rien de côté. Commence !",
+   "Un petit magot, ce n'est pas effrayant : c'est rassurant !"
+  ],
+  "tools": [
+   "Un simulateur de crédit, c'est moins effrayant qu'on croit !",
+   "Pas de peur : mes outils éclairent tes calculs !"
+  ]
+ },
+ "blackfriday": {
+  "dashboard": [
+   "Black Friday : un rat malin réfléchit avant d'acheter !",
+   "Promos partout ! Garde la tête froide, je t'aide !",
+   "Une promo n'est une affaire que si elle était prévue !"
+  ],
+  "transactions": [
+   "Une promo n'est une économie que si tu avais besoin de l'achat !",
+   "Avant de cliquer sur « acheter », vérifie ton budget !",
+   "Le vrai prix, c'est ce qui sort de ton compte !"
+  ],
+  "savings": [
+   "La meilleure promo, c'est l'épargne que tu gardes !",
+   "Résiste aux promos : ton projet d'épargne te dira merci !"
+  ],
+  "tools": [
+   "Black Friday : simule avant de t'engager !",
+   "Un achat à crédit ? Simule d'abord !"
+  ]
+ },
+ "fetes": {
+  "dashboard": [
+   "Joyeuses fêtes ! Que tes comptes soient aussi doux que les chocolats !",
+   "Bonnes fêtes de fin d'année de la part de Rat d'Or !",
+   "Bonnes fêtes ! Profite de tes proches, tes comptes sont à jour !"
+  ],
+  "transactions": [
+   "Cadeaux, repas de fête : note tout, ton janvier te dira merci !",
+   "Les fêtes, c'est généreux. Reste dans ton budget cadeaux !",
+   "Les fêtes sont généreuses : un budget cadeaux garde la sérénité !"
+  ],
+  "savings": [
+   "Le plus beau cadeau : une épargne qui grossit !",
+   "Offre-toi un cadeau pour demain : un virement vers l'épargne !"
+  ],
+  "tools": [
+   "Un voyage pour les fêtes ? Le convertisseur de devises t'aide !",
+   "Des cadeaux à plusieurs ? Le partage de dépenses règle tout !"
+  ]
+ },
+ "rentree": {
+  "dashboard": [
+   "C'est la rentrée ! Bonne reprise, on remet les comptes à jour ?",
+   "Rentrée : nouvelle énergie, nouveaux budgets !",
+   "Nouvelle rentrée, nouvelles bonnes habitudes : on y va ?"
+  ],
+  "transactions": [
+   "Rentrée : fournitures, assurances, abonnements… note tout !",
+   "Après l'été, refais le point sur tes abonnements !",
+   "La rentrée coûte : prévois ton budget fournitures et abonnements !"
+  ],
+  "savings": [
+   "Rentrée : et si ton projet d'épargne reprenait du service ?",
+   "Un petit virement de rentrée vers ton épargne ?"
+  ],
+  "tools": [
+   "Rentrée : un simulateur pour planifier l'année !",
+   "Reprise : un outil, un calcul, et tout est clair !"
+  ]
+ },
+ "ete": {
+  "dashboard": [
+   "Bonnes vacances ! Un budget bien préparé, et l'été est serein.",
+   "Profite de l'été : un petit budget vacances, et tout roule !",
+   "Soleil et sérénité : voilà mon programme de l'été !"
+  ],
+  "transactions": [
+   "Vacances : note tes dépenses au fil de l'eau, zéro surprise au retour !",
+   "Glaces, restos, terrasses : un petit budget loisirs te protège !",
+   "Une enveloppe vacances, et tu profites l'esprit tranquille !"
+  ],
+  "savings": [
+   "Un peu d'épargne cet été, c'est une rentrée plus tranquille !",
+   "Les vacances, c'est bien. Un coussin pour la rentrée, c'est mieux !"
+  ],
+  "tools": [
+   "Vacances à l'étranger ? Le convertisseur de devises est ton ami !",
+   "Un voyage cet été ? L'outil voyage prépare ton budget !"
+  ]
+ },
+ "fin": {
+  "dashboard": [
+   "Les fêtes approchent : préparons-les sereinement !",
+   "La fin d'année file : on fait le point sur tes comptes ?",
+   "Bientôt la nouvelle année : un petit bilan de tes comptes ?"
+  ],
+  "transactions": [
+   "Cadeaux, repas, sorties : prévois ton budget de fêtes !",
+   "Les fêtes coûtent : fixe un budget cadeaux avant d'acheter !",
+   "Note tes achats de cadeaux au fur et à mesure !"
+  ],
+  "savings": [
+   "Un petit virement avant les fêtes : ton futur te dira merci !",
+   "Fin d'année : fais le point sur tes projets d'épargne !"
+  ],
+  "tools": [
+   "Un voyage en fin d'année ? Prépare ton budget avec mes outils !",
+   "Des cadeaux à plusieurs ? Le partage de dépenses est là !"
+  ]
+ },
+ "soldes": {
+  "dashboard": [
+   "C'est les soldes ! Un rat malin fait une liste avant d'y aller !",
+   "Soldes : les bonnes affaires, oui. Les achats inutiles, non !",
+   "Soldes en vue : prépare ton budget avant d'y aller !"
+  ],
+  "transactions": [
+   "Soldes : fixe-toi un plafond et note tes achats !",
+   "Une affaire n'en est une que si tu en avais besoin !",
+   "Après les soldes, vérifie que ton budget a tenu !"
+  ],
+  "savings": [
+   "Soldes : la meilleure affaire, c'est de garder un peu pour ton épargne !",
+   "Un virement avant les soldes, et tu dépenses l'esprit tranquille !"
+  ],
+  "tools": [
+   "Un gros achat pendant les soldes ? Simule d'abord ton budget !",
+   "Soldes : calcule avant de craquer !"
+  ]
+ }
+};
   var el=document.getElementById("ratsay"),mas=document.getElementById("mascot");if(!el||!mas)return;
   var pick={};
+  /* Périodes de fêtes (laïques) : en dehors, on ne voit jamais de phrase de saison. */
+  function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+  function season(){
+    var n=new Date(),y=n.getFullYear(),m=n.getMonth()+1,d=n.getDate(),day=new Date(y,m-1,d).getTime(),D=86400000;
+    if((m===12&&d>=31)||(m===1&&d<=2))return "nouvelan";
+    if(m===2&&d>=13&&d<=14)return "stvalentin";
+    var p=easter(y).getTime();if(day>=p-D&&day<=p+D)return "paques";
+    if(m===4&&d===1)return "avril";
+    if(m===6&&d===21)return "musique";
+    if(m===7&&(d===13||d===14))return "juillet";
+    if(m===9&&d<=15)return "rentree";
+    if(m===10&&d>=30)return "halloween";
+    if(m===11){var f=new Date(y,10,1),t4=1+((4-f.getDay()+7)%7)+21;if(d>=t4&&d<=t4+4)return "blackfriday"}
+    if(m===12&&d>=23&&d<=26)return "fetes";
+    var w=function(y,mo,nth){var f=new Date(y,mo,1).getDay();return 1+((3-f+7)%7)+7*(nth-1)};   /* n-ième mercredi */
+    var sw=w(y,0,2);
+    var s0=new Date(y,0,sw).getTime();if(day>=s0&&day<s0+28*D)return "soldes";
+    var lw=new Date(y,5,30);lw=30-((lw.getDay()-3+7)%7);var u0=new Date(y,5,lw).getTime();if(day>=u0&&day<u0+28*D)return "soldes";
+    if(m===7||m===8)return "ete";
+    if(m===12&&d>=15||(m===1&&d<=6))return "fin";
+    return "";
+  }
+  var SEA=""; try{SEA=season()}catch(e){}
   function get(k){
-    var a=P[k];if(!a)return "";
+    var a=(SEA&&E[SEA]&&E[SEA][k])||P[k];if(!a)return "";
     if(pick[k]==null){
-      var last=-1;try{last=+localStorage.getItem("rat-say-"+k)}catch(e){}
+      var last=-1;try{last=+localStorage.getItem("rat-say-"+(SEA||"")+k)}catch(e){}
       var i;do{i=Math.floor(Math.random()*a.length)}while(i===last&&a.length>1);
-      try{localStorage.setItem("rat-say-"+k,i)}catch(e){}
+      try{localStorage.setItem("rat-say-"+(SEA||"")+k,i)}catch(e){}
       pick[k]=i;
     }
     return a[pick[k]];
