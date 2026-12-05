@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120449";
+const APP_VERSION = "0.26120450";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1327,6 +1327,7 @@ function openTx(tx) {
     const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings"), fa = $("#f-account").value;
     const pre = onOps && fa ? (fa === SAV ? (state.accounts.find(a => a.kind === "epargne") || {}).id : fa) : document.querySelector("#view-savings.active") ? (state.accounts.find(a => a.kind === "epargne") || {}).id : (document.querySelector("#view-dashboard.active") ? selAcc : null);     // le compte déjà choisi est proposé par défaut
     if (pre && state.accounts.some(a => a.id === pre)) formTx.account.value = pre;
+    fillTxCats();                                                              // les budgets proposés sont ceux du compte présélectionné
   }
   syncTxType();
   formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
