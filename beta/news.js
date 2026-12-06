@@ -10,6 +10,7 @@ window.RAT_NEWS = {
     "Dans Budgets, la petite croix pour retirer une catégorie est plus facile à toucher.",
     "Sur iPhone, l'écran ne zoome plus en touchant les filtres d'Opérations ou le taux d'un compte épargne.",
     "Le convertisseur de devises affiche les montants en euros avec deux décimales.",
-    "Dans « Inviter un proche », le texte renvoie maintenant au bon menu : « Comptes partagés »."
+    "Dans « Inviter un proche », le texte renvoie maintenant au bon menu : « Comptes partagés ».",
+    "Dans un récurrent, seules les catégories qui ont un budget sur le compte choisi sont proposées, comme pour une opération : plus de dépenses « à associer à un budget » créées par erreur."
   ],
 };

@@ -53,6 +53,16 @@
 
   /* ---- (2) message à chaque ouverture : invitation à signaler les problèmes ---- */
   var shown = false; try { shown = !!sessionStorage.getItem("rat-tip-v1"); } catch (x) {}
+  /* Une seule fois par jour, à une ouverture tirée au hasard (1re, 2e ou 3e de la journée) ; les autres ouvertures ne l'affichent pas */
+  var tipPlan = null;
+  try {
+    var n0 = new Date(), tday = n0.getFullYear() + "-" + (n0.getMonth() + 1) + "-" + n0.getDate();
+    tipPlan = JSON.parse(localStorage.getItem("rat-tip-plan") || "null");
+    if (!tipPlan || tipPlan.d !== tday) tipPlan = { d: tday, k: 1 + Math.floor(Math.random() * 3), n: 0, done: 0 };
+    if (!sessionStorage.getItem("rat-tip-cnt")) { tipPlan.n++; sessionStorage.setItem("rat-tip-cnt", "1"); }
+    localStorage.setItem("rat-tip-plan", JSON.stringify(tipPlan));
+    if (tipPlan.done || tipPlan.n !== tipPlan.k) shown = true;
+  } catch (x) {}
   function ready() {
     return !R.classList.contains("gated") && !R.classList.contains("locked") && document.visibilityState === "visible" && !document.querySelector(".modal:not([hidden]),dialog[open]");
   }
@@ -98,7 +108,7 @@
     if (newsPending && !newsDone) return;
     if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
     if (!ready() || !document.body) return;
-    clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {}
+    clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {} try { if (tipPlan) { tipPlan.done = 1; localStorage.setItem("rat-tip-plan", JSON.stringify(tipPlan)); } } catch (x) {}
     var d = $("#xt-tip") || build(); d.hidden = false;
   }, 800);
 })();
