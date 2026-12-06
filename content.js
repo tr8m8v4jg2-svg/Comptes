@@ -27,7 +27,8 @@ window.RAT_CONTENT.fr = {
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
       "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…) : donnez-lui un nom et indiquez son <b>solde actuel</b> comme solde initial.",
-      "<b>4.</b> C'est tout pour démarrer ! Ajoutez ensuite vos opérations au fur et à mesure avec le bouton rond <b>+</b> : <b>inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
+      "<b>4.</b> <b>Fixez vos budgets d'abord</b> : dans Opérations › Budgets, créez un plafond par catégorie (courses, loisirs…) pour chaque compte. Ainsi, chaque opération pourra être associée à son budget.",
+      "<b>5.</b> Ajoutez ensuite vos opérations et vos récurrentes avec le bouton rond <b>+</b> : <b>choisissez à chaque fois leur budget</b>. <b>Inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
       "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Tutoriel.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
     { i: "🏦", t: "Les comptes", p: [
