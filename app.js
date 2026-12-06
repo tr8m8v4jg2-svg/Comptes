@@ -467,8 +467,25 @@ function mergeEnts(lents, meta, remote) {
   return { ordered, stamps, dels, localChanged, remoteChanged };
 }
 // remote = { ents: {clé: {ts, val}}, dels: {clé: ts} } ; local = état + meta {stamps, dels}
+// Compte créé automatiquement au premier démarrage (« auto »), jamais touché : vide, sans opération ni budget
+function idleDefaults(ents) {
+  const idle = new Set();
+  for (const [k, v] of Object.entries(ents)) if (k[0] === "a" && v && v.auto && !v.opening) idle.add(k);
+  if (!idle.size) return idle;
+  for (const [k, v] of Object.entries(ents)) {
+    if ((k[0] === "t" || k[0] === "r") && v) idle.delete("a:" + v.account);
+    else if (k[0] === "b") idle.delete("a:" + k.slice(2, k.indexOf("|", 2)));
+  }
+  return idle;
+}
 function mergeSync(st, meta, remote) {
-  const { ordered, stamps, dels, localChanged, remoteChanged } = mergeEnts(entitiesOf(st), meta, remote);
+  // Un compte par défaut vide ne doit jamais s'ajouter à de vrais comptes : on l'écarte dès que l'autre côté en a
+  const lents = entitiesOf(st), li = idleDefaults(lents), rents = (remote && remote.ents) || {}, ri = idleDefaults(Object.fromEntries(Object.entries(rents).map(([k, x]) => [k, x && x.val])));
+  const realL = Object.keys(lents).some(k => k[0] === "a" && !li.has(k)), realR = Object.keys(rents).some(k => k[0] === "a" && !ri.has(k));
+  let cleaned = false;
+  if (realR) for (const k of li) delete lents[k];
+  if (realL && ri.size) { remote = { ...remote, ents: { ...rents } }; for (const k of ri) delete remote.ents[k]; cleaned = true; }
+  const mm = mergeEnts(lents, meta, remote), { ordered, stamps, dels, localChanged } = mm, remoteChanged = mm.remoteChanged || cleaned;
   const state = buildFromEntities(ordered, st);
   const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
   return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
@@ -495,7 +512,7 @@ function stampLocal() {                // appelé à chaque enregistrement quand
 /* ===================== État & stockage ===================== */
 const KEY = "suivi-comptes-v1";
 const fresh = () => ({
-  accounts: [{ id: uid(), name: "Compte courant", kind: "courant", opening: 0 }],
+  accounts: [{ id: uid(), name: "Compte courant", kind: "courant", opening: 0, auto: true }],
   categories: [...DEFAULT_CATS],
   transactions: [],
   budgets: {},       // { idCompte: { catégorie: plafond mensuel } }
@@ -651,7 +668,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120482";
+const APP_VERSION = "0.26120483";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1687,7 +1704,7 @@ formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
   if (!v.name) return;
-  if (editingAcc) Object.assign(editingAcc, v); else state.accounts.push({ id: uid(), ...v });
+  if (editingAcc) { Object.assign(editingAcc, v); delete editingAcc.auto; } else state.accounts.push({ id: uid(), ...v });
   save(); render(); dlgAcc.close();
 };
 $("#acc-delete").onclick = () => {
