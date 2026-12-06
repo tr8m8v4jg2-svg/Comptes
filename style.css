@@ -59,7 +59,7 @@ input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px}
-.chip button{background:none;border:0;color:var(--muted);cursor:pointer;margin-left:4px;font-size:15px}
+.chip button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:17px;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-6px -10px -6px 0;vertical-align:middle}
 .inline-form{display:flex;gap:8px;margin-top:12px}
 
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -268,7 +268,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 
 /* ===== Filtres & champs hors fenêtres ===== */
 .filters select,.filters input{box-sizing:border-box;min-height:44px;padding:0 12px;min-width:0;text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
-.filters select{padding-right:32px;font-size:15px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23889' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.filters select{padding-right:32px;font-size:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23889' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 .filters #f-period{grid-column:1/-1}
 #tx-summary{margin:14px 2px 10px}
 .tx-tools{margin:8px 0 14px;gap:12px}
@@ -585,7 +585,7 @@ li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;backgro
 
 /* Compte épargne : taux d'intérêt */
 .ratein{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted,#5b7a72)}
-.ratein input{width:5.2em;padding:6px 8px;border:1px solid rgba(0,0,0,.18);border-radius:10px;font:inherit;text-align:right;background:var(--card,#fff);color:inherit}
+.ratein input{width:5.2em;padding:6px 8px;border:1px solid rgba(0,0,0,.18);border-radius:10px;font:inherit;font-size:16px;text-align:right;background:var(--card,#fff);color:inherit}
 
 /* Rubriques repliables de l'accueil : zone de toucher confortable + bouton Fermer */
 .fold>summary{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -741,3 +741,7 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 .ratsay{left:112px;right:140px;top:12px;border:2.5px solid #1b2b26;border-radius:50% / 42%;background:#fffdf3;font-family:"Chalkboard SE","Marker Felt","Comic Sans MS","Bradley Hand",cursive;font-weight:700;font-size:10.5px;text-align:center;justify-content:center;padding:8px 12px;box-shadow:2px 3px 0 rgba(0,0,0,.35);overflow:visible;max-height:none}
 .ratsay::before{left:-17px;top:auto;bottom:6px;width:22px;height:16px;background:#1b2b26;transform:none;clip-path:polygon(0 100%,100% 0,100% 70%)}
 .ratsay::after{content:"";position:absolute;left:-12px;bottom:8px;width:17px;height:12px;background:#fffdf3;clip-path:polygon(0 100%,100% 0,100% 80%)}
+
+/* Corrections 0.26120478 : bulle de la mascotte sur grand écran (ne recouvre plus le solde total) ; cases du suivi sur petit écran */
+@media (min-width:1000px){body.dev-tablet .ratsay{right:max(230px,calc((100vw - 1124px)/2 + 290px))}}
+@media (max-width:380px){.kpis{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
