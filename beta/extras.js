@@ -74,6 +74,7 @@
   /* ---- (3) « Rat d'Or a été mis à jour » : une seule fois après chaque mise à jour du soir ---- */
   var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false, newsDone = false;
   try {
+    if (NEWS && NEWS.id && !((NEWS.items || []).length || (NEWS.fixes || []).length)) NEWS = null;   // rien de nouveau : pas de fenêtre « Nouveautés »
     if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
       if (localStorage.getItem(nkey) === null && localStorage.getItem("suivi-comptes-v1") === null) localStorage.setItem(nkey, NEWS.id);   // première installation : rien à annoncer
       else newsPending = true;

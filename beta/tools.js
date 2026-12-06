@@ -219,11 +219,11 @@
 
   /* convertisseur */
   var last = "a";
-  function fmt(v) { return v >= 100 ? nf(v, 2) : nf(v, 4).replace(/,?0+$/, ""); }
+  function fmt(v, cur) { return v >= 100 || cur === "EUR" ? nf(v, 2) : nf(v, 4).replace(/,?0+$/, ""); }   // euros : toujours 2 décimales
   function convert(from) {
     last = from; var src = from, dst = src === "a" ? "b" : "a";
     var v = num($("#cv-" + src).value), cs = $("#cv-c" + src).value, cd = $("#cv-c" + dst).value, one = rates[cs] && rates[cd] ? 1 / rates[cs] * rates[cd] : 0;
-    $("#cv-" + dst).value = v && one ? fmt(v * one) : "";
+    $("#cv-" + dst).value = v && one ? fmt(v * one, cd) : "";
     $("#cv-info").textContent = "1 " + cs + " = " + (one ? (one >= 100 ? nf(one, 2) : nf(one, 4)) : "?") + " " + cd + (R.date ? " · taux de la Banque centrale européenne du " + R.date.split("-").reverse().join("/") : "");
   }
   $("#cv-a").addEventListener("input", function () { convert("a"); }); $("#cv-b").addEventListener("input", function () { convert("b"); });
