@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120480";
+const APP_VERSION = "0.26120481";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1799,23 +1799,36 @@ function setOpsMode(m) {                                                      //
 $("#ops-mode").addEventListener("click", e => { const b = e.target.closest("[data-opsmode]"); if (b) setOpsMode(b.dataset.opsmode); });
 function syncRecFreq() { $("#row-rec-day").hidden = formRec.freq.value === "weekly"; }
 formRec.freq.addEventListener("change", syncRecFreq);
+// Catégories proposées pour un récurrent : comme pour une opération, uniquement les budgets du compte choisi (toutes pour un revenu ou si le compte n'a pas de budget)
+function fillRecCats(keep) {
+  const bud = state.budgets[formRec.account.value] || {}, inc = formRec.type.value === "in";
+  let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  if (inc || !list.length) list = sortedCats();
+  if (keep && !list.includes(keep) && sortedCats().includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
+  const cur = keep || formRec.category.value;
+  formRec.category.innerHTML = `<option value="">À associer à un budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  if (list.includes(cur)) formRec.category.value = cur;
+  phSync(formRec.category);
+}
+formRec.account.addEventListener("change", () => fillRecCats());
+formRec.addEventListener("change", e => { if (e.target.name === "type") fillRecCats(); });
 function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  formRec.category.innerHTML = `<option value="">À associer à un budget</option>` + sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  fillRecCats(rec && !isNoCat(rec.category) ? rec.category : "");
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
     formRec.type.value = rec.amount >= 0 ? "in" : "out";
     formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
-    formRec.account.value = rec.account; formRec.category.value = isNoCat(rec.category) ? "" : rec.category; phSync(formRec.category);
+    formRec.account.value = rec.account; fillRecCats(isNoCat(rec.category) ? "" : rec.category);
     formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
     formRec.start.value = rec.start; formRec.end.value = rec.end || "";
   } else {
     // début = premier jour de la période affichée : l'échéance déjà passée est comptée dans la période
     formRec.start.value = periodRange(state, periodKey(state, today()))[0]; formRec.day.value = new Date().getDate();
-    const fa = $("#f-account").value; if (fa && state.accounts.some(x => x.id === fa)) formRec.account.value = fa;      // le compte choisi dans Opérations est proposé d'office
+    const fa = $("#f-account").value; if (fa && state.accounts.some(x => x.id === fa)) { formRec.account.value = fa; fillRecCats(); }      // le compte choisi dans Opérations est proposé d'office
   }
   syncRecFreq();
   openDlg(dlgRec);
