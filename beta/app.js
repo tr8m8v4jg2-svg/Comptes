@@ -651,7 +651,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120481";
+const APP_VERSION = "0.26120482";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1160,11 +1160,11 @@ function guideSteps() {
   return [
     { t: "Renseigner votre compte", d: "Donnez-lui un nom et indiquez son solde actuel : c'est tout ce qu'il faut pour démarrer. Pas besoin de ressaisir le passé.", btn: "Renseigner mon compte",
       done: state.accounts.some(a => +a.opening !== 0) || state.accounts.length > 1 || state.accounts.some(a => a.name !== "Compte courant"), go: () => { goTab("dashboard"); openAcc(state.accounts[0]); } },
-    { t: "Ajouter une première opération", d: "Une dépense ou un revenu. Ajoutez-les ensuite au fil de l'eau, le solde se met à jour tout seul.", btn: "Ajouter une opération",
-      done: state.transactions.length > 0, go: () => { goTab("dashboard"); openTx(); } },
-    { t: "Fixer un budget", d: "Un plafond par catégorie : l'appli vous prévient quand vous approchez de la limite.", btn: "Voir les budgets",
+    { t: "Fixer vos budgets", d: "Un plafond par catégorie (courses, loisirs…) pour chaque compte, dans Opérations › Budgets. À faire avant vos opérations : chacune sera associée à son budget.", btn: "Voir les budgets",
       done: Object.values(state.budgets || {}).some(m => m && Object.keys(m).length), go: () => goTab("budgets") },
-    { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : saisis une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
+    { t: "Ajouter une première opération", d: "Une dépense ou un revenu, rangé dans son budget. Ajoutez-les ensuite au fil de l'eau : le solde se met à jour tout seul.", btn: "Ajouter une opération",
+      done: state.transactions.length > 0, go: () => { goTab("dashboard"); openTx(); } },
+    { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : choisissez leur budget et saisissez-les une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
       done: state.recurring.length > 0, go: () => { goTab("transactions"); setOpsMode("rec"); } },
     { t: "Verrouiller l'appli", d: "Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
       done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
