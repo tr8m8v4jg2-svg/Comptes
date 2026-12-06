@@ -741,3 +741,7 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 .ratsay{left:112px;right:140px;top:12px;border:2.5px solid #1b2b26;border-radius:50% / 42%;background:#fffdf3;font-family:"Chalkboard SE","Marker Felt","Comic Sans MS","Bradley Hand",cursive;font-weight:700;font-size:10.5px;text-align:center;justify-content:center;padding:8px 12px;box-shadow:2px 3px 0 rgba(0,0,0,.35);overflow:visible;max-height:none}
 .ratsay::before{left:-17px;top:auto;bottom:6px;width:22px;height:16px;background:#1b2b26;transform:none;clip-path:polygon(0 100%,100% 0,100% 70%)}
 .ratsay::after{content:"";position:absolute;left:-12px;bottom:8px;width:17px;height:12px;background:#fffdf3;clip-path:polygon(0 100%,100% 0,100% 80%)}
+
+/* Corrections 0.26120478 : bulle de la mascotte sur grand écran (ne recouvre plus le solde total) ; cases du suivi sur petit écran */
+@media (min-width:1000px){body.dev-tablet .ratsay{right:max(230px,calc((100vw - 1124px)/2 + 290px))}}
+@media (max-width:380px){.kpis{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
