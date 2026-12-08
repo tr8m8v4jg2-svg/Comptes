@@ -746,3 +746,6 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 /* Corrections 0.26120478 : bulle de la mascotte sur grand écran (ne recouvre plus le solde total) ; cases du suivi sur petit écran */
 @media (min-width:1000px){body.dev-tablet .ratsay{right:max(230px,calc((100vw - 1124px)/2 + 290px))}}
 @media (max-width:380px){.kpis{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
+/* Petits téléphones : les boutons des fenêtres de saisie (Annuler, Supprimer, Enregistrer) tiennent dans l'écran */
+@media (max-width:400px){.sheet .actions{gap:6px}.sheet .actions .btn{min-width:0;flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
+@media (max-width:350px){.sheet{padding:14px}.sheet .actions .btn{font-size:.86rem;padding-left:6px;padding-right:6px}}
