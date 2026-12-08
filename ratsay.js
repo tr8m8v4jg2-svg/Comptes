@@ -151,7 +151,7 @@
   "Essaie un outil : mieux vaut simuler que regretter !",
   "Un crédit, une épargne, un voyage : j'ai un outil pour chaque coup !",
   "Calculer avant d'agir : c'est la ruse du rat prudent !",
-  "Les devises m'embrouillaient. Maintenant, je convertis en deux secondes !",
+  "Les devises m'embrouillaient. Je convertis maintenant en deux secondes !",
   "Partager les frais sans se disputer ? Mon outil préféré !",
   "Mon marteau, mes outils, mes calculs : tout est là pour toi !",
   "Un outil de plus dans la caisse, et un souci de moins !",

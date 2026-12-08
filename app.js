@@ -668,7 +668,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120484";
+const APP_VERSION = "0.26120488";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -879,10 +879,26 @@ function renderDashboard() {
   $("#suivi-head").hidden = !!selAcc;
   $("#cat-fold").style.display = selAcc ? "" : "none";
   $("#trend-fold").style.display = selAcc ? "" : "none";   // pas de compte touché : pas de graphique de catégories
-  $("#cat-title").innerHTML = "📊 Dépenses par catégorie" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
+  $("#cat-title").innerHTML = "🎯 Budgets en cours" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   $("#trend-title").innerHTML = "📈 Évolution" + (an ? ` <span data-notr>· ${esc(an)}</span>` : "");
   renderSuivi();
 }
+
+/* Accueil : budgets en cours du compte sélectionné (période affichée en haut) */
+function renderBudgetsHome() {
+  const box = $("#cat-chart"), acc = selAcc && state.accounts.find(a => a.id === selAcc);
+  if (!acc) { box.innerHTML = ""; return; }
+  const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+  const cats = budCats().filter(c => bud[c] > 0);
+  if (!cats.length) { box.innerHTML = `<div class="empty">Aucun budget pour ce compte</div><button type="button" class="btn ghost" data-gobud="1">Fixer un budget</button>`; return; }
+  const totB = cats.reduce((x, c) => x + bud[c], 0), totS = cats.reduce((x, c) => x + (spent[c] || 0), 0), rest = round2(totB - totS);
+  box.innerHTML = `<div class="btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` +
+    cats.map(c => {
+      const limit = bud[c], v = spent[c] || 0, pct = Math.min(100, (v / limit) * 100), cls = v > limit ? "over" : pct >= 80 ? "warn" : "";
+      return `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><span><b>${eur(round2(v))}</b> / ${eur(limit)}</span></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
+    }).join("") + `<button type="button" class="btn ghost" data-gobud="1">Ouvrir les budgets</button>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-gobud]")) goTab("budgets"); });
 
 /* Suivi (bas de l'accueil) : son propre filtre de période */
 function suiviOptions() {
@@ -923,12 +939,7 @@ function renderSuivi() {
   $("#kpi-out").textContent = eur(out);
   const nt = $("#kpi-net"); nt.textContent = eur(net); nt.className = net >= 0 ? "pos" : "neg";
 
-  const byCat = {};
-  stats.forEach(x => Object.entries(x.byCat).forEach(([c, v]) => byCat[c] = round2((byCat[c] || 0) + v)));
-  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  $("#cat-chart").innerHTML = entries.length
-    ? entries.map(([c, v], i) => `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v / entries[0][1]) * 100}%;background:${PALETTE[i % PALETTE.length]}"></i></div></div>`).join("")
-    : `<div class="empty">Aucune dépense sur cette sélection</div>`;
+  renderBudgetsHome();
 
   // Évolution : « Année » = 12 dernières périodes, « Mois » = jour par jour sur la période
   document.querySelectorAll("#trend-mode button").forEach(x => x.classList.toggle("on", x.dataset.mode === trendMode));
@@ -1311,6 +1322,9 @@ formTx.account.addEventListener("change", () => fillTxCats());
 const phSync = sel => sel.classList.toggle("ph", !sel.value);                 // « À associer à un budget » : texte gris, comme un champ pas encore rempli
 const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
 phBind(formTx);
+// Mobile : un champ texte encore actif garde son clavier ouvert devant la liste d'un menu déroulant → on le referme dès qu'on touche un menu, et le menu rend le focus une fois choisi
+document.addEventListener("pointerdown", e => { const sel = e.target.closest && e.target.closest(".modal select,dialog select"), a = document.activeElement; if (sel && a && a !== sel && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, true);
+document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest(".modal,dialog")) setTimeout(() => t.blur(), 0); }, true);
 
 function renderQuick() {
   const seen = new Set(), items = [];
