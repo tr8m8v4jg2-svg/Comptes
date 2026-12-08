@@ -1,3 +1,4 @@
+@font-face{font-family:"RatBulle";src:url(comicrelief-bold.woff) format("woff");font-weight:700;font-style:normal;font-display:swap}
 :root{
   --bg:#eef3f1;--card:#fff;--ink:#16302a;--muted:#5d7770;--line:#dbe6e2;
   --accent:#00836a;--accent-dark:#00614f;--accent-soft:#e1f2ed;--pos:#00836a;--neg:#cf3b3b;--warn:#e69a1a;
@@ -738,7 +739,7 @@ body:has(#view-savings.active) .fab{display:none}
 .ratsay:not(:empty){display:flex}
 body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-height:96px}
 @media (max-width:359px){.ratsay:not(:empty){display:none}}
-.ratsay{left:112px;right:140px;top:12px;border:2.5px solid #1b2b26;border-radius:50% / 42%;background:#fffdf3;font-family:"Chalkboard SE","Marker Felt","Comic Sans MS","Bradley Hand",cursive;font-weight:700;font-size:10.5px;text-align:center;justify-content:center;padding:8px 12px;box-shadow:2px 3px 0 rgba(0,0,0,.35);overflow:visible;max-height:none}
+.ratsay{left:112px;right:140px;top:12px;border:2.5px solid #1b2b26;border-radius:50% / 42%;background:#fffdf3;font-family:"RatBulle","Comic Sans MS",cursive;font-weight:700;font-size:9.8px;text-align:center;justify-content:center;padding:8px 12px;box-shadow:2px 3px 0 rgba(0,0,0,.35);overflow:visible;max-height:none}
 .ratsay::before{left:-17px;top:auto;bottom:6px;width:22px;height:16px;background:#1b2b26;transform:none;clip-path:polygon(0 100%,100% 0,100% 70%)}
 .ratsay::after{content:"";position:absolute;left:-12px;bottom:8px;width:17px;height:12px;background:#fffdf3;clip-path:polygon(0 100%,100% 0,100% 80%)}
 

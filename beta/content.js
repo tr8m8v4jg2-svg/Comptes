@@ -63,7 +63,7 @@ window.RAT_CONTENT.fr = {
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Le menu <b>Catégories</b> (en bas de la page Budgets) permet d'ajouter ou de retirer des catégories."] },
     { i: "📊", t: "Suivi et graphiques", p: [
-      "L'accueil résume la période : revenus, dépenses, solde, dépenses par catégorie et évolution (par année ou par mois).",
+      "L'accueil résume la période : revenus, dépenses, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>revenus</b> (moitié gauche) ou ses <b>dépenses</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période.",
