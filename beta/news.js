@@ -8,6 +8,7 @@ window.RAT_NEWS = {
   ],
   fixes: [
     "Dans les fenêtres de saisie, après avoir écrit un libellé, toucher une liste (catégorie, compte…) ne ramène plus le clavier sur le champ texte.",
+    "Quand une fenêtre est ouverte (nouveautés, saisie…), la page derrière ne défile plus : seule la fenêtre défile si besoin.",
     "Un compte vide créé au tout premier lancement ne vient plus s'ajouter à vos vrais comptes quand vous vous connectez sur un autre appareil."
   ],
 };

@@ -176,3 +176,22 @@
     if (!kb && !isField(document.activeElement)) set(false);
   });
 })();
+
+/* Pop-up ouvert (nouveautés, « Aidez-nous », fenêtres de saisie) : la page derrière ne défile plus ; seul le contenu de la fenêtre défile si besoin */
+(function () {
+  var SEL = "#xt-news:not([hidden]),#xt-tip:not([hidden]),.modal:not([hidden])", H = document.documentElement, st = document.createElement("style");
+  st.textContent = "html.xt-lock,html.xt-lock body{overflow:hidden!important}#xt-news,#xt-tip,.modal{overscroll-behavior:contain}";
+  document.head.appendChild(st);
+  function chk() { H.classList.toggle("xt-lock", !!document.querySelector(SEL)); }
+  function go() { chk(); new MutationObserver(chk).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"] }); }
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+  // anciens iPhone/iPad : on bloque le glissement sur le fond, pas dans le contenu de la fenêtre
+  document.addEventListener("touchmove", function (e) {
+    if (!H.classList.contains("xt-lock")) return;
+    var box = e.target.closest && e.target.closest(".xt-box,.modal > *,.modal"); 
+    if (!box) { e.preventDefault(); return; }
+    if (box.classList.contains("modal")) return;
+    var s = box; while (s && s !== document.body) { if (s.scrollHeight > s.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(s).overflowY)) return; s = s.parentNode; }
+    if (!e.target.closest(".modal")) e.preventDefault();
+  }, { passive: false });
+})();
