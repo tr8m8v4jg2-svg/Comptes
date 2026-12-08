@@ -122,6 +122,7 @@
   function close() { if (pop) { pop.remove(); pop = null; } cur = null; }
   function open(sel) {
     close(); cur = sel;
+    var fa = document.activeElement; if (fa && fa !== sel && (fa.tagName === "INPUT" || fa.tagName === "TEXTAREA")) fa.blur();   // le champ texte quitté ne ramène plus le clavier
     var host = sel.closest("dialog,.modal") || document.body, r = sel.getBoundingClientRect(), vh = window.innerHeight;
     pop = document.createElement("div"); pop.className = "xs-pop"; pop.setAttribute("role", "listbox");
     Array.prototype.forEach.call(sel.options, function (o, i) {

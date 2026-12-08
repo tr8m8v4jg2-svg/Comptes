@@ -668,7 +668,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120484";
+const APP_VERSION = "0.26120485";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1312,8 +1312,8 @@ const phSync = sel => sel.classList.toggle("ph", !sel.value);                 //
 const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
 phBind(formTx);
 // Mobile : un champ texte encore actif garde son clavier ouvert devant la liste d'un menu déroulant → on le referme dès qu'on touche un menu, et le menu rend le focus une fois choisi
-document.addEventListener("pointerdown", e => { const sel = e.target.closest && e.target.closest("dialog select"), a = document.activeElement; if (sel && a && a !== sel && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, true);
-document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest("dialog")) setTimeout(() => t.blur(), 0); }, true);
+document.addEventListener("pointerdown", e => { const sel = e.target.closest && e.target.closest(".modal select,dialog select"), a = document.activeElement; if (sel && a && a !== sel && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, true);
+document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest(".modal,dialog")) setTimeout(() => t.blur(), 0); }, true);
 
 function renderQuick() {
   const seen = new Set(), items = [];
