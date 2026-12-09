@@ -749,3 +749,14 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 /* Petits téléphones : les boutons des fenêtres de saisie (Annuler, Supprimer, Enregistrer) tiennent dans l'écran */
 @media (max-width:400px){.sheet .actions{gap:6px}.sheet .actions .btn{min-width:0;flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
 @media (max-width:350px){.sheet{padding:14px}.sheet .actions .btn{font-size:.86rem;padding-left:6px;padding-right:6px}}
+
+/* Fenêtre « Associer à un budget » (dépenses À définir) */
+#form-assoc .assoc-all{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;font-size:14px}
+#form-assoc .assoc-all select{width:auto;min-width:150px;max-width:60%;margin:0}
+#form-assoc .assoc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+#form-assoc .assoc-row>span{min-width:0;overflow-wrap:anywhere}
+#form-assoc .assoc-row select{width:auto;min-width:130px;max-width:55%;margin:0;flex:none}
+#form-assoc .assoc-new{margin:14px 0 0;text-align:center}
+#form-assoc .assoc-new .linkbtn{color:var(--accent);text-decoration:underline;font-size:14px;background:none;border:0}
+#form-assoc .assoc-none{padding:10px 0}
+.chip-f.nb.nd{border-color:var(--accent)}.chip-f.nb.nd b{color:var(--accent);margin-left:4px}

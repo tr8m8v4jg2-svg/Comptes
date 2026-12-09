@@ -668,7 +668,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120490";
+const APP_VERSION = "0.26120901";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1128,6 +1128,8 @@ function renderBudgets() {
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
     const ovs = horsOver(acc.id, spent), hors = Object.keys(spent).filter(c => !(bud[c] > 0) && !INCOME_CATS.includes(c)).reduce((s, c) => s + (spent[c] || 0), 0) + ovs.reduce((s, o) => s + o.x, 0);
     const rest = round2(totB - totS);
+    const nd = round2(Object.keys(spent).filter(isNoCat).reduce((x, c) => x + spent[c], 0));               // dépenses « À définir » : à associer à un budget existant
+    const nobud = cats.filter(c => !isNoCat(c) && !(bud[c] > 0) && (spent[c] || 0) > 0);
     const rows = budgeted.map(c => {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
@@ -1136,7 +1138,7 @@ function renderBudgets() {
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
-      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget <small>(indication, ce n'est pas un budget)</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${cats.filter(c => !(bud[c] > 0) && (spent[c] || 0) > 0).map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${cats.some(c => !(bud[c] > 0) && (spent[c] || 0) > 0) ? `<small class="muted">Touchez une catégorie sans budget pour lui en fixer un.</small>` : ""}` : ""}</div></div>
+      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget <small>(indication, ce n'est pas un budget)</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${nd > 0 ? `<button type="button" class="chip-f nb nd" data-assoc="${acc.id}"><span data-notr>${esc(NOCAT)} ${eur(nd)}</span> <b>Associer ›</b></button>` : ""}${nobud.map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${nd > 0 || nobud.length ? `<small class="muted">${nd > 0 ? "Touchez « À définir » pour associer ces dépenses à un de vos budgets." : ""}${nd > 0 && nobud.length ? " " : ""}${nobud.length ? "Touchez une catégorie sans budget pour lui en fixer un." : ""}</small>` : ""}` : ""}</div></div>
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
@@ -1895,6 +1897,7 @@ $("#budgets").addEventListener("toggle", e => { const d = e.target; if (d.datase
 $("#budgets").addEventListener("click", e => {
   const d = e.target.closest("[data-delbud]");
   if (d) { const m = state.budgets[d.dataset.acc]; if (m) delete m[d.dataset.delbud]; save(); render(); toast("Budget supprimé : ses dépenses passent en « sans budget »"); return; }
+  const as = e.target.closest("[data-assoc]"); if (as) return openAssocDlg(as.dataset.assoc);
   const ad = e.target.closest("[data-addbud]"); if (ad) openBudDlg(ad.dataset.addbud, ad.dataset.bcat);
 });
 /* Ajout d'un budget */
@@ -1913,6 +1916,42 @@ function openBudDlg(accId, preCat) {
   openDlg(dlgBud); if (free.length) setTimeout(() => $("#bud-amount").focus(), 80);
 }
 $("#bud-cancel").onclick = () => dlgBud.close();
+/* « À définir » : associer les dépenses sans budget du compte (période affichée) à un de ses budgets */
+const dlgAssoc = $("#dlg-assoc"); let assocAcc = null;
+const assocTxs = accId => state.transactions.filter(t => t.account === accId && t.amount < 0 && isNoCat(t.category) && !(isTransfer(t) && !budgetedOut(t)) && inPeriod(state, t.date, viewKey))
+  .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
+function assocCount() {
+  const n = [...$("#assoc-list").querySelectorAll("select")].filter(x => x.value).length;
+  $("#assoc-ok").textContent = n ? `Associer (${n})` : "Associer"; $("#assoc-ok").disabled = !n;
+}
+function openAssocDlg(accId) {
+  const bud = state.budgets[accId] || {}, txs = assocTxs(accId);
+  const budgets = budCats().filter(c => !isNoCat(c) && bud[c] > 0);
+  assocAcc = accId;
+  const name = (state.accounts.find(a => a.id === accId) || {}).name || "";
+  $("#assoc-sub").innerHTML = `<span data-notr>${esc(name)}</span> · ${txs.length} dépense${txs.length > 1 ? "s" : ""} « ${esc(NOCAT)} » sur la période affichée`;
+  const opts = first => `<option value="">${first}</option>` + budgets.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("#assoc-all").innerHTML = opts("Choisir…");
+  $("#assoc-all").parentElement.hidden = txs.length < 2 || !budgets.length;
+  $("#assoc-list").innerHTML = !budgets.length ? `<p class="muted small assoc-none">Ce compte n'a pas encore de budget. Créez-en un pour y associer ces dépenses.</p>`
+    : txs.map(t => `<div class="assoc-row"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><br><small class="muted">${fmtDate(t.date)} · <span class="neg">${eur(t.amount)}</span></small></span><select data-atx="${t.id}" aria-label="Budget pour ${esc(t.label)}">${opts(esc(NOCAT))}</select></div>`).join("");
+  assocCount();
+  openDlg(dlgAssoc);
+}
+$("#assoc-all").onchange = e => { const v = e.target.value; if (!v) return; $("#assoc-list").querySelectorAll("select").forEach(x => { x.value = v; }); assocCount(); };
+$("#assoc-list").addEventListener("change", () => { $("#assoc-all").value = ""; assocCount(); });
+$("#assoc-cancel").onclick = () => dlgAssoc.close();
+$("#assoc-new").onclick = () => { const a = assocAcc; dlgAssoc.close(); openBudDlg(a); };
+$("#form-assoc").onsubmit = e => {
+  e.preventDefault();
+  let n = 0;
+  $("#assoc-list").querySelectorAll("select[data-atx]").forEach(x => {
+    const t = x.value && state.transactions.find(y => y.id === x.dataset.atx);
+    if (t && isNoCat(t.category)) { t.category = x.value; n++; }      // seule l'opération change, pas la récurrente d'origine
+  });
+  dlgAssoc.close();
+  if (n) { save(); render(); toast(n > 1 ? `${n} dépenses associées` : "Dépense associée"); }
+};
 $("#form-bud").onsubmit = e => {
   e.preventDefault();
   const v = round2(parseFloat($("#bud-amount").value));
