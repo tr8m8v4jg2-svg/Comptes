@@ -8,7 +8,8 @@ window.RAT_NEWS = {
     { t: "Virements internes et externes", d: "Dans la fenêtre Virement, choisissez Interne pour passer de l'argent entre vos comptes, ou Externe pour payer une facture : indiquez le bénéficiaire et le budget, le virement compte alors comme une dépense." }
   ],
   fixes: [
-    "Dans Épargne, « Voir ses opérations » affiche maintenant la liste du compte juste en dessous, virements compris, 10 par page.",
+    "Masquer un virement entre vos comptes ne le masque plus que sur le compte où vous l'avez masqué : il reste visible sur l'autre.",
+    "Dans Épargne, « Voir ses opérations » affiche maintenant la liste du compte juste en dessous, virements compris, 10 par page. La liste « Dernières opérations d'épargne » est retirée.",
     "Le lien « Comment mes données sont-elles protégées ? » est plus facile à toucher."
   ],
 };
