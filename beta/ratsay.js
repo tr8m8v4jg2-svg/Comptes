@@ -1,4 +1,5 @@
-/* Bulle de la mascotte : une phrase par onglet, tirée au hasard à chaque démarrage, puis fixe. */
+/* Bulle de la mascotte : une phrase par onglet, tirée au hasard (par thème) à chaque fois qu'on ouvre l'onglet ou qu'on revient dans l'appli.
+   Tirage « sans remise » : toutes les phrases du thème passent avant qu'une revienne, et jamais deux fois la même d'affilée. */
 (function(){
   var P={
  "dashboard": [
@@ -612,7 +613,6 @@
  }
 };
   var el=document.getElementById("ratsay"),mas=document.getElementById("mascot");if(!el||!mas)return;
-  var pick={};
   /* Périodes de fêtes (laïques) : en dehors, on ne voit jamais de phrase de saison. */
   function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
   function season(){
@@ -645,18 +645,35 @@
     if(h>=5&&h<11)c.push("m_matin"); else if(h>=18&&h<22)c.push("m_soir"); else if(h>=22||h<5)c.push("m_nuit");
     return c.length&&Math.random()<.34?c[Math.floor(Math.random()*c.length)]:"";
   }
-  var SEA=""; try{SEA=season()||moment()}catch(e){}
-  function get(k){
-    var a=(SEA&&E[SEA]&&E[SEA][k])||P[k];if(!a)return "";
-    if(pick[k]==null){
-      var last=-1;try{last=+localStorage.getItem("rat-say-"+(SEA||"")+k)}catch(e){}
-      var i;do{i=Math.floor(Math.random()*a.length)}while(i===last&&a.length>1);
-      try{localStorage.setItem("rat-say-"+(SEA||"")+k,i)}catch(e){}
-      pick[k]=i;
+  function rnd(n){try{var u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]%n}catch(e){return Math.floor(Math.random()*n)}}
+  var SEA="";
+  function theme(){try{SEA=season()||moment()}catch(e){SEA=""}}
+  /* Paquet mélangé par thème et par onglet, gardé d'une ouverture à l'autre : on pioche dedans jusqu'à l'épuiser, puis on remélange. */
+  function draw(k){
+    var a=(SEA&&E[SEA]&&E[SEA][k])||P[k];if(!a||!a.length)return -1;
+    var key="rat-bag-"+(SEA||"")+k,st=null;
+    try{st=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
+    if(!st||!Array.isArray(st.b)||st.n!==a.length)st={n:a.length,b:[],l:-1};
+    st.b=st.b.filter(function(i){return i>=0&&i<a.length});
+    if(!st.b.length){
+      for(var i=0;i<a.length;i++)st.b.push(i);
+      for(var j=st.b.length-1;j>0;j--){var r=rnd(j+1),t=st.b[j];st.b[j]=st.b[r];st.b[r]=t}
+      if(st.b.length>1&&st.b[st.b.length-1]===st.l){var x=rnd(st.b.length-1),t2=st.b[x];st.b[x]=st.b[st.b.length-1];st.b[st.b.length-1]=t2}
     }
-    return a[pick[k]];
+    var i2=st.b.pop();st.l=i2;
+    try{localStorage.setItem(key,JSON.stringify(st))}catch(e){}
+    return i2;
   }
-  function upd(){var on=mas.querySelector(".m.on");el.textContent=on?get(on.dataset.m):""}
-  upd();
-  new MutationObserver(upd).observe(mas,{attributes:true,attributeFilter:["class"],subtree:true});
+  var cur="";
+  function show(force){
+    var on=mas.querySelector(".m.on"),k=on?on.dataset.m:"";
+    if(!k){cur="";el.textContent="";return}
+    if(k===cur&&!force)return;
+    cur=k;var a=(SEA&&E[SEA]&&E[SEA][k])||P[k],i=draw(k);
+    el.textContent=(a&&i>=0)?a[i]:"";
+  }
+  theme();show(true);
+  new MutationObserver(function(){show(false)}).observe(mas,{attributes:true,attributeFilter:["class"],subtree:true});
+  /* Retour dans l'appli (elle reste souvent ouverte en arrière-plan) : nouveau thème du moment et nouvelle phrase. */
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){theme();show(true)}});
 })();
