@@ -847,7 +847,7 @@ function renderForecast() {
 
 
 /* ===================== Onglet Épargne : tout pour gérer ses comptes d'épargne ===================== */
-const savOpen = new Set(); let savPage = 0;
+const savOpen = new Set();
 const savOpsOpen = new Set(), savOpsPage = {};                                    // « Voir ses opérations » : liste du compte, 10 par page
 function savOpsHtml(a, t0) {
   const ops = state.transactions.filter(t => t.account === a.id && !t.hidden).sort((x, y) => y.date.localeCompare(x.date) || created(y) - created(x) || (y.id > x.id ? 1 : -1));
@@ -865,18 +865,13 @@ function renderSavings() {
     return;
   }
   const bal = a => accountBalance(state, a.id, t0), tot = round2(sv.reduce((s, a) => s + bal(a), 0));
-  const last = state.transactions.filter(t => sv.some(a => a.id === t.account) && !t.hidden).sort((x, y) => y.date.localeCompare(x.date) || created(y) - created(x) || (y.id > x.id ? 1 : -1));
-  const pages = Math.max(1, Math.ceil(last.length / 10)); savPage = Math.min(savPage, pages - 1);
-  const shown = last.slice(savPage * 10, savPage * 10 + 10);
   root.innerHTML = `<h2>Épargne</h2>
     <div class="fc sav-total"><div class="fc-head"><b>Épargne totale</b><b>${eur(tot)}</b></div></div>
     <div class="row sav-actions"><button class="btn" type="button" data-sav-vir>⇄ Virement vers l'épargne</button><button class="btn ghost" type="button" data-sav-new>+ Compte épargne</button></div>` +
     sv.map(a => { const b = bal(a); return `<details class="fc sav-card" data-sav="${a.id}"${savOpen.has(a.id) ? " open" : ""}>
       <summary class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${b < 0 ? "neg" : ""}">${eur(b)}</b></summary>
       <div class="sav-body">${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
-      <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}" aria-expanded="${savOpsOpen.has(a.id)}">${savOpsOpen.has(a.id) ? "Masquer ses opérations" : "Voir ses opérations"}</button></div>${savOpsOpen.has(a.id) ? savOpsHtml(a, t0) : ""}</div></details>`; }).join("") +
-    `<h3 class="sgrp">Dernières opérations d'épargne</h3>` +
-    (last.length ? `<ul class="tx-list sav-ops">${shown.map(t => `<li data-edit-tx="${t.id}"><div class="pt-body"><div class="l"><b data-notr>${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc((state.accounts.find(x => x.id === t.account) || {}).name || "")}</span></small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")}</ul>` + (pages > 1 ? `<div class="pager"><button type="button" data-sav-pg="-1"${savPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${savPage + 1} / ${pages}</span><button type="button" data-sav-pg="1"${savPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button></div>` : "") : `<p class="muted small">Aucune opération pour le moment. Faites un virement vers votre épargne pour commencer.</p>`);
+      <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}" aria-expanded="${savOpsOpen.has(a.id)}">${savOpsOpen.has(a.id) ? "Masquer ses opérations" : "Voir ses opérations"}</button></div>${savOpsOpen.has(a.id) ? savOpsHtml(a, t0) : ""}</div></details>`; }).join("");
 }
 {
   const root = $("#sav-root");
@@ -895,7 +890,6 @@ function renderSavings() {
     if (e.target.closest("[data-sav-new]")) { openAcc(); formAcc.kind.value = "epargne"; syncGoalRow(); return; }
     const sed = e.target.closest("[data-sav-edit]"); if (sed) return openAcc(state.accounts.find(x => x.id === sed.dataset.savEdit));
     if (e.target.closest("[data-sav-vir]")) { if (state.accounts.length < 2) return toast("Créez d'abord un compte courant pour faire un virement"); openVir(); const s = state.accounts.find(x => x.kind === "epargne"); if (s) formVir.to.value = s.id; const c = state.accounts.find(x => x.kind !== "epargne"); if (c) formVir.from.value = c.id; fillVirCat(""); syncVirTo(""); return; }
-    const sp = e.target.closest("[data-sav-pg]"); if (sp && !sp.disabled) { savPage += +sp.dataset.savPg; renderSavings(); return; }
     const so = e.target.closest("[data-sav-ops]"); if (so) { const id = so.dataset.savOps; if (savOpsOpen.has(id)) savOpsOpen.delete(id); else { savOpsOpen.add(id); savOpsPage[id] = 0; } renderSavings(); return; }
     const sop = e.target.closest("[data-sav-opg]"); if (sop && !sop.disabled) { savOpsPage[sop.dataset.acc] = (savOpsPage[sop.dataset.acc] || 0) + +sop.dataset.savOpg; renderSavings(); return; }
     const tx = e.target.closest("[data-edit-tx]"); if (tx) { const t = state.transactions.find(x => x.id === tx.dataset.editTx); if (t) openTx(t); }
