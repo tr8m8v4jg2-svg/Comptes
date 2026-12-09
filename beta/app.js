@@ -552,8 +552,19 @@ function normalize(s) {
     settings: { periodStart: 1, ...(s.settings || {}) },
   };
 }
+function unhideSavSide(s) {                                                      // une fois : avant, masquer un virement masquait aussi son autre moitié ; on rend visible le côté épargne
+  if (s.settings.hidPerAcc) return s;
+  const kind = id => (s.accounts.find(a => a.id === id) || {}).kind, by = {};
+  for (const t of s.transactions) if (t && t.transferId) (by[t.transferId] = by[t.transferId] || []).push(t);
+  for (const pair of Object.values(by)) if (pair.length === 2 && pair.every(t => t.hidden)) {
+    const sv = pair.filter(t => kind(t.account) === "epargne");
+    if (sv.length === 1) delete sv[0].hidden;
+  }
+  s.settings.hidPerAcc = 1;
+  return s;
+}
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.accounts) return normalize(s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.accounts) return unhideSavSide(normalize(s)); } catch (e) {}
   return fresh();
 }
 function save() {
@@ -1445,7 +1456,7 @@ let txNoClick = 0;
       timer = null; mode = "long"; txNoClick = Date.now() + 600;
       const t = state.transactions.find(x => x.id === id); if (!t) return;
       const to = !t.hidden;
-      state.transactions.filter(x => x.id === t.id || (t.transferId && x.transferId === t.transferId)).forEach(x => { if (to) x.hidden = true; else delete x.hidden; });
+      if (to) t.hidden = true; else delete t.hidden;                             // un virement masqué sur un compte reste visible sur l'autre
       save(); render();
       toast(to ? "Opération masquée (bouton « Masquées » pour la revoir)" : "Opération de nouveau visible");
       li = null;
