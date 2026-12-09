@@ -760,3 +760,7 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 #form-assoc .assoc-new .linkbtn{color:var(--accent);text-decoration:underline;font-size:14px;background:none;border:0}
 #form-assoc .assoc-none{padding:10px 0}
 .chip-f.nb.nd{border-color:var(--accent)}.chip-f.nb.nd b{color:var(--accent);margin-left:4px}
+
+/* Virement : choix Interne / Externe */
+.sheet #vir-seg{margin:4px 0 6px}
+.sheet .vir-hint{margin:0 0 12px}

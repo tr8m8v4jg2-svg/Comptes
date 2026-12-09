@@ -408,12 +408,19 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Modale virement -->
 <div class="modal" id="dlg-vir" hidden>
   <form class="sheet" id="form-vir">
-    <h3 id="vir-title">Virement entre comptes</h3>
+    <h3 id="vir-title">Virement</h3>
+    <div class="seg" id="vir-seg">
+      <label><input type="radio" name="vtype" value="int" checked><span>⇄ Interne</span></label>
+      <label><input type="radio" name="vtype" value="ext"><span>➜ Externe</span></label>
+    </div>
+    <p class="muted small vir-hint" id="vir-hint">Entre vos propres comptes : l'argent reste chez vous.</p>
     <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
     <label>Libellé<input name="label" required></label>
     <label>Du compte<select name="from"></select></label>
-    <label>Vers le compte<select name="to"></select></label>
-    <label id="row-vir-cat">Budget (facultatif)<select name="cat"><option value="">Aucun budget</option></select></label>
+    <label id="row-vir-to">Vers le compte<select name="to"></select></label>
+    <label id="row-vir-ben" hidden>Bénéficiaire<input name="payee" list="vir-payees" placeholder="Ex. EDF, propriétaire, artisan…" autocomplete="off"></label>
+    <datalist id="vir-payees"></datalist>
+    <label id="row-vir-cat"><span id="lbl-vir-cat">Budget (facultatif)</span><select name="cat"><option value="">Aucun budget</option></select></label>
     <label id="row-vir-proj" hidden>Projet d'épargne (facultatif)<select name="proj"><option value="">Aucun projet</option></select></label>
     <label id="lbl-vir-date">Date<input name="date" type="date" required></label>
     <label id="row-vir-freq">Répétition

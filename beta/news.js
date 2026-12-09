@@ -4,7 +4,8 @@ window.RAT_NEWS = {
   id: "0.26120901",
   title: "Rat d'Or a été mis à jour",
   items: [
-    { t: "Associer les dépenses « À définir »", d: "Dans Budgets, touchez « À définir » sous « Hors budget » : vous choisissez le budget de chaque dépense, ou un même budget pour toutes d'un coup." }
+    { t: "Associer les dépenses « À définir »", d: "Dans Budgets, touchez « À définir » sous « Hors budget » : vous choisissez le budget de chaque dépense, ou un même budget pour toutes d'un coup." },
+    { t: "Virements internes et externes", d: "Dans la fenêtre Virement, choisissez Interne pour passer de l'argent entre vos comptes, ou Externe pour payer une facture : indiquez le bénéficiaire et le budget, le virement compte alors comme une dépense." }
   ],
   fixes: [
     "Le lien « Comment mes données sont-elles protégées ? » est plus facile à toucher."
