@@ -478,6 +478,26 @@ function idleDefaults(ents) {
   }
   return idle;
 }
+// Après une synchro : un compte vide (0 €, sans opération, récurrent ni budget) qui porte le même nom qu'un autre compte est une copie
+// créée sur un autre appareil ou une autre installation ; on la retire. Un compte créé il y a moins d'un jour est laissé tranquille.
+function dropEmptyTwins(st, now) {
+  const nm = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const used = new Set();
+  for (const t of st.transactions || []) if (t) used.add(t.account);
+  for (const r of st.recurring || []) if (r) { used.add(r.account); used.add(r.to); }
+  for (const [id, b] of Object.entries(st.budgets || {})) if (b && Object.keys(b).length) used.add(id);
+  const real = a => used.has(a.id) || !!+a.opening || isShared(a.id), recent = a => a.made && now - a.made < 864e5;
+  const groups = {};
+  for (const a of st.accounts) (groups[nm(a.name)] = groups[nm(a.name)] || []).push(a);
+  const drop = new Set();
+  for (const g of Object.values(groups)) {
+    if (g.length < 2) continue;
+    const keep = g.find(real) || g.slice().sort((x, y) => x.id < y.id ? -1 : 1)[0];
+    for (const a of g) if (a !== keep && !real(a) && !recent(a)) drop.add(a.id);
+  }
+  if (drop.size) { st.accounts = st.accounts.filter(a => !drop.has(a.id)); for (const id of drop) delete (st.budgets || {})[id]; }
+  return drop.size;
+}
 function mergeSync(st, meta, remote) {
   // Un compte par défaut vide ne doit jamais s'ajouter à de vrais comptes : on l'écarte dès que l'autre côté en a
   const lents = entitiesOf(st), li = idleDefaults(lents), rents = (remote && remote.ents) || {}, ri = idleDefaults(Object.fromEntries(Object.entries(rents).map(([k, x]) => [k, x && x.val])));
@@ -668,7 +688,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120901";
+const APP_VERSION = "0.26120902";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1720,7 +1740,7 @@ formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
   if (!v.name) return;
-  if (editingAcc) { Object.assign(editingAcc, v); delete editingAcc.auto; } else state.accounts.push({ id: uid(), ...v });
+  if (editingAcc) { Object.assign(editingAcc, v); delete editingAcc.auto; } else state.accounts.push({ id: uid(), ...v, made: Date.now() });
   save(); render(); dlgAcc.close();
 };
 $("#acc-delete").onclick = () => {
@@ -2382,6 +2402,7 @@ async function syncNow(first) {
         const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
         m = r.meta; if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
         push = r.remoteChanged || !rem.payload || !!rem.legacy;
+        if (rem.payload && dropEmptyTwins(state, Date.now())) { stampSync(m, state, Date.now()); push = true; }   // copies vides : supprimées partout
       }
       syncMetaSave(m); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
       if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
