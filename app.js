@@ -486,7 +486,8 @@ function dropEmptyTwins(st, now) {
   for (const t of st.transactions || []) if (t) used.add(t.account);
   for (const r of st.recurring || []) if (r) { used.add(r.account); used.add(r.to); }
   for (const [id, b] of Object.entries(st.budgets || {})) if (b && Object.keys(b).length) used.add(id);
-  const real = a => used.has(a.id) || !!+a.opening || isShared(a.id), recent = a => a.made && now - a.made < 864e5;
+  const real = a => used.has(a.id) || !!+a.opening || isShared(a.id) || !!+a.rate || !!+a.goal || projectsOf(a).length > 0,   // taux, objectif ou projet saisis : jamais une copie vide
+    recent = a => a.made && now - a.made < 864e5;
   const groups = {};
   for (const a of st.accounts) (groups[nm(a.name)] = groups[nm(a.name)] || []).push(a);
   const drop = new Set();
@@ -700,7 +701,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120907";
+const APP_VERSION = "0.26120908";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
