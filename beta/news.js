@@ -3,8 +3,8 @@
 window.RAT_NEWS = {
   id: "0.26120908",
   title: "Rat d'Or a été mis à jour",
-  items: [],
-  fixes: [
-    "Si vous utilisez Rat d'Or sur plusieurs appareils (téléphone et tablette), un compte d'épargne pour lequel vous avez saisi un taux, un objectif ou un projet n'est plus jamais retiré comme une copie vide, même à 0 €."
+  items: [
+    { t: "Débit et Crédit", d: "Dans la fenêtre d'opération, Dépense devient Débit et Revenu devient Crédit. Un crédit, comme un remboursement, peut être remis dans un budget : il diminue alors ce qui a été dépensé dans ce budget. C'est facultatif." }
   ],
+  fixes: [],
 };

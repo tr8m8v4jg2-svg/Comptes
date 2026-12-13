@@ -60,13 +60,15 @@ function totalBalance(state, asOf) {
 const isTransfer = t => !!t.transferId;
 const realCat = c => !!c && c !== TRANSFER;                                       // catégorie de budget (≠ « Virement » sans budget)
 const budgetedOut = t => isTransfer(t) && t.amount < 0 && realCat(t.category);   // virement rattaché à un budget : sa sortie compte comme dépense
+const budCat = c => realCat(c) && !isNoCat(c) && !INCOME_CATS.includes(c);
+const budCredit = t => t.amount > 0 && !!t.inBudget && !isTransfer(t) && !t.to && budCat(t.category);   // crédit remis dans un budget (ex. remboursement) : diminue le montant dépensé de ce budget
 
 function monthStats(state, key, accId) {
   let inc = 0, out = 0;
   const byCat = {};
   for (const t of state.transactions) {
     if ((accId && t.account !== accId) || (isTransfer(t) && !budgetedOut(t)) || !inPeriod(state, t.date, key)) continue;
-    if (t.amount >= 0) inc += t.amount;
+    if (t.amount >= 0 && !budCredit(t)) inc += t.amount;
     else { out += -t.amount; byCat[t.category] = round2((byCat[t.category] || 0) - t.amount); }
   }
   return { inc: round2(inc), out: round2(out), net: round2(inc - out), byCat };
@@ -74,7 +76,7 @@ function monthStats(state, key, accId) {
 function spentByCat(state, accId, key) {
   const res = {};
   for (const t of state.transactions) {
-    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || t.amount >= 0 || !inPeriod(state, t.date, key)) continue;
+    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || !inPeriod(state, t.date, key)) continue;
     res[t.category] = round2((res[t.category] || 0) - t.amount);
   }
   return res;
@@ -124,7 +126,7 @@ function materialize(state, today) {
       if (r.to) {                                                                // virement récurrent : deux lignes liées
         const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
-      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}) });
+      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}) });
       n++;
     }
     if (due.length) r.lastDone = due[due.length - 1];
@@ -166,7 +168,7 @@ function forecast(state, accId, key, today) {
     const fut = t.date > ref;
     if (fut) delta += t.amount;
     if (isTransfer(t) && !budgetedOut(t)) continue;
-    if (t.amount >= 0) { if (fut) incF += t.amount; else incA += t.amount; }
+    if (t.amount >= 0 && !budCredit(t)) { if (fut) incF += t.amount; else incA += t.amount; }
     else { const v = -t.amount; addOut(t.category, v, fut); if (fut) outF += v; else outA += v; }
   }
   const from = addDays(ref, 1) > ps ? addDays(ref, 1) : ps;
@@ -181,7 +183,7 @@ function forecast(state, accId, key, today) {
     if (r.account !== accId) continue;
     for (const d of occurrences(r, fromR(r), pe)) {
       delta += r.amount;
-      if (r.amount >= 0) incF += r.amount; else { addOut(r.category, -r.amount, true); outF += -r.amount; }
+      if (r.amount >= 0 && !budCredit(r)) incF += r.amount; else { addOut(r.category, -r.amount, true); outF += -r.amount; }
     }
   }
   const bud = (state.budgets && state.budgets[accId]) || {};
@@ -701,7 +703,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26120910";
+const APP_VERSION = "0.26121301";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -829,7 +831,7 @@ function renderForecast() {
     <div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       ${avenirHtml(a, f)}
-      <div class="fc-line"><span>Revenus</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
+      <div class="fc-line"><span>Crédits</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
       <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
@@ -987,15 +989,15 @@ function renderSuivi() {
     for (const t of state.transactions) {
       if ((selAcc && t.account !== selAcc) || (isTransfer(t) && !budgetedOut(t)) || t.date < ps || t.date > pe) continue;
       const o = byDay[t.date] || (byDay[t.date] = { inc: 0, out: 0 });
-      if (t.amount >= 0) o.inc += t.amount; else o.out -= t.amount;
+      if (t.amount >= 0 && !budCredit(t)) o.inc += t.amount; else o.out -= t.amount;
     }
-    for (let d = ps; d <= pe; d = addDays(d, 1)) { const o = byDay[d] || { inc: 0, out: 0 }; bars.push({ label: String(parseInt(d.slice(8), 10)), full: fmtDate(d), inc: o.inc, out: o.out, first: d === ps }); }
+    for (let d = ps; d <= pe; d = addDays(d, 1)) { const o = byDay[d] || { inc: 0, out: 0 }; bars.push({ label: String(parseInt(d.slice(8), 10)), full: fmtDate(d), inc: o.inc, out: Math.max(0, o.out), first: d === ps }); }
   } else {
-    recentPeriods(lastB, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), full: periodLabel(m), inc: x.inc, out: x.out }); });
+    recentPeriods(lastB, 12).forEach(m => { const x = monthStats(state, m, selAcc), mn = MONTHS[parseInt(m.slice(5), 10) - 1]; bars.push({ label: mn[0].toUpperCase(), full: periodLabel(m), inc: x.inc, out: Math.max(0, x.out) }); });
   }
   const n = bars.length, max = Math.max(1, ...bars.flatMap(x => [x.inc, x.out])), ML = 4, CW = W - ML - 4;
   const slot = CW / n, bw = Math.max(1.5, Math.min(14, slot / 2.5)), mid = ML + slot / 2;
-  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Revenus et dépenses" id="trend-svg" style="touch-action:pan-y;-webkit-user-select:none;user-select:none"><line x1="${ML}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="currentColor" stroke-opacity=".25" stroke-width=".8"/>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H + 22}" width="100%" role="img" aria-label="Crédits et débits" id="trend-svg" style="touch-action:pan-y;-webkit-user-select:none;user-select:none"><line x1="${ML}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="currentColor" stroke-opacity=".25" stroke-width=".8"/>`;
   bars.forEach((x, i) => {
     const cx = mid + i * slot, hi = (x.inc / max) * H, ho = (x.out / max) * H;
     svg += `<g data-i="${i}"><rect class="hit" x="${cx - slot / 2}" y="0" width="${slot}" height="${H + 22}" fill="transparent"/>` +
@@ -1005,13 +1007,13 @@ function renderSuivi() {
     if (show) svg += `<text x="${cx}" y="${H + 15}" text-anchor="middle">${x.label}</text>`;
     svg += `</g>`;
   });
-  svg += `</svg><div id="trend-info" class="trend-info" aria-live="polite">Touchez une barre pour voir son montant.</div><div class="muted small">Vert : revenus · Rouge : dépenses${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
+  svg += `</svg><div id="trend-info" class="trend-info" aria-live="polite">Touchez une barre pour voir son montant.</div><div class="muted small">Vert : crédits · Rouge : débits${trendMode === "month" ? " · jour par jour" : " · 12 dernières périodes"}</div>`;
   $("#trend-chart").innerHTML = svg;
   const tsvg = $("#trend-svg"), tinfo = $("#trend-info");
   const pick = e => {                                                           // moitié gauche du jour = barre verte (revenus), moitié droite = barre rouge (dépenses)
     const r = tsvg.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
     tsvg.querySelectorAll("g[data-i]").forEach(g => { const on = +g.dataset.i === i; g.querySelector(".bi").style.opacity = on && !inc ? .3 : 1; g.querySelector(".bo").style.opacity = on && inc ? .3 : 1; });
-    tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b>` + (inc ? `<span class="pos">Revenus +${eur(round2(b.inc))}</span>` : `<span class="neg">Dépenses −${eur(round2(b.out))}</span>`);
+    tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b>` + (inc ? `<span class="pos">Crédits +${eur(round2(b.inc))}</span>` : `<span class="neg">Débits −${eur(round2(b.out))}</span>`);
   };
   let down = false;
   tsvg.addEventListener("pointerdown", e => { down = true; pick(e); });
@@ -1082,12 +1084,12 @@ const horsOver = (accId, spent) => { const bd = state.budgets[accId] || {}; retu
 const HORS = "__hors";                                                           // catégorie « Hors budget » créée d'office : toutes les dépenses sans budget
 function catTxHtml(accId, cat) {
   const bd = state.budgets[accId] || {}, inCat = t => cat === HORS ? !(bd[t.category] > 0) : t.category === cat;
-  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && t.amount < 0 && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
+  const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && (t.amount < 0 || budCredit(t)) && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
   const ov = cat === HORS ? horsOver(accId, spentByCat(state, accId, viewKey)) : [];
   if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
   const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
   const ovHtml = ov.map(o => `<li><span><b data-notr>${esc(o.c)}</b><small>Dépassement du budget</small></span><span class="neg">-${eur(o.x)}</span></li>`).join("");
-  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + catLbl(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : payeeLbl(t)}</small></span><span class="neg">${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + catLbl(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : payeeLbl(t)}${budCredit(t) ? " · <span>remis au budget</span>" : ""}</small></span><span class="${t.amount > 0 ? "pos" : "neg"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
 }
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
@@ -1348,13 +1350,22 @@ function fillSelects() {
 }
 // Catégories proposées : uniquement les budgets du compte choisi (toutes si ce compte n'en a pas, ex. épargne)
 function fillTxCats(keep) {
-  const bud = state.budgets[formTx.account.value] || {};
+  const bud = state.budgets[formTx.account.value] || {}, cr = formTx.type.value === "in";
   let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  if (cr) {                                                                        // crédit : on peut le remettre dans un des budgets du compte (facultatif)
+    if (keep && !list.includes(keep) && budCat(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
+    formTx.category.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    formTx.category.value = keep && list.includes(keep) ? keep : "";
+    $("#row-cat-lbl").textContent = "Remettre dans un budget";
+    $("#row-cat").hidden = !list.length;
+    return phSync(formTx.category);
+  }
   if (!list.length) list = sortedCats().filter(c => !INCOME_CATS.includes(c));
   if (keep && !list.includes(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
   const cur = keep || formTx.category.value;
   formTx.category.innerHTML = `<option value="">À associer à un budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   if (list.includes(cur)) formTx.category.value = cur;
+  $("#row-cat-lbl").textContent = "Catégorie"; $("#row-cat").hidden = false;
   phSync(formTx.category);
 }
 formTx.account.addEventListener("change", () => fillTxCats());
@@ -1383,8 +1394,8 @@ function renderQuick() {
 $("#tx-quick").onclick = e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const t = state.transactions.find(x => x.id === b.dataset.q); if (!t) return;
-  formTx.type.value = t.amount >= 0 ? "in" : "out"; syncTxType();
-  formTx.label.value = t.label; formTx.account.value = t.account; fillTxCats(t.category);
+  formTx.type.value = t.amount >= 0 ? "in" : "out";
+  formTx.label.value = t.label; formTx.account.value = t.account; fillTxCats(t.amount < 0 || budCredit(t) ? t.category : "");
   formTx.amount.focus();
 };
 function openTx(tx) {
@@ -1398,7 +1409,7 @@ function openTx(tx) {
     formTx.type.value = tx.amount >= 0 ? "in" : "out";
     formTx.amount.value = Math.abs(tx.amount);
     formTx.label.value = tx.label; formTx.date.value = tx.date; formTx.account.value = tx.account;
-    fillTxCats(tx.category);
+    fillTxCats(tx.amount < 0 || budCredit(tx) ? tx.category : "");
   } else {
     formTx.date.value = today();
     const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings"), fa = $("#f-account").value;
@@ -1406,14 +1417,15 @@ function openTx(tx) {
     if (pre && state.accounts.some(a => a.id === pre)) formTx.account.value = pre;
     fillTxCats();                                                              // les budgets proposés sont ceux du compte présélectionné
   }
-  syncTxType();
   formTx.querySelector("[name=type][value=transfer]").closest("label").hidden = !!tx;   // le choix Virement n'existe qu'à la création
   $("#row-tx-rec").hidden = !!tx; $("#row-tx-freq").hidden = true;            // la récurrence se choisit à la création
   renderQuick();
   openDlg(dlgTx);
 }
 $("#fab").onclick = () => state.accounts.length ? openTx() : toast("Créez d'abord un compte");
-const txCat = (f, type) => type !== "in" ? (f.category.value || NOCAT) : (editingTx && editingTx.amount > 0 && editingTx.category) || "Salaire";   // revenu : pas de catégorie à choisir
+// crédit : « Aucun budget » garde la catégorie d'origine (Salaire, Remboursement…), sinon le budget choisi
+const txCat = (f, type) => type !== "in" ? (f.category.value || NOCAT) : f.category.value || (editingTx && editingTx.amount > 0 && !budCredit(editingTx) && editingTx.category) || "Salaire";
+const txInBud = (o, f, type) => { if (type === "in" && f.category.value) o.inBudget = true; else delete o.inBudget; return o; };
 // « Virement » : un virement n'est pas forcément dans un budget → il s'ouvre dans sa fenêtre dédiée (montant et libellé repris)
 formTx.querySelector("[name=type][value=transfer]").addEventListener("change", () => {
   const amt = formTx.amount.value, label = formTx.label.value, date = formTx.date.value, acc = formTx.account.value;
@@ -1425,8 +1437,7 @@ formTx.querySelector("[name=type][value=transfer]").addEventListener("change", (
   formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
   fillVirCat(""); syncVirTo("");
 });
-const syncTxType = () => { $("#row-cat").hidden = formTx.type.value !== "out"; };
-formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", syncTxType));
+formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", () => { if (r.value !== "transfer") fillTxCats(); }));
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
 $("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
@@ -1566,13 +1577,13 @@ formTx.onsubmit = e => {
   const f = formTx, type = f.type.value;
   const amt = round2(Math.abs(parseFloat(f.amount.value)));
   if (!amt) return;
-  if (editingTx) Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt });
+  if (editingTx) txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type);
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
-    state.recurring.push({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
-      freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null });
+    state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
+      freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
-  } else state.transactions.push({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) });
+  } else state.transactions.push(txInBud({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) }, f, type));
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
@@ -1919,7 +1930,15 @@ formRec.freq.addEventListener("change", syncRecFreq);
 function fillRecCats(keep) {
   const bud = state.budgets[formRec.account.value] || {}, inc = formRec.type.value === "in";
   let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
-  if (inc || !list.length) list = sortedCats();
+  if (inc) {                                                                       // crédit : « Aucun budget » ou un des budgets du compte (il diminuera alors ce budget)
+    if (keep && !list.includes(keep) && budCat(keep) && state.categories.includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
+    formRec.category.innerHTML = `<option value="">Aucun budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    formRec.category.value = keep && list.includes(keep) ? keep : "";
+    $("#rec-cat-lbl").textContent = "Remettre dans un budget"; $("#row-rec-cat").hidden = !list.length;
+    return phSync(formRec.category);
+  }
+  $("#rec-cat-lbl").textContent = "Catégorie"; $("#row-rec-cat").hidden = false;
+  if (!list.length) list = sortedCats();
   if (keep && !list.includes(keep) && sortedCats().includes(keep)) list = sortedCats().filter(c => list.includes(c) || c === keep);
   const cur = keep || formRec.category.value;
   formRec.category.innerHTML = `<option value="">À associer à un budget</option>` + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
@@ -1932,13 +1951,14 @@ function openRec(rec) {
   editingRec = rec || null;
   formRec.reset();
   formRec.account.innerHTML = state.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-  fillRecCats(rec && !isNoCat(rec.category) ? rec.category : "");
+  const recKeep = rec => rec && !isNoCat(rec.category) && (rec.amount < 0 || budCredit(rec)) ? rec.category : "";
+  fillRecCats(recKeep(rec));
   $("#rec-title").textContent = rec ? "Modifier le récurrent" : "Nouvelle opération récurrente";
   $("#rec-delete").hidden = !rec;
   if (rec) {
     formRec.type.value = rec.amount >= 0 ? "in" : "out";
     formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
-    formRec.account.value = rec.account; fillRecCats(isNoCat(rec.category) ? "" : rec.category);
+    formRec.account.value = rec.account; fillRecCats(recKeep(rec));
     formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
     formRec.start.value = rec.start; formRec.end.value = rec.end || "";
   } else {
@@ -1958,12 +1978,13 @@ formRec.onsubmit = e => {
   if (!amt) return;
   const v = {
     label: f.label.value.trim(), amount: f.type.value === "in" ? amt : -amt,
-    account: f.account.value, category: f.category.value || (f.type.value === "in" ? "Salaire" : NOCAT), freq: f.freq.value,
+    account: f.account.value, category: f.category.value || (f.type.value !== "in" ? NOCAT : editingRec && editingRec.amount > 0 && !budCredit(editingRec) && !isNoCat(editingRec.category) ? editingRec.category : "Salaire"), freq: f.freq.value,
     day: Math.min(31, Math.max(1, parseInt(f.day.value, 10) || 1)),
     start: f.start.value, end: f.end.value || null,
   };
   if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-  if (editingRec) { dropPending(state, editingRec.id, today()); Object.assign(editingRec, v); }
+  txInBud(v, f, f.type.value);
+  if (editingRec) { dropPending(state, editingRec.id, today()); Object.assign(editingRec, v); if (!v.inBudget) delete editingRec.inBudget; }
   else state.recurring.push({ id: uid(), ...v, lastDone: null });
   const n = materialize(state, today());
   save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${n} échéance(s) créée(s)` : "Enregistré");
