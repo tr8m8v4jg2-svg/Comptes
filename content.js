@@ -39,7 +39,8 @@ window.RAT_CONTENT.fr = {
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
     { i: "💶", t: "Les opérations", p: [
-      "Le bouton <b>+</b> ajoute une dépense ou un revenu : montant, libellé, date, compte et catégorie.",
+      "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
+      "Un <b>crédit</b> peut être <b>remis dans un budget</b> (choix facultatif) : un remboursement de courses remis dans le budget Courses diminue ce qui a été dépensé dans ce budget.",
       "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et espèces : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
       "Les opérations sont classées par <b>date</b>, puis dans l'<b>ordre où vous les avez saisies</b>.",
       "<b>Aucune catégorie n'est choisie d'office.</b> Une dépense sans catégorie s'affiche en gris, <i>« à associer à un budget »</i> : touchez-la pour lui choisir un budget (voir « Budgets et catégories »).",
@@ -50,7 +51,7 @@ window.RAT_CONTENT.fr = {
       "Touchez une opération pour la modifier."] },
     { i: "⇄", t: "Virements entre comptes", p: [
       "Depuis l'accueil, <b>« ⇄ Virement entre comptes »</b> déplace de l'argent d'un compte à l'autre : une seule saisie crée les deux opérations, liées entre elles.",
-      "Un virement ne compte ni comme dépense ni comme revenu dans vos statistiques, sauf si vous le rattachez à une catégorie de budget : sa sortie compte alors comme une dépense de cette catégorie.",
+      "Un virement ne compte ni comme débit ni comme crédit dans vos statistiques, sauf si vous le rattachez à une catégorie de budget : sa sortie compte alors comme une dépense de cette catégorie.",
       "Pour un virement qui se répète (épargne mensuelle…), utilisez <b>« ⇄ Virement récurrent »</b> dans l'onglet Opérations › Récurrentes."] },
     { i: "🔁", t: "Opérations récurrentes", p: [
       "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, puis touchez <b>« Récurrentes »</b> en haut (tous les mois, semaines ou ans). Choisissez d'abord un compte avec sa pastille pour ne voir que les siens.",
@@ -63,8 +64,8 @@ window.RAT_CONTENT.fr = {
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Le menu <b>Catégories</b> (en bas de la page Budgets) permet d'ajouter ou de retirer des catégories."] },
     { i: "📊", t: "Suivi et graphiques", p: [
-      "L'accueil résume la période : revenus, dépenses, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
-      "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>revenus</b> (moitié gauche) ou ses <b>dépenses</b> (moitié droite).",
+      "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
+      "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période.",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
