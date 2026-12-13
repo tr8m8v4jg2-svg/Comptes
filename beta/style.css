@@ -665,7 +665,7 @@ select[name=category] option[value=""]{color:#8a9a95}
 .tl-det{margin-top:10px}.tl-det summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}
 .tl-tw{overflow-x:auto}.tl-tw table{width:100%;border-collapse:collapse;font-size:13px}
 .tl-tw th,.tl-tw td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}.tl-tw th:first-child,.tl-tw td:first-child{text-align:left}
-.tl-conv{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:8px}
+.tl-conv{display:grid;grid-template-columns:1fr 1.8fr;gap:8px;margin-top:8px}
 .tl-conv input,.tl-conv select{margin-top:0!important}
 .tl-swap{text-align:center;margin:6px 0 0}.tl-swap button{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .tl-sp-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
