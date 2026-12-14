@@ -759,3 +759,10 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 /* Virement : choix Interne / Externe */
 .sheet #vir-seg{margin:4px 0 6px}
 .sheet .vir-hint{margin:0 0 12px}
+/* 0.26121404 : opérations regroupées par jour ; message de confirmation centré au-dessus du bouton + ; deux boutons de l'Accueil sur une ligne */
+.tx-list li.tx-day{display:flex;justify-content:space-between;gap:10px;padding:7px 14px;background:var(--accent-soft);color:var(--muted);font-size:13px;font-weight:700;cursor:default;-webkit-user-select:none;user-select:none}
+.tx-list li.tx-day span:last-child{font-weight:600;white-space:nowrap}
+body.sel-mode #tx-list li.tx-day{padding-left:14px}
+.toast{bottom:calc(var(--tabh,72px) + 82px);max-width:calc(100% - 40px);width:max-content;text-align:center;box-sizing:border-box}
+.acc-actions{flex-wrap:nowrap}.acc-actions .btn{flex:1 1 0;min-width:0;text-align:center;padding:10px 6px}
+@media (max-width:360px){.acc-actions .btn{font-size:13px}}

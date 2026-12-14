@@ -692,6 +692,14 @@ const payeeLbl = t => t.payee ? ` · <span>virement à</span> <span data-notr>${
 const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</span>` : esc(c);
 const today = () => ymd(new Date()); // date locale (et non UTC)
 const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
+const dayLabel = (d, t0) => {                                                     // « Aujourd'hui · Lundi 14 décembre », « Hier · … », année ajoutée si ce n'est pas l'année en cours
+  const D = new Date(d + "T12:00:00"), o = { weekday: "long", day: "numeric", month: "long" };
+  if (d.slice(0, 4) !== t0.slice(0, 4)) o.year = "numeric";
+  let s = D.toLocaleDateString("fr-FR", o); s = s[0].toUpperCase() + s.slice(1);
+  const y = new Date(t0 + "T12:00:00"); y.setDate(y.getDate() - 1);
+  const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+  return d === t0 ? "Aujourd'hui · " + s : d === yk ? "Hier · " + s : s;
+};
 const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
 const MONTHS = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const PALETTE = ["#00836a","#2f8fd8","#e69a1a","#d9433f","#8a5cf6","#12a5b8","#c2549b","#7a8699","#5f9e2f"];
@@ -703,7 +711,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121403";
+const APP_VERSION = "0.26121404";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1069,21 +1077,30 @@ const byRecent = t => !!(t.by && t.at && me0 && t.by !== me0 && isShared(t.accou
 const byBadge = t => byRecent(t) ? `<span class="by" title="${esc(t.by)}" aria-label="Ajoutée par l'autre personne">👥</span> ` : "";
 const byAgo = t => byRecent(t) ? ` · <span class="by-ago">${agoTxt(t.at)}</span>` : "";   // « il y a 2 min » : seulement pendant les 24 premières heures
 let me0 = "";
+// Recherche : sans tenir compte des accents ni des majuscules ; un nombre trouve aussi le montant (« 45 » → 45,00 €, « 12,5 » → 12,50 €)
+const noAcc = v => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function txHit(t, q) {
+  if (!q) return true;
+  const n = noAcc(q);
+  if ([t.label, t.payee, t.category].some(v => noAcc(v).includes(n))) return true;
+  const num = q.replace(/[\s\u00a0€+-]/g, "").replace(".", ",");
+  return /^\d+(,\d*)?$/.test(num) && Math.abs(t.amount).toFixed(2).replace(".", ",").includes(num);
+}
 let txPage = 0, txSig = ""; const TX_PAGE = 10;
 function renderTransactions() {
   me0 = meId(); renderAccChips();
-  const q = $("#f-search").value.trim().toLowerCase();
+  const q = $("#f-search").value.trim();
   const fa = $("#f-account").value, fc = $("#f-category").value, fp = $("#f-period").value;
   const savIds = new Set(state.accounts.filter(a => a.kind === "epargne").map(a => a.id)), hasCur = state.accounts.some(a => a.kind !== "epargne");
   const accOk = t => fa === SAV ? savIds.has(t.account) : fa ? t.account === fa : !(hasCur && savIds.has(t.account));      // sans compte touché : l'épargne reste à part (onglet Épargne)
   const sig = [q, fa, fc, fp, onlyOpen, onlyHidden, viewKey].join("|"); if (sig !== txSig) { txSig = sig; txPage = 0; }
   const all = state.transactions
-    .filter(t => (!q || t.label.toLowerCase().includes(q) || (t.payee || "").toLowerCase().includes(q)) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+    .filter(t => txHit(t, q) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a) || (b.id > a.id ? 1 : -1));
   const sum = round2(all.reduce((s, t) => s + t.amount, 0));                    // somme exacte des lignes filtrées (virements compris)
   const pages = Math.max(1, Math.ceil(all.length / TX_PAGE)); txPage = Math.min(txPage, pages - 1);
   const list = all.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
-  $("#tx-summary").textContent = `${all.length} opération(s) · total ${eur(sum)}`;
+  $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}`;
   { const pg = $("#tx-pager"); pg.hidden = pages <= 1; pg.innerHTML = pages <= 1 ? "" : `<button type="button" data-pg="-1"${txPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${txPage + 1} / ${pages}</span><button type="button" data-pg="1"${txPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button>`; }
   const acc = fa && state.accounts.find(a => a.id === fa);
   $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
@@ -1091,8 +1108,11 @@ function renderTransactions() {
   const nh = state.transactions.filter(t => t.hidden).length;
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
   const t0 = today();
+  const dayTot = {}; all.forEach(t => { dayTot[t.date] = round2((dayTot[t.date] || 0) + t.amount); });   // total de chaque jour (toutes les opérations filtrées)
+  const showAcc = !fa || fa === SAV;                                            // un seul compte touché : son nom n'est pas répété sur chaque ligne
+  const dayHead = d => `<li class="tx-day"><span>${dayLabel(d, t0)}</span><span>${dayTot[d] >= 0 ? "+" : ""}${eur(dayTot[d])}</span></li>`;
   $("#tx-list").innerHTML = list.length
-    ? list.map(t => `<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""} · <span data-notr>${esc(accName(t.account))}</span> · <span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    ? list.map((t, k) => `${k === 0 || list[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${t.date > t0 ? "<span class='soon'>(solde à venir)</span> · " : ""}${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -3437,7 +3457,7 @@ const hadStored = lsGet(KEY) !== null;
 state = load();
 viewKey = periodKey(state, today());
 if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
-{ const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(`${n} opération(s) récurrente(s) ajoutée(s)`), 400); } }
+{ const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(n > 1 ? `${n} opérations récurrentes ajoutées` : "1 opération récurrente ajoutée"), 400); } }
 render();
 renderReminders();
 renderBackupInfo();
