@@ -703,7 +703,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121402";
+const APP_VERSION = "0.26121403";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -746,9 +746,12 @@ function renderTotal() {
     $("#total-label").textContent = acc ? "Solde du compte" : "Solde épargne";
     $("#total").textContent = eur(acc ? accountBalance(state, acc.id, t0) : round2(sv.reduce((s, a) => s + accountBalance(state, a.id, t0), 0)));
     $("#total-sub").textContent = acc ? acc.name : `${sv.length} compte${sv.length > 1 ? "s" : ""}`; $("#total-sub").toggleAttribute("data-notr", !!acc);
+    const ids = acc ? [acc.id] : sv.map(a => a.id), av = $("#total-avenir");                // solde à venir : une fois passées les opérations datées plus tard
+    const now = round2(ids.reduce((s, id) => s + accountBalance(state, id, t0), 0)), end = round2(ids.reduce((s, id) => s + accountBalance(state, id), 0));
+    av.hidden = end === now; av.textContent = `Solde à venir ${eur(end)}`;
     return;
   }
-  $("#total-label").textContent = "Solde total"; $("#total-sub").removeAttribute("data-notr");
+  $("#total-label").textContent = "Solde total"; $("#total-sub").removeAttribute("data-notr"); $("#total-avenir").hidden = true;
   $("#total").textContent = eur(totalBalance(state, t0));
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
