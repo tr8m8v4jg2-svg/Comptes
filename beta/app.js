@@ -687,15 +687,17 @@ const numLocale = () => window.ratLocale ? window.ratLocale() : "fr-FR";
 const eur = n => n.toLocaleString(numLocale(), { style: "currency", currency: curCode(), currencyDisplay: "narrowSymbol" });
 const applyCur = () => document.querySelectorAll(".cur").forEach(e => { e.textContent = CURS[curCode()]; });
 const sgn = n => (n > 0 ? "+" : "") + eur(n);
+const pl = (n, one, many) => `${n} ${n > 1 ? (many || one + "s") : one}`;      // « 1 opération », « 3 opérations » (0 reste au singulier)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const payeeLbl = t => t.payee ? ` · <span>virement à</span> <span data-notr>${esc(t.payee)}</span>` : "";   // virement externe : bénéficiaire
 const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</span>` : esc(c);
 const today = () => ymd(new Date()); // date locale (et non UTC)
 const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
 const dayLabel = (d, t0) => {                                                     // « Aujourd'hui · Lundi 14 décembre », « Hier · … », année ajoutée si ce n'est pas l'année en cours
-  const D = new Date(d + "T12:00:00"), o = { weekday: "long", day: "numeric", month: "long" };
+  const short = window.matchMedia && matchMedia("(max-width: 360px)").matches;          // petit téléphone : « lun. 14 déc. »
+  const D = new Date(d + "T12:00:00"), o = short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" };
   if (d.slice(0, 4) !== t0.slice(0, 4)) o.year = "numeric";
-  let s = D.toLocaleDateString("fr-FR", o); s = s[0].toUpperCase() + s.slice(1);
+  let s = D.toLocaleDateString("fr-FR", o); if (!short) s = s[0].toUpperCase() + s.slice(1);
   const y = new Date(t0 + "T12:00:00"); y.setDate(y.getDate() - 1);
   const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
   return d === t0 ? "Aujourd'hui · " + s : d === yk ? "Hier · " + s : s;
@@ -812,10 +814,10 @@ function goalHtml(a, bal) {
   if (a.kind !== "epargne") return "";
   const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
   return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
-    (ps.length ? ps.map(({ p, g }) => `<div class="proj" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
+    (ps.length ? ps.map(({ p, g }) => `<div class="proj${g.target > 0 && g.left <= 0 ? " done" : ""}" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
       <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
       <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
-      ${g.left <= 0 ? `<div class="fc-line goalmo"><span>Projet atteint, bravo !</span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
+      ${g.left <= 0 ? `<div class="fc-line goalmo"><span>🎉 <b>Projet atteint, bravo !</b></span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
     : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
 }
 const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
@@ -887,6 +889,24 @@ function savOpsHtml(a, t0) {
   return `<ul class="tx-list sav-ops sav-acc-ops">${ops.slice(pg * 10, pg * 10 + 10).map(t => `<li data-edit-tx="${t.id}"><div class="pt-body"><div class="l"><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${other(t)}</small></div><div class="r ${t.amount < 0 ? "neg" : "pos"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")}</ul>` +
     (pages > 1 ? `<div class="pager"><button type="button" data-sav-opg="-1" data-acc="${a.id}"${pg === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${pg + 1} / ${pages}</span><button type="button" data-sav-opg="1" data-acc="${a.id}"${pg >= pages - 1 ? " disabled" : ""}>Suivant ›</button></div>` : "");
 }
+/* Projet d'épargne atteint : une seule fois par projet (et par appareil), quand l'onglet Épargne est affiché :
+   quelques confettis et un mot du rat dans sa bulle. La carte du projet reste dorée tant qu'il est atteint. */
+function projCheer(sv, bal) {
+  if (!document.querySelector("#view-savings.active")) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("rat-proj-fete") || "[]"); if (!Array.isArray(seen)) seen = []; } catch (_) {}
+  const hit = [];
+  sv.forEach(a => { const b = bal(a); projectsOf(a).forEach(p => { const g = projInfo(a, p, b), k = a.id + ":" + p.id; if (g.target > 0 && g.left <= 0 && !seen.includes(k)) hit.push({ k, name: p.name }); }); });
+  if (!hit.length) return;
+  try { localStorage.setItem("rat-proj-fete", JSON.stringify(seen.concat(hit.map(h => h.k)).slice(-200))); } catch (_) {}
+  const nm = hit.length > 1 ? "tes projets d'épargne sont atteints" : `ton projet « ${hit[0].name} » est atteint`;
+  const say = [`Bravo ! ${nm[0].toUpperCase() + nm.slice(1)}. Je t'applaudis des deux pattes !`, `Chapeau bas : ${nm} ! Ta patience a payé.`, `Hourra, ${nm} ! Quelle belle réussite !`];
+  setTimeout(() => { const r = $("#ratsay"); if (r) r.textContent = say[Math.floor(Math.random() * say.length)]; }, 350);
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"), cols = ["#e6b422", "#00836a", "#cf3b3b", "#2f8fd8", "#8a5cf6"];
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % 5]};animation-delay:${(Math.random() * .6).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.2).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg"></i>`).join("");
+  document.body.appendChild(box); setTimeout(() => box.remove(), 3600);
+}
 function renderSavings() {
   const root = $("#sav-root"); if (!root) return;
   const sv = state.accounts.filter(a => a.kind === "epargne"), t0 = today();
@@ -902,6 +922,7 @@ function renderSavings() {
       <summary class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${b < 0 ? "neg" : ""}">${eur(b)}</b></summary>
       <div class="sav-body">${avenirHtml(a, { balanceNow: b })}${interestHtml(a, b)}${goalHtml(a, b)}
       <div class="row sav-row"><button class="linkbtn" type="button" data-sav-edit="${a.id}">Modifier le compte</button><button class="linkbtn" type="button" data-sav-ops="${a.id}" aria-expanded="${savOpsOpen.has(a.id)}">${savOpsOpen.has(a.id) ? "Masquer ses opérations" : "Voir ses opérations"}</button></div>${savOpsOpen.has(a.id) ? savOpsHtml(a, t0) : ""}</div></details>`; }).join("");
+  projCheer(sv, bal);
 }
 {
   const root = $("#sav-root");
@@ -1113,6 +1134,7 @@ function renderTransactions() {
   const dayHead = d => `<li class="tx-day"><span>${dayLabel(d, t0)}</span><span>${dayTot[d] >= 0 ? "+" : ""}${eur(dayTot[d])}</span></li>`;
   $("#tx-list").innerHTML = list.length
     ? list.map((t, k) => `${k === 0 || list[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${t.date > t0 ? "<span class='soon'>(solde à venir)</span> · " : ""}${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small></div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+    : q ? `<li class="empty no-hit"><b>Rien trouvé pour « <span data-notr>${esc(q)}</span> »</b><span class="muted">Vérifiez l'orthographe, ou cherchez un montant (ex. 45).</span><button type="button" class="btn ghost" data-clear-search>Effacer la recherche</button></li>`
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
 }
@@ -1541,6 +1563,7 @@ let txNoClick = 0;
 }
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
+  if (e.target.closest("[data-clear-search]")) { const f = $("#f-search"); f.value = ""; f.dispatchEvent(new Event("input")); return; }
   if (selMode) { const l = e.target.closest("[data-tx]"); if (l) { const id = l.dataset.tx; selIds.has(id) ? selIds.delete(id) : selIds.add(id); renderTransactions(); } return; }
   if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
   if (e.target.closest("[data-deltx]")) return;                                // le bouton Supprimer ne doit pas ouvrir la fiche
@@ -1572,7 +1595,7 @@ $("#sel-clear").onclick = () => {
   save(); render(); toast(to ? "Opérations pointées" : "Opérations dépointées");
 };
 $("#sel-del").onclick = () => {
-  const n = selIds.size; if (!n || !confirm(`Supprimer ${n} opération(s) ? Cette action est irréversible.`)) return;
+  const n = selIds.size; if (!n || !confirm(`Supprimer ${pl(n, "opération")} ? Cette action est irréversible.`)) return;
   const tids = new Set(selTx().map(t => t.transferId).filter(Boolean));
   state.transactions = state.transactions.filter(t => !selIds.has(t.id) && !(t.transferId && tids.has(t.transferId)));
   selIds.clear(); save(); render(); toast("Opérations supprimées");
@@ -1581,13 +1604,13 @@ $("#sel-cat").onclick = () => {
   const l = selTx().filter(t => !t.transferId);
   if (!l.length) return toast("Les virements n'ont pas de catégorie");
   $("#bulk-cat").innerHTML = sortedCats().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-  $("#bulk-info").textContent = l.length === selIds.size ? "" : `${selIds.size - l.length} virement(s) ignoré(s).`;
+  $("#bulk-info").textContent = l.length === selIds.size ? "" : `${pl(selIds.size - l.length, "virement ignoré", "virements ignorés")}.`;
   openDlg(dlgBulk);
 };
 $("#bulk-ok").onclick = () => {
   const c = $("#bulk-cat").value, l = selTx().filter(t => !t.transferId);
   l.forEach(t => { t.category = c; });
-  dlgBulk.close(); save(); render(); toast(`${l.length} opération(s) classée(s) dans « ${c} »`);
+  dlgBulk.close(); save(); render(); toast(`${pl(l.length, "opération classée", "opérations classées")} dans « ${c} »`);
 };
 $("#bulk-cancel").onclick = () => dlgBulk.close();
 
@@ -1620,7 +1643,7 @@ formTx.onsubmit = e => {
     state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
     const n = materialize(state, today());
-    save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + n + " échéance(s) créée(s)" : ""}`);
+    save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + pl(n, "échéance créée", "échéances créées") : ""}`);
   } else state.transactions.push(txInBud({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) }, f, type));
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
@@ -1728,7 +1751,7 @@ formVir.onsubmit = e => {
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
     if (editingVirRec) { dropPending(state, editingVirRec.id, today()); delete editingVirRec.projId; Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
-    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
+    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${pl(n, "virement créé", "virements créés")}` : "Virement récurrent enregistré");
   }
   if (editingVirRec) {                                                            // un récurrent devenu ponctuel : on le retire et on crée un virement simple
     dropPending(state, editingVirRec.id, today());
@@ -1751,7 +1774,7 @@ function saveVirExt(f, amt) {                                                   
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
     if (editingVirRec) { dropPending(state, editingVirRec.id, today()); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
-    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${n} virement(s) créé(s)` : "Virement récurrent enregistré");
+    save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${pl(n, "virement créé", "virements créés")}` : "Virement récurrent enregistré");
   }
   if (editingVirRec) { dropPending(state, editingVirRec.id, today()); state.recurring = state.recurring.filter(r => r.id !== editingVirRec.id); }
   state.transactions.push({ id: uid(), date: f.date.value, label, account: f.from.value, category, amount: -amt, payee, ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) });
@@ -1859,7 +1882,7 @@ $("#acc-delete").onclick = () => {
   if (!editingAcc) return;
   if (isShared(editingAcc.id)) return alert("Ce compte est partagé. Arrêtez d'abord le partage (Réglages › Comptes partagés), puis supprimez-le.");
   const n = state.transactions.filter(t => t.account === editingAcc.id).length;
-  if (!confirm(`Supprimer « ${editingAcc.name} » et ses ${n} opération(s) ?`)) return;
+  if (!confirm(`Supprimer « ${editingAcc.name} » et ${n > 1 ? "ses" : "son"} ${pl(n, "opération")} ?`)) return;
   const ids = new Set(state.transactions.filter(t => t.account === editingAcc.id && t.transferId).map(t => t.transferId));
   state.transactions = state.transactions.filter(t => t.account !== editingAcc.id);
   // la contrepartie d'un virement devient une opération ordinaire sur l'autre compte
@@ -2025,7 +2048,7 @@ formRec.onsubmit = e => {
   if (editingRec) { dropPending(state, editingRec.id, today()); Object.assign(editingRec, v); if (!v.inBudget) delete editingRec.inBudget; }
   else state.recurring.push({ id: uid(), ...v, lastDone: null });
   const n = materialize(state, today());
-  save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${n} échéance(s) créée(s)` : "Enregistré");
+  save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${pl(n, "échéance créée", "échéances créées")}` : "Enregistré");
 };
 $("#rec-delete").onclick = () => {
   if (!editingRec || !confirm(`Supprimer « ${editingRec.label} » ? Les opérations déjà créées sont conservées.`)) return;
@@ -2156,7 +2179,7 @@ $("#cat-manage").onclick = e => {
   const c = e.target.dataset.delcat; if (!c) return;
   if (state.categories.length <= 1) return toast("Gardez au moins une catégorie");
   const used = state.transactions.filter(t => t.category === c).length;
-  if (!confirm(`Supprimer « ${c} » ?${used ? ` ${used} opération(s) seront classées « Autre ».` : ""}`)) return;
+  if (!confirm(`Supprimer « ${c} » ?${used ? ` ${pl(used, "opération sera classée", "opérations seront classées")} « Autre ».` : ""}`)) return;
   state.categories = state.categories.filter(x => x !== c);
   if (!state.categories.includes("Autre")) state.categories.push("Autre");
   state.transactions.forEach(t => { if (t.category === c) t.category = t.transferId ? TRANSFER : "Autre"; });
@@ -2320,11 +2343,11 @@ $("#in-csv").onchange = async e => {
     if (confirm(`« ${f.acc.name} » : la banque indique ${eur(f.solde)}, l'appli ${eur(round2(f.solde - f.diff))}.\nAjuster le solde de départ du compte de ${eur(f.diff)} pour qu'ils correspondent ?`)) { remember(f.acc, false); f.acc.opening = round2((f.acc.opening || 0) + f.diff); }
   }
   if (log.tx.length || Object.keys(log.acc).length) state.settings.lastImport = log;
-  save(); render(); toast(`${added} opération(s) importée(s), ${total - added} doublon(s) ignoré(s)${pairs ? `, ${pairs} virement(s) entre vos comptes` : ""}`);
+  save(); render(); toast(`${pl(added, "opération importée", "opérations importées")}, ${pl(total - added, "doublon ignoré", "doublons ignorés")}${pairs ? `, ${pl(pairs, "virement")} entre vos comptes` : ""}`);
 };
 $("#btn-undo-import").onclick = () => {
   const li = state.settings && state.settings.lastImport; if (!li) return;
-  if (!confirm(`Annuler le dernier import ?\n${li.tx.length} opération(s) ajoutée(s) seront retirées, et les comptes créés, renommés ou recalés par cet import reviendront à leur état d'avant.`)) return;
+  if (!confirm(`Annuler le dernier import ?\n${li.tx.length > 1 ? li.tx.length + " opérations ajoutées seront retirées" : li.tx.length + " opération ajoutée sera retirée"}, et les comptes créés, renommés ou recalés par cet import reviendront à leur état d'avant.`)) return;
   const ids = new Set(li.tx); state.transactions = state.transactions.filter(t => !ids.has(t.id));
   for (const [id, o] of Object.entries(li.acc || {})) {
     const acc = state.accounts.find(x => x.id === id); if (!acc) continue;
@@ -3091,13 +3114,27 @@ async function shCommit(m, writes) {
   if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
 }
 const shMemName = (m, sid) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/mem/" + sid;
+/* Nom d'un compte partagé : chiffré sur le serveur (« enc1: » + AES-GCM). Dans shares/ avec la clé du partage
+   (l'invité ne le lit qu'après avoir saisi le code), dans users/…/mem avec la clé personnelle. Les anciens noms en clair restent lisibles. */
+const LBL = "enc1:";
+const sealLabel = async (txt, key) => LBL + await sealBytes(enc8(String(txt || "")), key);
+async function openLabel(v, key) {
+  v = String(v || ""); if (!v.startsWith(LBL)) return v;
+  try { return dec8(await openBytes(v.slice(LBL.length), key)); } catch (e) { return ""; }
+}
+const shMemW = async (m, rec) => shMemWrite(m, { ...rec, label: await sealLabel(rec.label, dek) });
 const shMemWrite = (m, rec) => ({ update: { name: shMemName(m, rec.sid), fields: { kw: { stringValue: rec.kw }, role: { stringValue: rec.role }, acc: { stringValue: rec.acc }, label: { stringValue: rec.label }, email: { stringValue: rec.email || "" } } } });
 async function shMemList(m) {
   const r = await fsFetch(m, "/users/" + m.uid + "/mem?pageSize=100");
   if (r.status === 404) return [];
   if (!r.ok) throw new Error("Lecture impossible (" + r.status + ").");
   const d = await r.json();
-  return (d.documents || []).map(x => { const f = x.fields || {}, sv = k => (f[k] || {}).stringValue || ""; return { sid: x.name.split("/").pop(), kw: sv("kw"), role: sv("role"), acc: sv("acc"), label: sv("label"), email: sv("email") }; }).filter(x => x.kw && x.acc);
+  const out = (d.documents || []).map(x => { const f = x.fields || {}, sv = k => (f[k] || {}).stringValue || ""; return { sid: x.name.split("/").pop(), kw: sv("kw"), role: sv("role"), acc: sv("acc"), label: sv("label"), email: sv("email") }; }).filter(x => x.kw && x.acc);
+  for (const x of out) {
+    if (x.label.startsWith(LBL)) x.label = await openLabel(x.label, dek);
+    else if (x.label) shMemW(m, x).then(w => shCommit(m, [w])).catch(() => {});   // ancien nom en clair : réécrit chiffré
+  }
+  return out;
 }
 // Propriétaire : crée l'espace partagé et renvoie le code d'invitation (à montrer, une fois, à l'autre personne)
 async function shareCreate(accId, email) {
@@ -3109,9 +3146,9 @@ async function shareCreate(accId, email) {
   if (isShared(accId)) throw new Error("Ce compte est déjà partagé.");
   const sk = rand(32), sid = shGenChars(12), secret = shGenChars(16);
   const inv = JSON.stringify(await wrapDek(sk, secret));
-  await shCommit(m, [{ update: { name: shDocName(sid), fields: { owner: { stringValue: m.uid }, ownerEmail: { stringValue: String(m.email || "") }, guestEmail: { stringValue: email }, label: { stringValue: acc.name }, inv: { stringValue: inv }, members: fsArr([m.uid]) } }, currentDocument: { exists: false } }]);
+  await shCommit(m, [{ update: { name: shDocName(sid), fields: { owner: { stringValue: m.uid }, ownerEmail: { stringValue: String(m.email || "") }, guestEmail: { stringValue: email }, label: { stringValue: await sealLabel(acc.name, await dekKey(sk)) }, inv: { stringValue: inv }, members: fsArr([m.uid]) } }, currentDocument: { exists: false } }]);
   const rec = { sid, role: "owner", acc: accId, label: acc.name, email, kw: await sealBytes(sk, dek), joined: false };
-  await shCommit(m, [shMemWrite(m, rec)]);
+  await shCommit(m, [await shMemW(m, rec)]);
   shPersist([...shGet(), rec]);
   try { await shareSyncOne(m, rec); } catch (e) { rec.error = e.message; }
   shPersist(shGet().map(x => x.sid === sid ? { ...x, ...rec } : x));
@@ -3133,6 +3170,7 @@ async function shareJoin(codeRaw, confirmFn) {
   const d = await shDocGet(m, sid);
   if (d.gone) throw new Error("Invitation introuvable. Vérifiez le code, et que l'invitation a été faite pour l'adresse e-mail de votre compte (" + (m.email || "") + ").");
   let sk; try { sk = await unwrapDek(JSON.parse(d.inv), secret); } catch (e) { throw new Error("Code d'invitation incorrect."); }
+  d.label = await openLabel(d.label, await dekKey(sk)) || "Compte partagé";
   if (confirmFn && !confirmFn(d)) return null;
   if (!d.members.includes(m.uid)) {
     await shCommit(m, [{ update: { name: shDocName(sid), fields: { members: fsArr([...d.members, m.uid]) } }, updateMask: { fieldPaths: ["members"] }, currentDocument: { updateTime: d.updateTime } }])
@@ -3143,7 +3181,7 @@ async function shareJoin(codeRaw, confirmFn) {
   if (!ak) throw new Error("Le compte partagé est introuvable : demandez à l'autre personne de l'ouvrir une fois dans son appli.");
   ctAdd(d.ownerEmail);
   const rec = { sid, role: "guest", acc: ak.slice(2), label: d.label || "Compte partagé", email: d.ownerEmail, kw: await sealBytes(sk, dek), joined: true };
-  await shCommit(m, [shMemWrite(m, rec)]);
+  await shCommit(m, [await shMemW(m, rec)]);
   shPersist([...shGet(), rec]);
   await shareSyncOne(m, rec);
   return rec;
@@ -3153,6 +3191,8 @@ async function shareSyncOne(m, rec) {
   const key = await shKeyOf(rec), root = "shares/" + rec.sid;
   const d = await shDocGet(m, rec.sid);
   if (d.gone) return "gone";
+  if (rec.role === "owner" && d.label && !d.label.startsWith(LBL))                // ancien nom en clair sur le serveur : remplacé par sa version chiffrée
+    sealLabel(d.label, key).then(v => shCommit(m, [{ update: { name: shDocName(rec.sid), fields: { label: { stringValue: v } } }, updateMask: { fieldPaths: ["label"] } }])).catch(() => {});
   rec.joined = d.members.length > 1; rec.error = "";
   for (let attempt = 0; attempt < 4; attempt++) {
     let meta = syncMetaLoad() || m; meta.shared = [...new Set(shGet().map(x => x.acc))];
@@ -3247,7 +3287,7 @@ async function shPendingInvites() {
 function renderInvites() {
   const box = $("#invites"); if (!box) return;
   box.hidden = !invites.length;
-  box.innerHTML = invites.map(i => `<div class="inv"><div class="inv-t"><b>👥 <span>Invitation à partager un compte</span></b><br><span data-notr>${esc(i.ownerEmail)}</span> <span>vous invite à partager le compte</span> <b data-notr>« ${esc(i.label)} »</b>.<br><small class="muted">Pour accepter, saisissez le code d'invitation qu'elle vous a transmis.</small></div><div class="inv-b"><button type="button" class="btn" data-inv-go="${esc(i.sid)}">Répondre</button><button type="button" class="linkbtn" data-inv-ign="${esc(i.sid)}">Ignorer</button></div></div>`).join("");
+  box.innerHTML = invites.map(i => `<div class="inv"><div class="inv-t"><b>👥 <span>Invitation à partager un compte</span></b><br><span data-notr>${esc(i.ownerEmail)}</span> ${i.label && !i.label.startsWith(LBL) ? `<span>vous invite à partager le compte</span> <b data-notr>« ${esc(i.label)} »</b>.` : `<span>vous invite à partager un de ses comptes.</span>`}<br><small class="muted">Pour accepter, saisissez le code d'invitation qu'elle vous a transmis.</small></div><div class="inv-b"><button type="button" class="btn" data-inv-go="${esc(i.sid)}">Répondre</button><button type="button" class="linkbtn" data-inv-ign="${esc(i.sid)}">Ignorer</button></div></div>`).join("");
   const mas = document.getElementById("mascot"); mas.classList.toggle("has-news", invites.length > 0);
   let dot = mas.querySelector(".news-dot"); if (!dot) { dot = document.createElement("i"); dot.className = "news-dot"; dot.setAttribute("aria-hidden", "true"); mas.appendChild(dot); } dot.hidden = !invites.length;
 }
@@ -3259,7 +3299,7 @@ async function checkInvites() {
 }
 $("#invites").addEventListener("click", e => {
   const go = e.target.closest("[data-inv-go]"), ig = e.target.closest("[data-inv-ign]");
-  if (go) { const i = invites.find(x => x.sid === go.dataset.invGo); openSettings(true); showPane("partage"); $("#share-join").click(); const inf = $("#sj-info"); if (inf && i) { inf.hidden = false; inf.textContent = ""; inf.append(i.ownerEmail + " → « " + i.label + " »"); } }
+  if (go) { const i = invites.find(x => x.sid === go.dataset.invGo); openSettings(true); showPane("partage"); $("#share-join").click(); const inf = $("#sj-info"); if (inf && i) { inf.hidden = false; inf.textContent = ""; inf.append(i.label && !i.label.startsWith(LBL) ? i.ownerEmail + " → « " + i.label + " »" : i.ownerEmail); } }
   else if (ig) { lsSet("rat-inv-ign", JSON.stringify([...invIgnored(), ig.dataset.invIgn])); invites = invites.filter(x => x.sid !== ig.dataset.invIgn); renderInvites(); }
 });
 setInterval(() => { if (document.visibilityState === "visible" && !gated) checkInvites(); }, 60000);
@@ -3391,7 +3431,7 @@ function bugAdminChan() {
 function bugAdminRender() {
   bugAdminChan();
   for (const id of [...baSel]) if (!bugList.some(b => b.id === id)) baSel.delete(id);
-  $("#ba-info").textContent = bugList.length + " " + window.ratTr("signalement(s) en attente") + " · " + baSel.size + " " + window.ratTr("sélectionné(s)");
+  $("#ba-info").textContent = pl(bugList.length, "signalement en attente", "signalements en attente") + " · " + pl(baSel.size, "sélectionné", "sélectionnés");
   $("#ba-copy").disabled = $("#ba-clear").disabled = !baSel.size;
   $("#ba-all").textContent = window.ratTr(baSel.size === bugList.length && bugList.length ? "Tout désélectionner" : "Tout sélectionner");
   $("#ba-list").innerHTML = bugList.map(b => `<div class="about-item ba-it"><label class="chk"><input type="checkbox" data-ba="${esc(b.id)}"${baSel.has(b.id) ? " checked" : ""}><span><b data-notr>[${esc(b.type)}] ${new Date(b.at).toLocaleString(window.ratLocale ? window.ratLocale() : "fr-FR", { dateStyle: "short", timeStyle: "short" })}</b><br><span data-notr>${esc(b.text)}</span><br><small class="muted" data-notr>${esc(b.tech)}</small></span></label><button type="button" class="linkbtn" data-ba-del="${esc(b.id)}">Supprimer</button></div>`).join("") || `<div class="about-item"><p>Aucun signalement.</p></div>`;
@@ -3430,7 +3470,7 @@ $("#ba-list").addEventListener("change", e => { const id = e.target.dataset.ba; 
 $("#ba-all").onclick = () => { if (baSel.size === bugList.length) baSel.clear(); else bugList.forEach(b => baSel.add(b.id)); bugAdminRender(); };
 $("#ba-copy").onclick = async () => { const l = bugList.filter(b => baSel.has(b.id)); if (!l.length) return; try { await navigator.clipboard.writeText(l.map((b, i) => (i + 1) + ". [" + b.type + "] " + b.text + (b.tech ? "  (" + b.tech + ")" : "")).join("\n")); toast("Texte copié"); } catch (e) { toast("Copie impossible"); } };
 async function baDelete(ids) {
-  if (!ids.length || !confirm(window.ratTr("Supprimer définitivement") + " " + ids.length + " " + window.ratTr("signalement(s) ?"))) return;
+  if (!ids.length || !confirm(window.ratTr("Supprimer définitivement") + " " + pl(ids.length, "signalement") + " ?")) return;
   const m = await fbToken(syncMetaLoad()); const done = new Set();
   for (const id of ids) { try { const r = await fsFetch(m, "/bugs/" + id, { method: "DELETE" }); if (r.ok) done.add(id); } catch (e) {} }
   bugList = bugList.filter(b => !done.has(b.id)); done.forEach(id => baSel.delete(id)); bugAdminRender(); toast(done.size === ids.length ? "Supprimé" : "Suppression incomplète : réessayez");

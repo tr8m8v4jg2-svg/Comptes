@@ -766,3 +766,14 @@ body.sel-mode #tx-list li.tx-day{padding-left:14px}
 .toast{bottom:calc(var(--tabh,72px) + 82px);max-width:calc(100% - 40px);width:max-content;text-align:center;box-sizing:border-box}
 .acc-actions{flex-wrap:nowrap}.acc-actions .btn{flex:1 1 0;min-width:0;text-align:center;padding:10px 6px}
 @media (max-width:360px){.acc-actions .btn{font-size:13px}}
+/* solde pointé sur sa propre ligne ; recherche sans résultat */
+.tx-tools{flex-wrap:wrap}#tx-checked{order:-1;flex-basis:100%;font-size:14px;color:var(--ink);font-weight:600}#tx-checked:empty{display:none}
+.tx-list li.no-hit{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 14px;text-align:center;cursor:default}
+.tx-list li.no-hit .btn{margin-top:6px;padding:9px 16px}
+/* projet d'épargne atteint */
+.goal .proj.done{background:linear-gradient(135deg,#fff4cc,#ffe08a);border-radius:12px;padding:10px;box-shadow:0 0 0 2px #e6b422;color:#1b2b26}
+.goal .proj.done .muted{color:#5c5130}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:7px;height:12px;border-radius:2px;opacity:.9;animation:confetti-fall linear forwards}
+@keyframes confetti-fall{to{transform:translateY(105vh) rotate(var(--r));opacity:.7}}
+.goal .proj.done span,.goal .proj.done b{color:#1b2b26}
