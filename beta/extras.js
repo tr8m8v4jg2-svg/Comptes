@@ -177,6 +177,18 @@
   });
 })();
 
+/* Android : clavier ouvert, le pop-up s'arrête au-dessus du clavier pour qu'on puisse y défiler jusqu'en bas
+   (la balise viewport « interactive-widget=resizes-content » le fait déjà sur Chrome récent ; ceci couvre les autres navigateurs Android) */
+(function () {
+  var vv = window.visualViewport, H = document.documentElement;
+  if (!vv || !/Android/i.test(navigator.userAgent)) return;
+  var st = document.createElement("style");
+  st.textContent = ".modal{bottom:var(--kb,0px)}";
+  document.head.appendChild(st);
+  function upd() { var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); H.style.setProperty("--kb", (kb > 80 ? kb : 0) + "px"); }
+  vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); window.addEventListener("resize", upd);
+})();
+
 /* Pop-up ouvert (nouveautés, « Aidez-nous », fenêtres de saisie) : la page derrière ne défile plus ; seul le contenu de la fenêtre défile si besoin */
 (function () {
   var SEL = "#xt-news:not([hidden]),#xt-tip:not([hidden]),.modal:not([hidden])", H = document.documentElement, st = document.createElement("style");

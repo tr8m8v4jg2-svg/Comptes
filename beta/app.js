@@ -703,7 +703,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121302";
+const APP_VERSION = "0.26121401";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -730,12 +730,28 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 /* ===================== Rendu ===================== */
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings();
-  $("#total").textContent = eur(totalBalance(state, today()));
-  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
-  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
+  renderTotal();
   $("#in-period-start").value = startDay(state); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
+}
+
+// En-tête : solde total, ou, dans l'onglet Opérations avec un compte touché, le solde de ce compte
+function renderTotal() {
+  const t0 = today(), fa = $("#f-account").value;
+  const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings");
+  const acc = onOps && fa && fa !== SAV && state.accounts.find(a => a.id === fa);
+  const sv = onOps && fa === SAV ? state.accounts.filter(a => a.kind === "epargne") : null;
+  if (acc || (sv && sv.length)) {
+    $("#total-label").textContent = acc ? "Solde du compte" : "Solde épargne";
+    $("#total").textContent = eur(acc ? accountBalance(state, acc.id, t0) : round2(sv.reduce((s, a) => s + accountBalance(state, a.id, t0), 0)));
+    $("#total-sub").textContent = acc ? acc.name : `${sv.length} compte${sv.length > 1 ? "s" : ""}`; $("#total-sub").toggleAttribute("data-notr", !!acc);
+    return;
+  }
+  $("#total-label").textContent = "Solde total"; $("#total-sub").removeAttribute("data-notr");
+  $("#total").textContent = eur(totalBalance(state, t0));
+  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
+  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
 }
 
 function renderPeriodBar() {
@@ -1032,7 +1048,7 @@ function renderAccChips() {                                          // comptes 
 $("#f-acc-chips").addEventListener("click", e => {
   const b = e.target.closest("[data-fa]"); if (!b) return;
   const sel = $("#f-account"); sel.value = sel.value === b.dataset.fa ? "" : b.dataset.fa;
-  renderAccChips(); renderTransactions(); renderRecurring();
+  renderAccChips(); renderTransactions(); renderRecurring(); renderTotal();
 });
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
@@ -1194,7 +1210,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "savings") renderSavings();
   if (b.dataset.view === "transactions") budgetAlerts();
-  window.scrollTo(0, 0);
+  renderTotal(); window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
 let beforeSettings = "dashboard";
@@ -1206,7 +1222,7 @@ function openSettings(open) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
   document.body.classList.toggle("in-settings", open);
-  window.scrollTo(0, 0);
+  renderTotal(); window.scrollTo(0, 0);
 }
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
@@ -1565,7 +1581,7 @@ function renderSaved() {
 }
 $("#f-saved").addEventListener("click", e => {
   const ap = e.target.closest("[data-fapply]"), dl = e.target.closest("[data-fdel]"), sv = e.target.closest("#f-save");
-  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); }
+  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); renderTotal(); }
   else if (dl) { const l = savedGet(); l.splice(+dl.dataset.fdel, 1); savedSet(l); renderSaved(); }
   else if (sv) {
     const f = curFilter(), n = (prompt("Nom du filtre ?", f.q || (f.a && accName(f.a)) || f.c) || "").trim(); if (!n) return;
