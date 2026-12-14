@@ -67,7 +67,7 @@ window.RAT_CONTENT.fr = {
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "Changez de période avec les flèches de la barre de période (tirez la languette en haut pour l'afficher) ; touchez le nom du mois pour choisir un mois et une année. Pour une période libre (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période.",
+      "La période affichée se change dans Réglages › Affichage &amp; période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Import, export & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",

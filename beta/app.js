@@ -703,7 +703,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121401";
+const APP_VERSION = "0.26121402";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1349,7 +1349,6 @@ $("#rg-apply").onclick = () => {
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
-$("#btn-range").onclick = openRange;
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
@@ -3460,9 +3459,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
 });
 
-/* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
+/* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Affichage & période) ===================== */
 {
-  const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
   const topbar = document.querySelector(".topbar");
   const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
   const tabs = document.querySelector(".tabs");
@@ -3470,28 +3468,6 @@ document.addEventListener("visibilitychange", () => {
   syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
-  const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)
-  const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
-  setOpen(false);
-  grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  const inScroller = t => { for (let el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { if (el.nodeType !== 1) continue; const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1) return true; } return false; };   // fenêtre ou zone qui défile elle-même : on ne bloque pas son défilement vers le haut
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !(e.target.closest && e.target.closest("#tl-list summary")) && !inScroller(e.target) ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
-  document.addEventListener("touchmove", e => {
-    if (y0 === null || window.__hswipe || window.__toolDrag) return;
-    dy = e.touches[0].clientY - y0;
-    if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
-    if (bar.classList.contains("open")) return;
-    if (dy <= 4) { if (drag) { bar.style.transform = ""; } return; }
-    drag = true; bar.classList.add("drag");                                     // la barre descend en suivant le doigt (sans saut)
-    const base = hiddenPos();
-    bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
-  }, { passive: false });
-  const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
-  document.addEventListener("touchend", release, { passive: true });
-  document.addEventListener("touchcancel", release, { passive: true });
-  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); grab.classList.toggle("away", window.scrollY > 8); }, { passive: true });
-  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target) && !e.target.closest("#period-chip")) setOpen(false); });   // un toucher ailleurs la referme
-  window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
 }
 
 /* ===================== Pas de zoom ===================== */
