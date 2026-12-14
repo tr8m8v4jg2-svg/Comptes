@@ -777,3 +777,38 @@ body.sel-mode #tx-list li.tx-day{padding-left:14px}
 .confetti i{position:absolute;top:-16px;width:7px;height:12px;border-radius:2px;opacity:.9;animation:confetti-fall linear forwards}
 @keyframes confetti-fall{to{transform:translateY(105vh) rotate(var(--r));opacity:.7}}
 .goal .proj.done span,.goal .proj.done b{color:#1b2b26}
+/* Message « supprimé · Annuler » (0.26121405) */
+.toast.has-undo{display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;overflow:hidden;position:fixed;text-align:left}
+.toast.has-undo[hidden]{display:none}
+.toast-undo{background:none;border:0;color:var(--accent-soft);font:inherit;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:4px 2px;cursor:pointer;flex:none}
+@media (prefers-color-scheme:dark){.toast-undo{color:var(--accent-dark)}}
+.toast-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left;animation:toastbar 6s linear forwards}
+@keyframes toastbar{to{transform:scaleX(0)}}
+.cat-hint{font-size:13px;font-weight:600;color:var(--accent);margin:-6px 0 8px}
+.cat-hint[hidden]{display:none}
+/* Montant avec petits calculs, note d'opération (0.26121405) */
+.amt-wrap{position:relative;display:block}
+.amt-wrap input{padding-right:56px!important}
+.amt-plus{position:absolute;right:6px;bottom:5px;width:40px;height:36px;border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent);font-size:22px;font-weight:800;line-height:1;cursor:pointer}
+.amt-calc{font-size:15px;font-weight:700;color:var(--accent);text-align:right;margin:-10px 2px 10px}
+.amt-calc[hidden]{display:none}
+.sheet label textarea{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:10px 14px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;resize:vertical;min-height:46px}
+.tx-note{display:block;margin-top:2px;color:var(--ink);opacity:.8;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bud-cmp{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.bud-cmp.up{color:var(--neg)}.bud-cmp.down{color:var(--pos)}
+/* Bilan de l'année (0.26121405) */
+.bilan .bl-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.bilan .bl-head img{width:58px;height:auto}
+.bilan .bl-head h3{margin:0;font-size:21px}
+.bl-nav{display:flex;justify-content:space-between;margin:4px 0 6px}
+.bl-nav .linkbtn{font-size:13px;color:var(--accent)}.bl-nav .linkbtn:disabled{visibility:hidden}
+.bl-line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bl-line b.pos{color:var(--pos)}.bl-line b.neg{color:var(--neg)}
+.bl-h{font-weight:700;margin:14px 0 4px}
+.bl-cat{margin:6px 0;font-size:14px}.bl-cat>div:first-child{display:flex;justify-content:space-between}.bl-cat .bar{margin-top:4px}
+.bl-cmp{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:12px 0 4px;font-size:14px}
+/* Mode discret (0.26121405) */
+.total .tl-row{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-weight:inherit}
+.eye-btn{display:inline-flex;width:22px;height:22px;padding:3px;margin:-3px 0;border-radius:50%;color:#bfe6dc;cursor:pointer}
+.eye-btn svg{width:100%;height:100%}
+html.discreet .eye-btn{background:rgba(255,255,255,.18);color:#fff}
