@@ -703,7 +703,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121301";
+const APP_VERSION = "0.26121403";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -730,12 +730,31 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 /* ===================== Rendu ===================== */
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings();
-  $("#total").textContent = eur(totalBalance(state, today()));
-  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
-  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
+  renderTotal();
   $("#in-period-start").value = startDay(state); applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
+}
+
+// En-tête : solde total, ou, dans l'onglet Opérations avec un compte touché, le solde de ce compte
+function renderTotal() {
+  const t0 = today(), fa = $("#f-account").value;
+  const onOps = document.querySelector("#view-transactions.active") && !document.body.classList.contains("in-settings");
+  const acc = onOps && fa && fa !== SAV && state.accounts.find(a => a.id === fa);
+  const sv = onOps && fa === SAV ? state.accounts.filter(a => a.kind === "epargne") : null;
+  if (acc || (sv && sv.length)) {
+    $("#total-label").textContent = acc ? "Solde du compte" : "Solde épargne";
+    $("#total").textContent = eur(acc ? accountBalance(state, acc.id, t0) : round2(sv.reduce((s, a) => s + accountBalance(state, a.id, t0), 0)));
+    $("#total-sub").textContent = acc ? acc.name : `${sv.length} compte${sv.length > 1 ? "s" : ""}`; $("#total-sub").toggleAttribute("data-notr", !!acc);
+    const ids = acc ? [acc.id] : sv.map(a => a.id), av = $("#total-avenir");                // solde à venir : une fois passées les opérations datées plus tard
+    const now = round2(ids.reduce((s, id) => s + accountBalance(state, id, t0), 0)), end = round2(ids.reduce((s, id) => s + accountBalance(state, id), 0));
+    av.hidden = end === now; av.textContent = `Solde à venir ${eur(end)}`;
+    return;
+  }
+  $("#total-label").textContent = "Solde total"; $("#total-sub").removeAttribute("data-notr"); $("#total-avenir").hidden = true;
+  $("#total").textContent = eur(totalBalance(state, t0));
+  const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
+  $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
 }
 
 function renderPeriodBar() {
@@ -1032,7 +1051,7 @@ function renderAccChips() {                                          // comptes 
 $("#f-acc-chips").addEventListener("click", e => {
   const b = e.target.closest("[data-fa]"); if (!b) return;
   const sel = $("#f-account"); sel.value = sel.value === b.dataset.fa ? "" : b.dataset.fa;
-  renderAccChips(); renderTransactions(); renderRecurring();
+  renderAccChips(); renderTransactions(); renderRecurring(); renderTotal();
 });
 function renderFilters() {
   const fa = $("#f-account"), fc = $("#f-category");
@@ -1194,7 +1213,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "savings") renderSavings();
   if (b.dataset.view === "transactions") budgetAlerts();
-  window.scrollTo(0, 0);
+  renderTotal(); window.scrollTo(0, 0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
 let beforeSettings = "dashboard";
@@ -1206,7 +1225,7 @@ function openSettings(open) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
   document.body.classList.toggle("in-settings", open);
-  window.scrollTo(0, 0);
+  renderTotal(); window.scrollTo(0, 0);
 }
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
@@ -1333,7 +1352,6 @@ $("#rg-apply").onclick = () => {
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
-$("#btn-range").onclick = openRange;
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
@@ -1565,7 +1583,7 @@ function renderSaved() {
 }
 $("#f-saved").addEventListener("click", e => {
   const ap = e.target.closest("[data-fapply]"), dl = e.target.closest("[data-fdel]"), sv = e.target.closest("#f-save");
-  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); }
+  if (ap) { const x = savedGet()[+ap.dataset.fapply]; if (!x) return; $("#f-search").value = x.q; $("#f-account").value = state.accounts.some(a => a.id === x.a) ? x.a : ""; $("#f-category").value = x.c; renderTransactions(); renderTotal(); }
   else if (dl) { const l = savedGet(); l.splice(+dl.dataset.fdel, 1); savedSet(l); renderSaved(); }
   else if (sv) {
     const f = curFilter(), n = (prompt("Nom du filtre ?", f.q || (f.a && accName(f.a)) || f.c) || "").trim(); if (!n) return;
@@ -3444,9 +3462,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
 });
 
-/* ===================== Barre de période : cachée, elle suit le doigt quand on tire le haut de la page ===================== */
+/* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Affichage & période) ===================== */
 {
-  const bar = $("#period-bar"), grab = $("#pgrab"); let y0 = null, dy = 0, drag = false;
   const topbar = document.querySelector(".topbar");
   const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
   const tabs = document.querySelector(".tabs");
@@ -3454,28 +3471,6 @@ document.addEventListener("visibilitychange", () => {
   syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
-  const hiddenPos = () => -bar.offsetHeight * 1.1;                              // position cachée (sous l'en-tête)
-  const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); grab.hidden = o; };
-  setOpen(false);
-  grab.onclick = () => setOpen(true);                                          // repli : un toucher sur la languette
-  const inScroller = t => { for (let el = t; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { if (el.nodeType !== 1) continue; const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1) return true; } return false; };   // fenêtre ou zone qui défile elle-même : on ne bloque pas son défilement vers le haut
-  document.addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !(e.target.closest && e.target.closest("#tl-list summary")) && !inScroller(e.target) ? e.touches[0].clientY : null; dy = 0; drag = false; }, { passive: true });
-  document.addEventListener("touchmove", e => {
-    if (y0 === null || window.__hswipe || window.__toolDrag) return;
-    dy = e.touches[0].clientY - y0;
-    if (window.scrollY <= 0 && dy > 0 && e.cancelable) e.preventDefault();      // pas de rebond iOS : l'en-tête reste en place
-    if (bar.classList.contains("open")) return;
-    if (dy <= 4) { if (drag) { bar.style.transform = ""; } return; }
-    drag = true; bar.classList.add("drag");                                     // la barre descend en suivant le doigt (sans saut)
-    const base = hiddenPos();
-    bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
-  }, { passive: false });
-  const release = () => { if (y0 !== null && drag) setOpen(dy > 55); y0 = null; drag = false; };
-  document.addEventListener("touchend", release, { passive: true });
-  document.addEventListener("touchcancel", release, { passive: true });
-  window.addEventListener("scroll", () => { if (window.scrollY > 40 && bar.classList.contains("open")) setOpen(false); grab.classList.toggle("away", window.scrollY > 8); }, { passive: true });
-  document.addEventListener("click", e => { if (bar.classList.contains("open") && !bar.contains(e.target) && !grab.contains(e.target) && !e.target.closest("#period-chip")) setOpen(false); });   // un toucher ailleurs la referme
-  window.addEventListener("wheel", e => { if (window.scrollY <= 0 && e.deltaY < -20) setOpen(true); }, { passive: true });
 }
 
 /* ===================== Pas de zoom ===================== */

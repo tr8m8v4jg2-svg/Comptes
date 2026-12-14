@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rat d'Or</title>
 <meta name="theme-color" content="#00614f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -64,16 +64,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <header class="topbar">
   <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-outils.png" alt=""></span><span class="m" data-m="savings"><img src="mascot-budgets.png" alt=""></span></div>
   <div class="ratsay" id="ratsay" aria-hidden="true"></div>
-  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small></button>
+  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small><small id="total-avenir" hidden></small></button>
 </header>
 
-<div class="period" id="period-bar">
-  <button id="p-prev" aria-label="Période précédente">‹</button>
-  <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button><button id="p-custom" class="linkbtn" type="button">Choisir des dates libres…</button></div>
-  <button id="p-next" aria-label="Période suivante">›</button>
-</div>
-
-<div class="pgrab" id="pgrab" role="button" aria-label="Afficher la période"><i></i></div>
 
 <main>
   <!-- Tableau de bord -->
@@ -211,12 +204,16 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="affichage" hidden>
       <h3 class="sgrp">Période</h3>
+    <p class="muted small" style="margin:0 0 8px">Période affichée dans l'accueil, les opérations et les budgets.</p>
+    <div class="period" id="period-bar">
+      <button id="p-prev" aria-label="Période précédente">‹</button>
+      <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button><button id="p-custom" class="linkbtn" type="button">Choisir des dates libres…</button></div>
+      <button id="p-next" aria-label="Période suivante">›</button>
+    </div>
     <label class="field rowfield">Jour de début de période
       <input type="number" id="in-period-start" min="1" max="28" inputmode="numeric">
     </label>
     <p class="muted small">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
-    <button type="button" class="btn ghost" id="btn-range">📅 Choisir des dates libres…</button>
-    <p class="muted small">Pour une période ponctuelle (ex. du 5 janvier au 20 février). Pour revenir à un mois, touchez le nom du mois dans la barre de période.</p>
         <label class="field rowfield">Appareil
       <select id="in-device"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select>
     </label>

@@ -165,7 +165,7 @@ h3.sub{font-size:13px;color:var(--muted);margin:16px 0 8px}
 .settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .settings-head .btn{padding:8px 14px}
 .settings-head b{font-size:18px}
-body.in-settings .fab,body.in-settings .period{display:none}
+body.in-settings .fab{display:none}
 
 /* Icônes des onglets : le rat du logo, mis en scène */
 .tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 8px}
@@ -188,20 +188,15 @@ code{background:var(--card);border:1px solid var(--line);border-radius:6px;paddi
 .acc .state{float:right}
 .acc.store>summary{font-size:16px}
 
-/* Barre de période : panneau flottant, animé par transform (fluide, sans recalcul de la page) */
-.period{position:fixed;top:var(--tb,57px);left:0;right:0;z-index:4;box-shadow:0 6px 16px rgba(0,0,0,.18);
-  transform:translateY(-110%);transition:transform .32s cubic-bezier(.22,.9,.28,1);will-change:transform}
-.period.open{transform:translateY(0)}
-.period.drag{transition:none}
-.pgrab{position:sticky;top:var(--tb,57px);z-index:3;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.pgrab i{display:block;width:44px;height:4px;border-radius:2px;background:var(--line)}
-body.in-settings .pgrab{display:none}
+/* Barre de période : rangée dans Réglages › Affichage & période */
+.spane .period{position:static;transform:none;box-shadow:none;border-radius:14px;margin:0 0 12px}
+.spane .period .linkbtn{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .acc-actions{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 6px}
 .goal{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .qm{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:700;line-height:1;padding:0;margin-left:4px;cursor:pointer;vertical-align:middle}
 .goalhelp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px;line-height:1.4}
 .goalbar i{background:var(--warn)}
-.pgrab{transition:opacity .2s}.pgrab.away{opacity:0;pointer-events:none}
+
 /* pointage, modèles, alertes budget */
 .tx-list li{align-items:center}
 .tx-list .l{flex:1}
@@ -665,7 +660,7 @@ select[name=category] option[value=""]{color:#8a9a95}
 .tl-det{margin-top:10px}.tl-det summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}
 .tl-tw{overflow-x:auto}.tl-tw table{width:100%;border-collapse:collapse;font-size:13px}
 .tl-tw th,.tl-tw td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}.tl-tw th:first-child,.tl-tw td:first-child{text-align:left}
-.tl-conv{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:8px}
+.tl-conv{display:grid;grid-template-columns:1fr 1.8fr;gap:8px;margin-top:8px}
 .tl-conv input,.tl-conv select{margin-top:0!important}
 .tl-swap{text-align:center;margin:6px 0 0}.tl-swap button{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .tl-sp-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
