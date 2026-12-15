@@ -64,7 +64,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <header class="topbar">
   <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Ouvrir les réglages"><b class="ba-dot" id="ba-dot" hidden aria-label="Nouveau signalement"></b><span class="m on" data-m="dashboard"><img src="mascot-accueil.png" alt=""><svg class="eye" viewBox="0 0 461 330" aria-hidden="true"><defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b79a9b"/><stop offset="1" stop-color="#eac8b6"/></linearGradient></defs><path d="M172 137 Q199 128 227 138 Q231 150 224 156 Q199 166 176 156 Q170 148 172 137Z" fill="url(#lid)"/><path d="M173 141 Q199 158 226 141" fill="none" stroke="#1c191b" stroke-width="3.4" stroke-linecap="round"/></svg></span><span class="m" data-m="transactions"><img src="mascot-operations.png" alt=""></span><span class="m" data-m="tools"><img src="mascot-outils.png" alt=""></span><span class="m" data-m="savings"><img src="mascot-budgets.png" alt=""></span></div>
   <div class="ratsay" id="ratsay" aria-hidden="true"></div>
-  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><span id="total-label">Solde total</span><strong id="total">0,00 €</strong><small id="total-sub"></small><small id="total-avenir" hidden></small></button>
+  <button class="total" id="total-btn" type="button" aria-label="Choisir les comptes du solde total"><b class="tl-row"><i class="eye-btn" id="eye-btn" role="button" tabindex="0" aria-label="Masquer les montants"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></i><span id="total-label">Solde total</span></b><strong id="total">0,00 €</strong><small id="total-sub"></small><small id="total-avenir" hidden></small></button>
 </header>
 
 
@@ -85,6 +85,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <details class="fold" data-fold="suivi" id="suivi-head">
       <summary><span>🗓️ Suivi sur plusieurs périodes</span></summary>
       <div class="fold-body">
+      <button type="button" class="btn ghost" id="btn-bilan" style="width:100%;margin-bottom:10px">🎉 Bilan de l'année</button>
       <select id="s-range" aria-label="Période du suivi"></select>
       <div id="s-info" class="muted small" style="margin:8px 2px 10px"></div>
       <div class="kpis">
@@ -385,11 +386,14 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <label><input type="radio" name="type" value="in"><span>Crédit</span></label>
       <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
     </div>
-    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<span class="amt-wrap"><input name="amount" type="text" required inputmode="decimal" autocomplete="off" placeholder="ex. 12,50 ou 12,50+8,30"><button type="button" class="amt-plus" id="tx-amtplus" aria-label="Ajouter un montant">+</button></span></label>
+    <div id="tx-amtcalc" class="amt-calc" hidden></div>
     <label>Libellé<input name="label" required></label>
     <label>Date<input name="date" type="date" required></label>
     <label>Compte<select name="account"></select></label>
     <label id="row-cat"><span id="row-cat-lbl">Catégorie</span><select name="category"></select></label>
+    <div id="tx-cathint" class="cat-hint" hidden></div>
+    <label>Note (facultatif)<textarea name="note" rows="2" maxlength="300" placeholder="Ex. remboursé par Paul, garantie 2 ans…"></textarea></label>
     <label class="check" id="row-tx-rec"><input type="checkbox" name="rec"> Opération récurrente</label>
     <label id="row-tx-freq" hidden>Répéter
       <select name="freq"><option value="monthly">Tous les mois</option><option value="weekly">Toutes les semaines</option><option value="yearly">Tous les ans</option></select>
@@ -457,6 +461,14 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 
 <!-- Modale solde total -->
+<div class="modal" id="dlg-bilan" hidden>
+  <div class="sheet bilan">
+    <div class="bl-head"><img src="mascot-accueil.png" alt=""><div><h3 id="bl-title">Ton année</h3><div class="muted small" id="bl-sub"></div></div></div>
+    <div class="bl-nav"><button type="button" class="linkbtn" id="bl-prev">‹ Année précédente</button><button type="button" class="linkbtn" id="bl-next">Année suivante ›</button></div>
+    <div id="bl-body"></div>
+    <div class="actions"><button type="button" class="btn" id="bl-close" style="width:100%">Fermer</button></div>
+  </div>
+</div>
 <div class="modal" id="dlg-total" hidden>
   <form class="sheet" id="form-total" onsubmit="return false">
     <h3>Solde total</h3>
