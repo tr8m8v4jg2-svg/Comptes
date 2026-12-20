@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121409";
+const APP_VERSION = "0.26122004";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -756,7 +756,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings();
   renderTotal();
-  $("#in-period-start").value = startDay(state); applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = state.settings.budCmp === "avg" ? "avg" : "prev"; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
 }
@@ -1233,20 +1233,40 @@ $("#aclasser-box").addEventListener("click", e => {
   if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return; }
   if (e.target.closest("#acl-toggle")) { aclOpen = !aclOpen; renderAClasser(); }
 });
-// Comparaison avec la période précédente, à la même date (période en cours) ou en entier (période passée)
+// Comparaison avec la période précédente (par défaut) ou avec la moyenne des 3 dernières (réglage), à la même date (période en cours) ou en entier (période passée)
 function prevCompare(accId, key) {
-  const prev = shiftPeriod(key, -1), [ps, pe] = periodRange(state, prev), [cs, ce] = periodRange(state, key), t0 = today();
-  if (!state.transactions.some(t => t.account === accId && t.date >= ps && t.date <= pe)) return null;    // pas d'historique : rien à comparer
-  let cut = pe;
-  if (t0 >= cs && t0 <= ce) { const off = Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5), c = addDays(ps, off); if (c < pe) cut = c; }
-  const res = {};
-  for (const t of state.transactions) {
-    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || t.date < ps || t.date > cut) continue;
-    res[t.category] = round2((res[t.category] || 0) - t.amount);
+  const [cs, ce] = periodRange(state, key), t0 = today(), avg = state.settings.budCmp === "avg";
+  // Pas de comparaison tant qu'une période n'est pas suivie en entier (premier mois d'utilisation) : la 1re opération du compte
+  // doit dater du début de la période comparée (une petite marge, un quart de la période, pour un relevé importé à partir du 2 ou 3).
+  let first = null;
+  for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
+  if (!first) return null;
+  const off = t0 >= cs && t0 <= ce ? Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5) : null;
+  const sums = [];
+  let partial = false, cutLbl = "";
+  for (let i = 1; i <= (avg ? 3 : 1); i++) {
+    const prev = shiftPeriod(key, -i), [ps, pe] = periodRange(state, prev);
+    const span = Math.round((new Date(pe + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
+    if (first > addDays(ps, Math.floor(span / 4))) break;                       // période pas suivie en entier : on s'arrête là
+    let cut = pe;
+    if (off !== null) { const c = addDays(ps, off); if (c < pe) { cut = c; partial = true; if (i === 1) cutLbl = c; } }
+    const res = {};
+    for (const t of state.transactions) {
+      if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || t.date < ps || t.date > cut) continue;
+      res[t.category] = round2((res[t.category] || 0) - t.amount);
+    }
+    sums.push({ res, prev });
   }
+  if (!sums.length) return null;
+  const spent = {};
+  for (const { res } of sums) for (const c in res) spent[c] = (spent[c] || 0) + res[c] / sums.length;
+  for (const c in spent) spent[c] = round2(spent[c]);
   const dl = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "long" });
-  const lbl = cut < pe ? `par rapport au ${dl(cut)}` : isCustom(key) ? "par rapport à la période précédente" : `par rapport à ${new Date(prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" })}`;
-  return { spent: res, lbl };
+  const unit = isCustom(key) ? "périodes" : "mois", n = sums.length;
+  const lbl = avg
+    ? (n === 1 ? (isCustom(key) ? "par rapport à la période précédente" : `par rapport au mois précédent`) : `par rapport à la moyenne des ${n} derniers ${unit}`) + (partial ? " (à la même date)" : "")
+    : cutLbl ? `par rapport au ${dl(cutLbl)}` : isCustom(key) ? "par rapport à la période précédente" : `par rapport à ${new Date(sums[0].prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" })}`;
+  return { spent, lbl };
 }
 function cmpHtml(cmp, c, s) {
   if (!cmp) return "";
@@ -1430,6 +1450,7 @@ $("#rg-apply").onclick = () => {
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
+$("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
@@ -1445,6 +1466,10 @@ function fillSelects() {
   fillTxCats();
 }
 // Catégories proposées : uniquement les budgets du compte choisi (toutes si ce compte n'en a pas, ex. épargne)
+function accTxCats(acc) {                                                      // budgets du compte (toutes les catégories s'il n'en a aucun)
+  const bud = state.budgets[acc] || {}, list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  return list.length ? list : sortedCats().filter(c => !INCOME_CATS.includes(c));
+}
 function fillTxCats(keep) {
   const bud = state.budgets[formTx.account.value] || {}, cr = formTx.type.value === "in";
   let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
@@ -1464,28 +1489,37 @@ function fillTxCats(keep) {
   $("#row-cat-lbl").textContent = "Catégorie"; $("#row-cat").hidden = false;
   phSync(formTx.category);
 }
-formTx.account.addEventListener("change", () => fillTxCats());
+formTx.account.addEventListener("change", () => { fillTxCats(); suggestTxCat(); });   // changer de compte : la catégorie proposée doit être un budget de ce compte
 /* Catégorie retenue : un libellé déjà utilisé reprend la catégorie choisie la dernière fois (saisie et import CSV) */
 const labKey = l => noAcc(l).replace(/\s+/g, " ").trim();
-function learnedCats() {                                                       // « -libellé » / « +libellé » → catégorie de la dernière opération
+function learnedCats() {                                                       // « -libellé » / « +libellé » (et « compte|-libellé ») → catégorie de la dernière opération
   const m = new Map(), ord = [...state.transactions].sort((a, b) => a.date.localeCompare(b.date) || created(a) - created(b));
-  for (const t of ord) if (!isTransfer(t) && !t.payee && t.category && t.category !== NOCAT && state.categories.includes(t.category)) m.set((t.amount < 0 ? "-" : "+") + labKey(t.label), t.category);
+  for (const t of ord) if (!isTransfer(t) && !t.payee && t.category && t.category !== NOCAT && state.categories.includes(t.category)) {
+    const k = (t.amount < 0 ? "-" : "+") + labKey(t.label);
+    m.set(k, t.category); m.set(t.account + "|" + k, t.category);
+  }
   return m;
+}
+// catégorie retenue pour ce compte : celle déjà utilisée sur ce compte, sinon celle d'un autre compte seulement si c'est aussi un budget de ce compte
+function learnedFor(m, acc, key) {
+  const c = m.get(acc + "|" + key) || m.get(key);
+  return c && accTxCats(acc).includes(c) ? c : "";
 }
 let catManual = false;
 formTx.category.addEventListener("change", () => { catManual = true; $("#tx-cathint").hidden = true; });
-formTx.label.addEventListener("input", () => {
+formTx.label.addEventListener("input", () => suggestTxCat());
+function suggestTxCat() {
   const hint = $("#tx-cathint");
   if (editingTx || catManual || formTx.type.value !== "out") return;
-  const k = labKey(formTx.label.value), c = k && learnedCats().get("-" + k);
+  const k = labKey(formTx.label.value), c = k && learnedFor(learnedCats(), formTx.account.value, "-" + k);
   if (c) { fillTxCats(c); hint.textContent = `✨ Comme la dernière fois pour « ${formTx.label.value.trim()} »`; hint.hidden = false; }
   else if (!hint.hidden) { fillTxCats(""); formTx.category.value = ""; phSync(formTx.category); hint.hidden = true; }
-});
+}
 const phSync = sel => sel.classList.toggle("ph", !sel.value);                 // « À associer à un budget » : texte gris, comme un champ pas encore rempli
 const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
 phBind(formTx);
-// Mobile : un champ texte encore actif garde son clavier ouvert devant la liste d'un menu déroulant → on le referme dès qu'on touche un menu, et le menu rend le focus une fois choisi
-document.addEventListener("pointerdown", e => { const sel = e.target.closest && e.target.closest(".modal select,dialog select"), a = document.activeElement; if (sel && a && a !== sel && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, true);
+// Mobile : le menu déroulant rend le focus une fois choisi. Le clavier d'un champ texte encore actif est refermé à l'ouverture de la liste (extras.js),
+// jamais dès que le doigt se pose : sinon la fenêtre se décale sous le doigt et le toucher tombe sur un autre champ (montant, bouton +…)
 document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest(".modal,dialog")) setTimeout(() => t.blur(), 0); }, true);
 
 function renderQuick() {
@@ -2478,7 +2512,7 @@ $("#in-csv").onchange = async e => {
     total++;
     const k = `${accId}|${r.date}|${r.amount}`;
     if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
-    let category = learned.get((r.amount < 0 ? "-" : "+") + labKey(r.label)) || guessCategory(r.label, r.amount, state.categories);   // vos choix passés d'abord
+    let category = learnedFor(learned, accId, (r.amount < 0 ? "-" : "+") + labKey(r.label)) || guessCategory(r.label, r.amount, state.categories);   // vos choix passés d'abord
     if (!state.categories.includes(category)) category = "Autre";
     const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ts: Date.now() + added, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
     state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
