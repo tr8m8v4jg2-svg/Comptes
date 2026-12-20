@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122001";
+const APP_VERSION = "0.26122002";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1236,7 +1236,12 @@ $("#aclasser-box").addEventListener("click", e => {
 // Comparaison avec la période précédente, à la même date (période en cours) ou en entier (période passée)
 function prevCompare(accId, key) {
   const prev = shiftPeriod(key, -1), [ps, pe] = periodRange(state, prev), [cs, ce] = periodRange(state, key), t0 = today();
-  if (!state.transactions.some(t => t.account === accId && t.date >= ps && t.date <= pe)) return null;    // pas d'historique : rien à comparer
+  // Pas de comparaison tant que la période précédente n'est pas suivie en entier (premier mois d'utilisation) : la 1re opération
+  // du compte doit dater du début de cette période (une petite marge, un quart de la période, pour un relevé importé à partir du 2 ou 3).
+  let first = null;
+  for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
+  const span = Math.round((new Date(pe + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
+  if (!first || first > addDays(ps, Math.floor(span / 4))) return null;
   let cut = pe;
   if (t0 >= cs && t0 <= ce) { const off = Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5), c = addDays(ps, off); if (c < pe) cut = c; }
   const res = {};
