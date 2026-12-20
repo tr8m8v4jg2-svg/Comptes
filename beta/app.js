@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122002";
+const APP_VERSION = "0.26122003";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -756,7 +756,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings();
   renderTotal();
-  $("#in-period-start").value = startDay(state); applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = state.settings.budCmp === "avg" ? "avg" : "prev"; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
 }
@@ -1233,25 +1233,40 @@ $("#aclasser-box").addEventListener("click", e => {
   if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return; }
   if (e.target.closest("#acl-toggle")) { aclOpen = !aclOpen; renderAClasser(); }
 });
-// Comparaison avec la période précédente, à la même date (période en cours) ou en entier (période passée)
+// Comparaison avec la période précédente (par défaut) ou avec la moyenne des 3 dernières (réglage), à la même date (période en cours) ou en entier (période passée)
 function prevCompare(accId, key) {
-  const prev = shiftPeriod(key, -1), [ps, pe] = periodRange(state, prev), [cs, ce] = periodRange(state, key), t0 = today();
-  // Pas de comparaison tant que la période précédente n'est pas suivie en entier (premier mois d'utilisation) : la 1re opération
-  // du compte doit dater du début de cette période (une petite marge, un quart de la période, pour un relevé importé à partir du 2 ou 3).
+  const [cs, ce] = periodRange(state, key), t0 = today(), avg = state.settings.budCmp === "avg";
+  // Pas de comparaison tant qu'une période n'est pas suivie en entier (premier mois d'utilisation) : la 1re opération du compte
+  // doit dater du début de la période comparée (une petite marge, un quart de la période, pour un relevé importé à partir du 2 ou 3).
   let first = null;
   for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
-  const span = Math.round((new Date(pe + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
-  if (!first || first > addDays(ps, Math.floor(span / 4))) return null;
-  let cut = pe;
-  if (t0 >= cs && t0 <= ce) { const off = Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5), c = addDays(ps, off); if (c < pe) cut = c; }
-  const res = {};
-  for (const t of state.transactions) {
-    if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || t.date < ps || t.date > cut) continue;
-    res[t.category] = round2((res[t.category] || 0) - t.amount);
+  if (!first) return null;
+  const off = t0 >= cs && t0 <= ce ? Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5) : null;
+  const sums = [];
+  let partial = false, cutLbl = "";
+  for (let i = 1; i <= (avg ? 3 : 1); i++) {
+    const prev = shiftPeriod(key, -i), [ps, pe] = periodRange(state, prev);
+    const span = Math.round((new Date(pe + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
+    if (first > addDays(ps, Math.floor(span / 4))) break;                       // période pas suivie en entier : on s'arrête là
+    let cut = pe;
+    if (off !== null) { const c = addDays(ps, off); if (c < pe) { cut = c; partial = true; if (i === 1) cutLbl = c; } }
+    const res = {};
+    for (const t of state.transactions) {
+      if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || t.date < ps || t.date > cut) continue;
+      res[t.category] = round2((res[t.category] || 0) - t.amount);
+    }
+    sums.push({ res, prev });
   }
+  if (!sums.length) return null;
+  const spent = {};
+  for (const { res } of sums) for (const c in res) spent[c] = (spent[c] || 0) + res[c] / sums.length;
+  for (const c in spent) spent[c] = round2(spent[c]);
   const dl = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "long" });
-  const lbl = cut < pe ? `par rapport au ${dl(cut)}` : isCustom(key) ? "par rapport à la période précédente" : `par rapport à ${new Date(prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" })}`;
-  return { spent: res, lbl };
+  const unit = isCustom(key) ? "périodes" : "mois", n = sums.length;
+  const lbl = avg
+    ? (n === 1 ? (isCustom(key) ? "par rapport à la période précédente" : `par rapport au mois précédent`) : `par rapport à la moyenne des ${n} derniers ${unit}`) + (partial ? " (à la même date)" : "")
+    : cutLbl ? `par rapport au ${dl(cutLbl)}` : isCustom(key) ? "par rapport à la période précédente" : `par rapport à ${new Date(sums[0].prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" })}`;
+  return { spent, lbl };
 }
 function cmpHtml(cmp, c, s) {
   if (!cmp) return "";
@@ -1435,6 +1450,7 @@ $("#rg-apply").onclick = () => {
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
+$("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
