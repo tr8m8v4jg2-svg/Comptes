@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26121409";
+const APP_VERSION = "0.26122001";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1445,6 +1445,10 @@ function fillSelects() {
   fillTxCats();
 }
 // Catégories proposées : uniquement les budgets du compte choisi (toutes si ce compte n'en a pas, ex. épargne)
+function accTxCats(acc) {                                                      // budgets du compte (toutes les catégories s'il n'en a aucun)
+  const bud = state.budgets[acc] || {}, list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
+  return list.length ? list : sortedCats().filter(c => !INCOME_CATS.includes(c));
+}
 function fillTxCats(keep) {
   const bud = state.budgets[formTx.account.value] || {}, cr = formTx.type.value === "in";
   let list = sortedCats().filter(c => bud[c] > 0 && !INCOME_CATS.includes(c));
@@ -1464,23 +1468,32 @@ function fillTxCats(keep) {
   $("#row-cat-lbl").textContent = "Catégorie"; $("#row-cat").hidden = false;
   phSync(formTx.category);
 }
-formTx.account.addEventListener("change", () => fillTxCats());
+formTx.account.addEventListener("change", () => { fillTxCats(); suggestTxCat(); });   // changer de compte : la catégorie proposée doit être un budget de ce compte
 /* Catégorie retenue : un libellé déjà utilisé reprend la catégorie choisie la dernière fois (saisie et import CSV) */
 const labKey = l => noAcc(l).replace(/\s+/g, " ").trim();
-function learnedCats() {                                                       // « -libellé » / « +libellé » → catégorie de la dernière opération
+function learnedCats() {                                                       // « -libellé » / « +libellé » (et « compte|-libellé ») → catégorie de la dernière opération
   const m = new Map(), ord = [...state.transactions].sort((a, b) => a.date.localeCompare(b.date) || created(a) - created(b));
-  for (const t of ord) if (!isTransfer(t) && !t.payee && t.category && t.category !== NOCAT && state.categories.includes(t.category)) m.set((t.amount < 0 ? "-" : "+") + labKey(t.label), t.category);
+  for (const t of ord) if (!isTransfer(t) && !t.payee && t.category && t.category !== NOCAT && state.categories.includes(t.category)) {
+    const k = (t.amount < 0 ? "-" : "+") + labKey(t.label);
+    m.set(k, t.category); m.set(t.account + "|" + k, t.category);
+  }
   return m;
+}
+// catégorie retenue pour ce compte : celle déjà utilisée sur ce compte, sinon celle d'un autre compte seulement si c'est aussi un budget de ce compte
+function learnedFor(m, acc, key) {
+  const c = m.get(acc + "|" + key) || m.get(key);
+  return c && accTxCats(acc).includes(c) ? c : "";
 }
 let catManual = false;
 formTx.category.addEventListener("change", () => { catManual = true; $("#tx-cathint").hidden = true; });
-formTx.label.addEventListener("input", () => {
+formTx.label.addEventListener("input", () => suggestTxCat());
+function suggestTxCat() {
   const hint = $("#tx-cathint");
   if (editingTx || catManual || formTx.type.value !== "out") return;
-  const k = labKey(formTx.label.value), c = k && learnedCats().get("-" + k);
+  const k = labKey(formTx.label.value), c = k && learnedFor(learnedCats(), formTx.account.value, "-" + k);
   if (c) { fillTxCats(c); hint.textContent = `✨ Comme la dernière fois pour « ${formTx.label.value.trim()} »`; hint.hidden = false; }
   else if (!hint.hidden) { fillTxCats(""); formTx.category.value = ""; phSync(formTx.category); hint.hidden = true; }
-});
+}
 const phSync = sel => sel.classList.toggle("ph", !sel.value);                 // « À associer à un budget » : texte gris, comme un champ pas encore rempli
 const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
 phBind(formTx);
@@ -2478,7 +2491,7 @@ $("#in-csv").onchange = async e => {
     total++;
     const k = `${accId}|${r.date}|${r.amount}`;
     if (seen.get(k) > 0) { seen.set(k, seen.get(k) - 1); continue; }
-    let category = learned.get((r.amount < 0 ? "-" : "+") + labKey(r.label)) || guessCategory(r.label, r.amount, state.categories);   // vos choix passés d'abord
+    let category = learnedFor(learned, accId, (r.amount < 0 ? "-" : "+") + labKey(r.label)) || guessCategory(r.label, r.amount, state.categories);   // vos choix passés d'abord
     if (!state.categories.includes(category)) category = "Autre";
     const tx = { id: uid(), date: r.date, label: r.label, account: accId, category, amount: r.amount, ts: Date.now() + added, ...(meId() ? { by: meId(), at: Date.now() } : {}) };
     state.transactions.push(tx); fresh.push(tx); log.tx.push(tx.id); added++;
