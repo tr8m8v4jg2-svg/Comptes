@@ -119,10 +119,25 @@
   var css = document.createElement("style");
   css.textContent = ".xs-pop{position:fixed;z-index:9500;background:var(--card,#fff);color:var(--ink,#16302a);border:1px solid var(--line,#d5dcd9);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.xs-pop button{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid var(--line,#e6ebe9);background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer}.xs-pop button:last-child{border-bottom:0}.xs-pop button[aria-selected=true]{font-weight:700;background:rgba(46,125,100,.12)}.xs-pop button[disabled]{opacity:.45}";
   document.head.appendChild(css);
-  function close() { if (pop) { pop.remove(); pop = null; } cur = null; }
+  function close() { if (pop) { pop.remove(); pop = null; } cur = null; if (settle) { clearTimeout(settle.max); settle = null; } }
+  var settle = null;                                     // clavier en train de se refermer : la liste attend que la page ait fini de bouger
   function open(sel) {
     close(); cur = sel;
-    var fa = document.activeElement; if (fa && fa !== sel && (fa.tagName === "INPUT" || fa.tagName === "TEXTAREA")) fa.blur();   // le champ texte quitté ne ramène plus le clavier
+    var fa = document.activeElement;
+    if (fa && fa !== sel && (fa.tagName === "INPUT" || fa.tagName === "TEXTAREA")) {
+      fa.blur();                                           // le champ texte quitté ne ramène plus le clavier
+      if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) { build(sel); return; }   // souris : pas de clavier à l'écran
+      var vv = window.visualViewport, me = {}, t = null, end = function () {
+        clearTimeout(t); clearTimeout(me.max); if (vv) vv.removeEventListener("resize", on); window.removeEventListener("resize", on);
+        if (settle !== me) return; settle = null; if (cur === sel) build(sel);
+      }, on = function () { clearTimeout(t); t = setTimeout(end, 120); };          // la liste s'ouvre quand la page a cessé de bouger
+      settle = me; me.max = setTimeout(end, 700); t = setTimeout(end, 250);         // aucun clavier ne se ferme (clavier physique…) : pas d'attente au-delà de 250 ms
+      if (vv) vv.addEventListener("resize", on); window.addEventListener("resize", on);
+      return;
+    }
+    build(sel);
+  }
+  function build(sel) {
     var host = sel.closest("dialog,.modal") || document.body, r = sel.getBoundingClientRect(), vh = window.innerHeight;
     pop = document.createElement("div"); pop.className = "xs-pop"; pop.setAttribute("role", "listbox");
     Array.prototype.forEach.call(sel.options, function (o, i) {
@@ -156,7 +171,7 @@
     if (s && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); cur === s ? close() : open(s); }
   }, true);
   window.addEventListener("scroll", function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
-  window.addEventListener("resize", close);
+  window.addEventListener("resize", function () { if (!settle) close(); });
 })();
 
 /* Clavier ouvert : la barre d'onglets (et le bouton +) se cachent au lieu de flotter au-dessus du clavier */

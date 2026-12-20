@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122001";
+const APP_VERSION = "0.26122002";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1497,8 +1497,8 @@ function suggestTxCat() {
 const phSync = sel => sel.classList.toggle("ph", !sel.value);                 // « À associer à un budget » : texte gris, comme un champ pas encore rempli
 const phBind = f => { f.category.addEventListener("change", () => phSync(f.category)); f.addEventListener("reset", () => setTimeout(() => phSync(f.category), 0)); };
 phBind(formTx);
-// Mobile : un champ texte encore actif garde son clavier ouvert devant la liste d'un menu déroulant → on le referme dès qu'on touche un menu, et le menu rend le focus une fois choisi
-document.addEventListener("pointerdown", e => { const sel = e.target.closest && e.target.closest(".modal select,dialog select"), a = document.activeElement; if (sel && a && a !== sel && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur(); }, true);
+// Mobile : le menu déroulant rend le focus une fois choisi. Le clavier d'un champ texte encore actif est refermé à l'ouverture de la liste (extras.js),
+// jamais dès que le doigt se pose : sinon la fenêtre se décale sous le doigt et le toucher tombe sur un autre champ (montant, bouton +…)
 document.addEventListener("change", e => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest(".modal,dialog")) setTimeout(() => t.blur(), 0); }, true);
 
 function renderQuick() {
