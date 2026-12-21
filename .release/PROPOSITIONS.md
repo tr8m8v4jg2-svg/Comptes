@@ -1,3 +1,4 @@
 # Idées déjà proposées à Joris (une par ligne, avec la date)
 
 - 2026-12-21 : Sommes à récupérer (opération avancée pour un proche ou une note de frais, suivie jusqu'au remboursement)
+- 2026-12-22 : Répartir une opération entre plusieurs budgets (un ticket de courses partagé entre Alimentation, Shopping…)
