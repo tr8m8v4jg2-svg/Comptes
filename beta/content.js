@@ -62,28 +62,28 @@ window.RAT_CONTENT.fr = {
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
-      "Le menu <b>Catégories</b> (en bas de la page Budgets) permet d'ajouter ou de retirer des catégories."] },
+      "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; catégories</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
     { i: "📊", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "La période affichée se change dans Réglages › Affichage &amp; période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
-      "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
+      "La période affichée se change dans Réglages › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
+      "Le <b>jour de début de période</b> se règle dans Réglages › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", t: "Import, export et sauvegardes", p: [
-      "<b>Importer un CSV bancaire</b> (Réglages › Import, export & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
+      "<b>Importer un CSV bancaire</b> (Réglages › Import & export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans Fichiers pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
-      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sécurité)."] },
+      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes)."] },
     { i: "☁️", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
     { i: "🔒", t: "Sécurité", p: [
-      "<b>Verrouillage</b> : Réglages › Sécurité › Verrouillage. Choisissez Face ID / code de l'iPhone, ou un code à 4-8 chiffres propre à l'appli.",
+      "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez Face ID / code de l'iPhone, ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
-      "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Sécurité › Mon compte."] },
+      "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
     { i: "👥", t: "Partager un compte", p: [
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
@@ -109,7 +109,7 @@ window.RAT_CONTENT.fr = {
     { i: "❓", t: "Questions fréquentes", p: [
       "<b>L'appli n'affiche pas la dernière version.</b> Attendez une ou deux minutes, fermez-la complètement et rouvrez-la deux fois.",
       "<b>Mes données ont disparu de l'appareil.</b> Reconnectez-vous : elles reviennent depuis votre compte.",
-      "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Sécurité › Nouveau code de récupération.",
+      "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Mon compte › Code de récupération.",
       "<b>Je ne veux pas du guide de démarrage.</b> Touchez « Ignorer le guide » sur l'accueil.",
       "<b>Une opération est grise, « à associer à un budget ».</b> Elle n'a pas de catégorie : touchez-la pour lui en choisir une.",
       "<b>Un montant n'est pas au bon format.</b> Utilisez le point ou la virgule comme séparateur décimal."] }
