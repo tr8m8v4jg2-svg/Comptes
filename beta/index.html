@@ -584,6 +584,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <label>Date à laquelle l'atteindre<input name="pdate" type="date"><small class="muted">Facultatif : sans date, c'est le 31 décembre de cette année.</small></label>
     <label>Déjà mis de côté pour ce projet (<span class="cur">€</span>)<input name="saved" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <p class="muted small" style="margin:0">Solde du compte : <b id="proj-bal"></b> <button type="button" class="linkbtn" id="proj-bal-btn">Utiliser le solde</button></p>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" name="follow"> <span>Suivre le solde du compte<br><small class="muted">Le montant de côté sera toujours le solde du compte, mis à jour à chaque opération. À laisser décoché pour un achat précis (ex. un téléphone à 500 €).</small></span></label>
     <div class="actions"><button type="button" class="btn ghost" id="proj-del" hidden>Supprimer</button><button type="button" class="btn ghost" id="proj-cancel">Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
   </form>
 </div>
