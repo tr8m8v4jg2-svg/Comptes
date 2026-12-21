@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122004";
+const APP_VERSION = "0.26122101";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -791,7 +791,8 @@ function renderPeriodBar() {
 }
 
 /* Projets d'épargne (comptes épargne) : chaque projet a un nom, un montant à atteindre, une date et ce qui est déjà mis de côté.
-   mensualité = (montant − déjà de côté) / nombre de mois jusqu'à la date (mois en cours et mois de la date inclus) */
+   mensualité = (montant − déjà de côté) / nombre de mois jusqu'à la date (mois en cours et mois de la date inclus)
+   Option « suivre le solde du compte » (p.follow) : le « déjà de côté » est toujours le solde actuel du compte. */
 function projectsOf(a) {
   if (Array.isArray(a.projects)) return a.projects;
   return a.goal > 0 ? [{ id: "legacy", name: "Objectif", target: a.goal, date: a.goalDate || "", saved: null }] : [];       // ancien « objectif » du compte
@@ -800,7 +801,7 @@ function projInfo(a, p, bal, d = new Date()) {
   const target = p.target || 0, ds = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : d.getFullYear() + "-12-31";
   const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
   const linked = round2(state.transactions.filter(t => t.projId === p.id && t.account === a.id && t.amount > 0 && t.date <= today()).reduce((s, t) => s + t.amount, 0));   // virements rattachés au projet
-  const saved = p.saved == null && projectsOf(a).length === 1 ? Math.max(0, bal) : round2((p.saved || 0) + linked);
+  const saved = p.follow || (p.saved == null && projectsOf(a).length === 1) ? Math.max(0, round2(bal)) : round2((p.saved || 0) + linked);
   const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
   return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
@@ -831,7 +832,7 @@ function goalHtml(a, bal) {
   return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
     (ps.length ? ps.map(({ p, g }) => `<div class="proj${g.target > 0 && g.left <= 0 ? " done" : ""}" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
       <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
-      <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
+      <div class="fc-line muted"><span>${eur(g.saved)} ${p.follow ? "sur le compte" : "de côté"} · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
       ${g.left <= 0 ? `<div class="fc-line goalmo"><span>🎉 <b>Projet atteint, bravo !</b></span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
     : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
 }
@@ -1921,8 +1922,9 @@ function openProj(accId, id) {
   const bal = accountBalance(state, accId, today()), g = projEdit ? projInfo(projAcc, projEdit, bal) : null;
   $("#proj-title").textContent = projEdit ? "Modifier le projet" : "Nouveau projet";
   formProj.reset(); $("#proj-del").hidden = !projEdit;
-  if (projEdit) { formProj.pname.value = projEdit.name; formProj.target.value = projEdit.target; formProj.pdate.value = projEdit.date || ""; formProj.saved.value = g.saved; }
+  if (projEdit) { formProj.pname.value = projEdit.name; formProj.target.value = projEdit.target; formProj.pdate.value = projEdit.date || ""; formProj.saved.value = g.saved; formProj.follow.checked = !!projEdit.follow; }
   else formProj.saved.value = projectsOf(projAcc).length ? 0 : Math.max(0, round2(bal));
+  syncProjFollow();
   $("#proj-bal").textContent = eur(Math.max(0, round2(bal)));
   openDlg(dlgProj); setTimeout(() => formProj.pname.focus(), 80);
 }
@@ -1931,14 +1933,19 @@ function projCommit(list) {                                        // enregistre
   save(); render(); dlgProj.close();
 }
 $("#proj-bal-btn").onclick = () => { formProj.saved.value = Math.max(0, round2(accountBalance(state, projAcc.id, today()))); };
+function syncProjFollow() {                                        // « Suivre le solde du compte » coché : le montant de côté = le solde, non modifiable
+  const on = formProj.follow.checked; formProj.saved.readOnly = on; $("#proj-bal-btn").hidden = on;
+  if (on) formProj.saved.value = Math.max(0, round2(accountBalance(state, projAcc.id, today())));
+}
+formProj.follow.addEventListener("change", syncProjFollow);
 $("#proj-cancel").onclick = () => dlgProj.close();
 formProj.onsubmit = e => {
   e.preventDefault();
-  const name = formProj.pname.value.trim(), target = round2(parseFloat(formProj.target.value) || 0), date = formProj.pdate.value, saved = round2(Math.max(0, parseFloat(formProj.saved.value) || 0));
+  const name = formProj.pname.value.trim(), target = round2(parseFloat(formProj.target.value) || 0), date = formProj.pdate.value, saved = round2(Math.max(0, parseFloat(formProj.saved.value) || 0)), follow = formProj.follow.checked;
   if (!name || target <= 0) return;
   if (date && date <= today() && !(projEdit && projEdit.date === date)) return toast("Choisissez une date à venir");
   const bal0 = Math.max(0, round2(accountBalance(state, projAcc.id, today()))), list = projectsOf(projAcc).map(p => ({ ...p, id: p.id === "legacy" ? uid() : p.id, saved: p.saved == null ? bal0 : p.saved }));
-  const idOf = projEdit ? (projEdit.id === "legacy" ? list[0].id : projEdit.id) : null, rec = { id: idOf || uid(), name, target, date, saved };
+  const idOf = projEdit ? (projEdit.id === "legacy" ? list[0].id : projEdit.id) : null, rec = { id: idOf || uid(), name, target, date, saved, ...(follow ? { follow: true } : {}) };
   projCommit(idOf ? list.map(p => p.id === idOf ? rec : p) : [...list, rec]);
 };
 $("#proj-del").onclick = () => {

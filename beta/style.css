@@ -812,3 +812,4 @@ body.sel-mode #tx-list li.tx-day{padding-left:14px}
 .eye-btn{display:inline-flex;width:22px;height:22px;padding:3px;margin:-3px 0;border-radius:50%;color:#bfe6dc;cursor:pointer}
 .eye-btn svg{width:100%;height:100%}
 html.discreet .eye-btn{background:rgba(255,255,255,.18);color:#fff}
+#form-proj input[readonly]{opacity:.6}
