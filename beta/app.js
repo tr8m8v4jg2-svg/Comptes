@@ -716,7 +716,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122102";
+const APP_VERSION = "0.26122103";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -791,8 +791,7 @@ function renderPeriodBar() {
 }
 
 /* Projets d'épargne (comptes épargne) : chaque projet a un nom, un montant à atteindre, une date et ce qui est déjà mis de côté.
-   mensualité = (montant − déjà de côté) / nombre de mois jusqu'à la date (mois en cours et mois de la date inclus)
-   Option « suivre le solde du compte » (p.follow) : le « déjà de côté » est toujours le solde actuel du compte. */
+   mensualité = (montant − déjà de côté) / nombre de mois jusqu'à la date (mois en cours et mois de la date inclus) */
 function projectsOf(a) {
   if (Array.isArray(a.projects)) return a.projects;
   return a.goal > 0 ? [{ id: "legacy", name: "Objectif", target: a.goal, date: a.goalDate || "", saved: null }] : [];       // ancien « objectif » du compte
@@ -801,7 +800,7 @@ function projInfo(a, p, bal, d = new Date()) {
   const target = p.target || 0, ds = /^\d{4}-\d{2}-\d{2}$/.test(p.date || "") ? p.date : d.getFullYear() + "-12-31";
   const ty = +ds.slice(0, 4), tm = +ds.slice(5, 7) - 1, td = +ds.slice(8, 10);
   const linked = round2(state.transactions.filter(t => t.projId === p.id && t.account === a.id && t.amount > 0 && t.date <= today()).reduce((s, t) => s + t.amount, 0));   // virements rattachés au projet
-  const saved = p.follow || (p.saved == null && projectsOf(a).length === 1) ? Math.max(0, round2(bal)) : round2((p.saved || 0) + linked);
+  const saved = p.saved == null && projectsOf(a).length === 1 ? Math.max(0, bal) : round2((p.saved || 0) + linked);
   const over = new Date(ty, tm, td, 23, 59, 59) < d, months = Math.max(1, (ty - d.getFullYear()) * 12 + tm - d.getMonth() + 1), left = round2(target - saved);
   return { target, saved, left, months, over, date: ds, monthly: left > 0 && !over ? Math.ceil((left / months) * 100) / 100 : 0, pct: target > 0 ? Math.max(0, Math.min(100, saved / target * 100)) : 0 };
 }
@@ -832,7 +831,7 @@ function goalHtml(a, bal) {
   return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
     (ps.length ? ps.map(({ p, g }) => `<div class="proj${g.target > 0 && g.left <= 0 ? " done" : ""}" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
       <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
-      <div class="fc-line muted"><span>${eur(g.saved)} ${p.follow ? "sur le compte" : "de côté"} · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
+      <div class="fc-line muted"><span>${eur(g.saved)} de côté · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
       ${g.left <= 0 ? `<div class="fc-line goalmo"><span>🎉 <b>Projet atteint, bravo !</b></span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
     : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
 }
@@ -1299,7 +1298,7 @@ function renderBudgets() {
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
-  $("#cat-count").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
+  $("#cat-count").textContent = $("#cat-count-b").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
   renderAClasser();
 }
 
@@ -1329,14 +1328,41 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { outils: "Boîte à outils", bug: "Signaler un problème", bugadmin: "Espace développeur", inviter: "Inviter à utiliser l'appli", compte: "Compte & synchronisation", affichage: "Affichage & période", securite: "Sécurité", partage: "Comptes partagés", stockage: "Import, export & sauvegardes", tuto: "Tutoriel", apropos: "À propos" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Inviter un proche", apropos: "À propos", bugadmin: "Espace développeur" };
 let curPane = "home";
 function renderHome() {
-  const m = syncMetaLoad();
-  $("#home-acct-title").textContent = m && m.uid && m.email ? m.email : "Compte & synchronisation";
-  $("#home-acct-sub").textContent = m && m.uid ? "Synchronisé · compte & mot de passe" : "Non connecté";
-  $("#home-logout").hidden = !(m && m.uid);
-  $("#home-about-sub").textContent = "Version " + APP_VERSION + (isBeta() ? " · bêta" : "");
+  const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
+  set("home-acct-title", on && m.email ? m.email : "Mon compte");
+  set("home-acct-sub", on ? "Synchronisé" + (m.lastSync ? " le " + new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") + " · mot de passe, déconnexion" : "Non connecté · se connecter ou créer un compte");
+  try {                                                                 // (appelée tôt au démarrage : certaines fonctions ne sont pas encore prêtes)
+  const sd = startDay(state);
+  set("home-per-sub", sd === 1 ? "Début le 1er du mois (mois civil)" : "Début le " + sd + " de chaque mois");
+  let dev = "auto"; try { dev = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
+  set("home-aff-sub", (DEVICES[dev] || DEVICES.auto) + (dev === "auto" ? " (" + DEVICES[detectDevice()] + ")" : "") + " · montants " + (discreet ? "masqués" : "visibles"));
+  const nCat = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
+  set("home-bud-sub", "Comparer " + (state.settings.budCmp === "avg" ? "à la moyenne de 3 mois" : "au mois précédent") + " · " + nCat + " catégorie" + (nCat > 1 ? "s" : ""));
+  let nT = 0; try { const tp = JSON.parse(localStorage.getItem("rat-tools") || "null"); nT = tp && Array.isArray(tp.on) ? tp.on.length : 3; } catch (_) { nT = 3; }
+  set("home-tools-sub", nT + " outil" + (nT > 1 ? "s" : "") + " affiché" + (nT > 1 ? "s" : ""));
+  const nS = shGet().length;
+  set("home-share-sub", nS ? nS + " compte" + (nS > 1 ? "s" : "") + " partagé" + (nS > 1 ? "s" : "") : "Partager un compte, rejoindre");
+  const last = +lsGet("rat-last-backup") || 0, ec = encCfg(), days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  set("home-bk-sub", "Dernier fichier : " + (last ? (days ? "il y a " + days + " j" : "aujourd'hui") : "jamais") + (ec && ec.on ? " · chiffré" : ""));
+  set("home-imp-sub", state.settings && state.settings.lastImport ? "Dernier import annulable" : "Relevé CSV de la banque, export");
+  const lc = lockCfg(), android = document.body.classList.contains("dev-android");
+  set("home-lock-sub", !lc ? "Désactivé" : lc.mode === "bio" ? (android ? "Empreinte ou code du téléphone" : "Face ID ou code de l'iPhone") : "Code propre à l'appli");
+  } catch (_) {}
+  set("home-about-sub", "Version " + APP_VERSION + (isBeta() ? " · bêta" : ""));
+}
+/* Réglages › Affichage : solde total, mode discret, carte « Reste à dépenser » */
+function renderAffichage() {
+  $("#in-discreet").checked = discreet;
+  const n = state.accounts.filter(inTotal).length, hid = heroIds();
+  $("#total-val").textContent = n === state.accounts.length ? "Tous" : n + " sur " + state.accounts.length;
+  $("#hero-val").textContent = !hid ? "Tous" : hid.length + " sur " + state.accounts.length;
+}
+function renderConfid() {
+  const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
+  $("#confid-body").innerHTML = `<div class="scard about-sec">${c.sec.map(x => `<div class="about-item"><b>${x[0]}</b><p>${x[1]}</p></div>`).join("")}</div><p class="about-note">${c.secNote}</p><p class="muted small">${c.host}</p>`;
 }
 /* ===================== Guide de prise en main (jusqu'à « Ignorer ») ===================== */
 const guideGet = () => { try { return JSON.parse(lsGet("rat-guide")) || null; } catch (e) { return null; } };
@@ -1384,7 +1410,7 @@ $("#guide").addEventListener("click", e => {
   const k = b.dataset.g;
   if (k === "go" && cur >= 0 && steps[cur].go) steps[cur].go();
   else if (k === "skip" && cur >= 0) { g.skip = [...(g.skip || []), cur]; guideSet(g); renderGuide(); }
-  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
+  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel & guide.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
   else if (k === "end") { guideSet({ off: true, skip: [] }); renderGuide(); toast("Guide terminé. Bonne gestion !"); }
 });
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
@@ -1425,7 +1451,7 @@ function showPane(p) {
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") $("#inv-url").value = appLink(); else if (curPane === "affichage") renderAffichage(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
@@ -1922,9 +1948,8 @@ function openProj(accId, id) {
   const bal = accountBalance(state, accId, today()), g = projEdit ? projInfo(projAcc, projEdit, bal) : null;
   $("#proj-title").textContent = projEdit ? "Modifier le projet" : "Nouveau projet";
   formProj.reset(); $("#proj-del").hidden = !projEdit;
-  if (projEdit) { formProj.pname.value = projEdit.name; formProj.target.value = projEdit.target; formProj.pdate.value = projEdit.date || ""; formProj.saved.value = g.saved; formProj.follow.checked = !!projEdit.follow; }
+  if (projEdit) { formProj.pname.value = projEdit.name; formProj.target.value = projEdit.target; formProj.pdate.value = projEdit.date || ""; formProj.saved.value = g.saved; }
   else formProj.saved.value = projectsOf(projAcc).length ? 0 : Math.max(0, round2(bal));
-  syncProjFollow();
   $("#proj-bal").textContent = eur(Math.max(0, round2(bal)));
   openDlg(dlgProj); setTimeout(() => formProj.pname.focus(), 80);
 }
@@ -1933,19 +1958,14 @@ function projCommit(list) {                                        // enregistre
   save(); render(); dlgProj.close();
 }
 $("#proj-bal-btn").onclick = () => { formProj.saved.value = Math.max(0, round2(accountBalance(state, projAcc.id, today()))); };
-function syncProjFollow() {                                        // « Suivre le solde du compte » coché : le montant de côté = le solde, non modifiable
-  const on = formProj.follow.checked; formProj.saved.readOnly = on; $("#proj-bal-btn").hidden = on;
-  if (on) formProj.saved.value = Math.max(0, round2(accountBalance(state, projAcc.id, today())));
-}
-formProj.follow.addEventListener("change", syncProjFollow);
 $("#proj-cancel").onclick = () => dlgProj.close();
 formProj.onsubmit = e => {
   e.preventDefault();
-  const name = formProj.pname.value.trim(), target = round2(parseFloat(formProj.target.value) || 0), date = formProj.pdate.value, saved = round2(Math.max(0, parseFloat(formProj.saved.value) || 0)), follow = formProj.follow.checked;
+  const name = formProj.pname.value.trim(), target = round2(parseFloat(formProj.target.value) || 0), date = formProj.pdate.value, saved = round2(Math.max(0, parseFloat(formProj.saved.value) || 0));
   if (!name || target <= 0) return;
   if (date && date <= today() && !(projEdit && projEdit.date === date)) return toast("Choisissez une date à venir");
   const bal0 = Math.max(0, round2(accountBalance(state, projAcc.id, today()))), list = projectsOf(projAcc).map(p => ({ ...p, id: p.id === "legacy" ? uid() : p.id, saved: p.saved == null ? bal0 : p.saved }));
-  const idOf = projEdit ? (projEdit.id === "legacy" ? list[0].id : projEdit.id) : null, rec = { id: idOf || uid(), name, target, date, saved, ...(follow ? { follow: true } : {}) };
+  const idOf = projEdit ? (projEdit.id === "legacy" ? list[0].id : projEdit.id) : null, rec = { id: idOf || uid(), name, target, date, saved };
   projCommit(idOf ? list.map(p => p.id === idOf ? rec : p) : [...list, rec]);
 };
 $("#proj-del").onclick = () => {
@@ -2025,7 +2045,10 @@ $("#total-list").addEventListener("change", e => {
   state.accounts.find(x => x.id === id).inTotal = e.target.checked;
   save(); render(); renderTotalList();
 });
-$("#total-close").onclick = () => dlgTotal.close();
+$("#total-close").onclick = () => { dlgTotal.close(); if (curPane === "affichage") renderAffichage(); };
+$("#in-discreet").onchange = () => { if ($("#in-discreet").checked !== discreet) toggleDiscreet(); };
+$("#go-total").onclick = () => { renderTotalList(); openDlg(dlgTotal); };
+$("#cat-go").onclick = () => { openSettings(true); showPane("budgets"); };
 
 /* ===================== Carte « Reste à dépenser » : choix des comptes ===================== */
 const dlgHero = $("#dlg-hero");
@@ -2040,7 +2063,8 @@ $("#hero-list").addEventListener("change", () => {
   try { localStorage.setItem("rat-hero", ids.length === state.accounts.length ? "" : JSON.stringify(ids)); } catch (_) {}
   render();
 });
-$("#hero-close").onclick = () => dlgHero.close();
+$("#hero-close").onclick = () => { dlgHero.close(); if (curPane === "affichage") renderAffichage(); };
+$("#go-hero").onclick = () => { renderHeroList(); openDlg(dlgHero); };
 
 
 /* Rappels à l'ouverture : fin de période (opérations à pointer) et budgets dépassés. Rien n'est envoyé quand l'appli est fermée. */
@@ -2939,7 +2963,6 @@ async function doLogout() {
   location.reload();
 }
 $("#acct-out").onclick = doLogout;
-$("#home-logout").onclick = doLogout;
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
 // Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose
@@ -2962,7 +2985,7 @@ async function renderBackupInfo() {
   try {
     const sel = $("#auto-snaps"), prev = sel.value;
     const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort().reverse();
-    sel.innerHTML = snaps.length ? snaps.map(k => `<option value="${k}">${fmtDate(String(k).slice(5))}</option>`).join("") : `<option value="">Aucune copie pour l'instant</option>`;
+    sel.innerHTML = snaps.length ? snaps.map(k => `<option value="${k}">${fmtDate(String(k).slice(5))}</option>`).join("") : `<option value="">Aucune</option>`;
     if (snaps.includes(prev)) sel.value = prev;
     $("#btn-restore-snap").disabled = !snaps.length;
   } catch (e) {}
@@ -3231,7 +3254,7 @@ async function serializeBackup(obj, pretty) {
   const c = encCfg();
   if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
   const key = await encKey();
-  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Données > Sécurité)");
+  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes)");
   return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
 }
 async function parseBackup(text) {
@@ -3293,7 +3316,7 @@ const shDocName = sid => "projects/" + fbCfg().projectId + "/databases/(default)
 const fsArr = list => ({ arrayValue: { values: list.map(x => ({ stringValue: x })) } });
 async function shAuth() {
   let m = syncMetaLoad();
-  if (!m || !m.uid) throw new Error("Connectez-vous d'abord à votre compte (Réglages › Compte & synchronisation).");
+  if (!m || !m.uid) throw new Error("Connectez-vous d'abord à votre compte (Réglages › Mon compte).");
   if (!fbReady()) throw new Error("Le service en ligne n'est pas configuré.");
   if (navigator.onLine === false) throw new Error("Pas de connexion internet.");
   await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
@@ -3506,7 +3529,7 @@ setInterval(() => { if (document.visibilityState === "visible" && !gated) checkI
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !gated) checkInvites(); });
 setTimeout(() => { if (!gated) checkInvites(); }, 2500);
 const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
-const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Compte & synchronisation)"); return false; };
+const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Réglages › Mon compte)"); return false; };
 const ctGet = () => { try { const a = JSON.parse(lsGet("rat-contacts")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 function ctAdd(email) {
   email = String(email || "").trim().toLowerCase(); if (!email) return;
@@ -3722,7 +3745,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
 });
 
-/* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Affichage & période) ===================== */
+/* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
 {
   const topbar = document.querySelector(".topbar");
   const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");

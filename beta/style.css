@@ -815,3 +815,22 @@ html.discreet .eye-btn{background:rgba(255,255,255,.18);color:#fff}
 #form-proj input[readonly]{opacity:.6}
 /* Liens dans les fenêtres de saisie : couleur d'accent (le blanc par défaut des liens du bandeau les rendait invisibles en mode clair) */
 .sheet .linkbtn,.sheet .linkbtn.dark{color:var(--accent)}
+/* Réglages (0.26122103) : interrupteurs, lignes valeur, aides sous les cartes */
+.tgrow,.vrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-bottom:1px solid var(--line);margin:0;color:inherit;font:inherit;cursor:pointer}
+.tgrow:last-child,.vrow:last-child{border-bottom:0}
+.tgrow>span,.vrow>span{flex:1;min-width:0}.tgrow b,.vrow b{display:block;font-weight:600}.tgrow small,.vrow small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+input.tg{-webkit-appearance:none;appearance:none;width:51px!important;height:31px;min-height:0;border-radius:16px;background:#cfd8d5;position:relative;flex:none;margin:0;padding:0;border:0;cursor:pointer;transition:background .2s}
+input.tg:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+input.tg:checked{background:var(--accent)}input.tg:checked:after{left:22px}
+@media (prefers-color-scheme:dark){input.tg{background:#3a504b}}
+.vrow .vsel,.vrow .vin{width:auto!important;max-width:58%;margin:0;flex:none;text-align:right}
+.vrow .vin{width:76px!important;text-align:center}
+.srow .sval{font-style:normal;color:var(--muted);margin-left:auto;padding-left:8px;white-space:nowrap}
+.srow .sval+*{display:none}
+.shint{color:var(--muted);font-size:13px;margin:6px 8px 0;line-height:1.4}
+.srow.red b{color:var(--neg)}.srow.red:after{content:none}
+.srow.file{margin:0}
+.srow:disabled{opacity:.5}
+.cat-link{width:100%;margin-top:12px}
+.vrow .vsel{border:0;background-color:transparent;color:var(--muted);box-shadow:none;padding-right:4px;font-size:16px}
+#cat-count-b{font-weight:400;opacity:.8}#cat-count-b:before{content:"("}#cat-count-b:after{content:")"}
