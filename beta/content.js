@@ -2,7 +2,8 @@
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
   promo: 37, presentation: 75.5,
-  "premiers-pas": 26.6, comptes: 26.3, operations: 26.6, virements: 26.7, recurrentes: 24.4, budgets: 26.4, questions: 30,
+  "premiers-pas": 26.6, comptes: 26.3, operations: 26.6, virements: 26.7, recurrentes: 24.4, budgets: 26.4,
+  suivi: 24.8, "import-export": 26.5, synchronisation: 29.1, securite: 24.1, partage: 27.6, preferences: 22.9, outils: 24.2, installer: 20.6, questions: 30,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
