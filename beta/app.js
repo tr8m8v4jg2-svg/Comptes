@@ -1583,6 +1583,7 @@ function openTx(tx) {
   editingTx = tx || null;
   fillSelects();
   formTx.reset(); catManual = false; $("#tx-cathint").hidden = true;
+  txTicket = tx && Array.isArray(tx.ticket) ? tx.ticket : null; $("#tx-lu").hidden = true; renderTicket();
   $("#tx-title").textContent = tx ? "Modifier l'opération" : "Nouvelle opération";
   $("#tx-delete").hidden = !tx;
   if (tx) {
@@ -1612,7 +1613,7 @@ formTx.querySelector("[name=type][value=transfer]").addEventListener("change", (
   const v = evalAmount(formTx.amount.value), amt = v > 0 ? String(round2(v)) : "", label = formTx.label.value, date = formTx.date.value, acc = formTx.account.value;
   formTx.type.value = "out";
   dlgTx.close(); openVir();
-  if (amt) formVir.amount.value = amt;
+  if (amt) formVir.amount.value = amtTxt(+amt);
   if (label && label !== "Virement") formVir.label.value = label;
   if (date) formVir.date.value = date;
   formVir.from.value = acc; if (formVir.to.value === acc) formVir.to.value = (state.accounts.find(a => a.id !== acc) || {}).id;
@@ -1621,19 +1622,26 @@ formTx.querySelector("[name=type][value=transfer]").addEventListener("change", (
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", () => { if (r.value !== "transfer") fillTxCats(); }));
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
-/* Petits calculs dans le montant : « 12,50+8,30 » → 20,80 € (additions et soustractions) */
-function evalAmount(str) {
-  const s = String(str || "").replace(/[\s\u00a0\u202f€]/g, "").replace(/,/g, ".");
-  if (!/^(\d+(\.\d*)?|\.\d+)([+-](\d+(\.\d*)?|\.\d+))*$/.test(s)) return NaN;
-  return round2((s.match(/[+-]?(\d+(\.\d*)?|\.\d+)/g) || []).reduce((a, x) => a + parseFloat(x), 0));
+/* Montants : la calculette (calc.js) accepte « 12,50+3×4,20 » */
+const evalAmount = str => window.RAT_CALC.valeur(str);
+const amtTxt = n => String(round2(Math.abs(n))).replace(".", ",");
+/* Photo du ticket : remplit la fiche, que l'on vérifie avant d'enregistrer. txTicket = articles gardés avec l'opération : [[nom, centimes], …] */
+let txTicket = null;
+function renderTicket() {
+  const box = $("#tx-det"), n = txTicket ? txTicket.length : 0; box.hidden = !n; if (!n) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="tk-h"><b>Détail du ticket (${pl(n, "article")})</b><button type="button" class="linkbtn" id="tx-detno">Retirer</button></div>` + txTicket.map(x => `<div><span>${esc(x[0])}</span><span>${eur(x[1] / 100)}</span></div>`).join("");
 }
-function amtCalcSync() {
-  const v = formTx.amount.value, box = $("#tx-amtcalc"), op = /\d\s*[+-]\s*\d/.test(v), r = evalAmount(v);
-  box.hidden = !(op && r > 0); if (!box.hidden) box.textContent = "= " + eur(r);
-}
-formTx.amount.addEventListener("input", amtCalcSync);
-formTx.addEventListener("reset", () => setTimeout(amtCalcSync, 0));
-$("#tx-amtplus").onclick = () => { const a = formTx.amount; a.value = a.value.replace(/[+-]\s*$/, "") + (a.value.trim() ? "+" : ""); a.focus(); amtCalcSync(); };
+$("#tx-det").onclick = e => { if (e.target.closest("#tx-detno")) { txTicket = null; renderTicket(); } };
+$("#tx-cam").onclick = async () => {
+  const r = await window.RAT_TICKET.photo(); if (!r || dlgTx.hidden) return;
+  const put = (el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); };
+  if (r.total) put(formTx.amount, (r.total / 100).toFixed(2).replace(".", ","));
+  if (r.date) formTx.date.value = r.date;
+  if (r.magasin) put(formTx.label, r.magasin);
+  txTicket = r.articles.length ? r.articles : null; renderTicket();
+  const b = window.RAT_TICKET.bilan(r, eur); $("#tx-lu").innerHTML = `<b>${esc(b[0])}</b>${esc(b[1])}`; $("#tx-lu").hidden = false; $("#tx-quick").hidden = true;
+  dlgTx.scrollTop = formTx.scrollTop = 0;
+};
 formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change", () => { $("#tx-cathint").hidden = true; }));
 $("#f-open").onclick = () => { onlyOpen = !onlyOpen; renderTransactions(); };
 /* Opérations : glisser vers la droite = pointer ; vers la gauche = supprimer ; appui prolongé = masquer / afficher */
@@ -1776,13 +1784,13 @@ formTx.onsubmit = e => {
   const amt = round2(Math.abs(evalAmount(f.amount.value)));
   if (!amt) { f.amount.focus(); return toast("Montant incorrect"); }
   const note = f.note.value.trim();
-  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; }
+  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; }
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
     state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + pl(n, "échéance créée", "échéances créées") : ""}`);
-  } else state.transactions.push(txInBud({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(note ? { note } : {}), ...(meId() ? { by: meId(), at: Date.now() } : {}) }, f, type));
+  } else state.transactions.push(txInBud({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(note ? { note } : {}), ...(txTicket ? { ticket: txTicket } : {}), ...(meId() ? { by: meId(), at: Date.now() } : {}) }, f, type));
   save(); render(); dlgTx.close(); toast("Enregistré");
 };
 $("#tx-delete").onclick = () => {
@@ -1855,7 +1863,7 @@ function openVir(tx, rec) {
   $("#vir-title").textContent = "Virement";
   if (rec) {
     $("#vir-title").textContent = "Virement récurrent";
-    formVir.amount.value = Math.abs(rec.amount); formVir.label.value = rec.label;
+    formVir.amount.value = amtTxt(rec.amount); formVir.label.value = rec.label;
     formVir.from.value = rec.account; if (rec.to) formVir.to.value = rec.to; formVir.payee.value = rec.payee || "";
     formVir.date.value = rec.start; formVir.freq.value = rec.freq; formVir.end.value = rec.end || ""; fillVirCat(realCat(rec.category) && !isNoCat(rec.category) ? rec.category : ""); syncVirTo(rec.projId || "");
     $("#row-vir-freq").hidden = false;
@@ -1863,7 +1871,7 @@ function openVir(tx, rec) {
     editingVir = tx; $("#vir-title").textContent = "Modifier le virement";
     const pair = tx.transferId ? state.transactions.filter(x => x.transferId === tx.transferId) : [tx];
     const f = pair.find(x => x.amount < 0), t = pair.find(x => x.amount > 0);
-    formVir.amount.value = Math.abs(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
+    formVir.amount.value = amtTxt(tx.amount); formVir.label.value = tx.label; formVir.date.value = tx.date;
     if (f) formVir.from.value = f.account; if (t) formVir.to.value = t.account; formVir.payee.value = tx.payee || "";
     fillVirCat(realCat(tx.category) && !isNoCat(tx.category) ? tx.category : ""); syncVirTo(tx.projId || "");
   }
@@ -1876,8 +1884,8 @@ $("#btn-transfer").onclick = () => state.accounts.length ? openVir() : toast("Cr
 $("#btn-add-vir").onclick = () => { if (!state.accounts.length) return toast("Créez d'abord un compte"); openVir(); formVir.freq.value = "monthly"; syncVir(); };
 formVir.onsubmit = e => {
   e.preventDefault();
-  const f = formVir, amt = round2(Math.abs(parseFloat(f.amount.value))), projId = $("#row-vir-proj").hidden ? "" : f.proj.value;
-  if (!amt) return;
+  const f = formVir, amt = round2(Math.abs(evalAmount(f.amount.value))), projId = $("#row-vir-proj").hidden ? "" : f.proj.value;
+  if (!amt) { f.amount.focus(); return toast("Montant incorrect"); }
   if (virExt()) return saveVirExt(f, amt);
   if (editingVir) {
     state.transactions.filter(t => t.transferId === editingVir.transferId).forEach(t => { t.date = f.date.value; t.label = f.label.value; t.amount = t.amount < 0 ? -amt : amt; t.category = f.cat.value || TRANSFER; if (projId) t.projId = projId; else delete t.projId; });
@@ -2046,10 +2054,10 @@ $("#acc-delete").onclick = () => {
 window.RAT_ACC = {
   accounts: () => state ? [...state.accounts].sort((a, b) => (b.kind === "especes") - (a.kind === "especes")).map(a => ({ id: a.id, name: a.name })) : [],   // argent liquide en premier
   get(id) { const t = id && state ? state.transactions.find(x => x.id === id) : null; return t ? { acc: t.account, amount: t.amount } : null; },
-  put(id, acc, amount, label) {
+  put(id, acc, amount, label, extra) {                                          // extra : date et articles du ticket, à la création seulement
     const cat = amount > 0 ? "Remboursement" : NOCAT; let t = id ? state.transactions.find(x => x.id === id) : null;
     if (t) { if ((t.amount > 0) !== (amount > 0)) t.category = cat; Object.assign(t, { account: acc, amount: round2(amount), label }); }
-    else { t = { id: uid(), date: today(), label, account: acc, category: cat, amount: round2(amount), ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) }; state.transactions.push(t); }
+    else { t = { id: uid(), date: today(), label, account: acc, category: cat, amount: round2(amount), ts: Date.now(), ...(extra || {}), ...(meId() ? { by: meId(), at: Date.now() } : {}) }; state.transactions.push(t); }
     save(); render(); return t.id;
   },
   del(id) { if (!this.get(id)) return; state.transactions = state.transactions.filter(t => t.id !== id); save(); render(); }
@@ -2272,7 +2280,7 @@ function openRec(rec) {
   $("#rec-delete").hidden = !rec;
   if (rec) {
     formRec.type.value = rec.amount >= 0 ? "in" : "out";
-    formRec.amount.value = Math.abs(rec.amount); formRec.label.value = rec.label;
+    formRec.amount.value = amtTxt(rec.amount); formRec.label.value = rec.label;
     formRec.account.value = rec.account; fillRecCats(recKeep(rec));
     formRec.freq.value = rec.freq; formRec.day.value = rec.day || rec.start.slice(8);
     formRec.start.value = rec.start; formRec.end.value = rec.end || "";
@@ -2289,8 +2297,8 @@ $("#rec-cancel").onclick = () => dlgRec.close();
 $("#rec-list").onclick = e => { const li = e.target.closest("[data-rec]"); if (!li) return; const r = state.recurring.find(x => x.id === li.dataset.rec); if (r) r.to || r.payee ? openVir(null, r) : openRec(r); };
 formRec.onsubmit = e => {
   e.preventDefault();
-  const f = formRec, amt = round2(Math.abs(parseFloat(f.amount.value)));
-  if (!amt) return;
+  const f = formRec, amt = round2(Math.abs(evalAmount(f.amount.value)));
+  if (!amt) { f.amount.focus(); return toast("Montant incorrect"); }
   const v = {
     label: f.label.value.trim(), amount: f.type.value === "in" ? amt : -amt,
     account: f.account.value, category: f.category.value || (f.type.value !== "in" ? NOCAT : editingRec && editingRec.amount > 0 && !budCredit(editingRec) && !isNoCat(editingRec.category) ? editingRec.category : "Salaire"), freq: f.freq.value,
@@ -3813,8 +3821,8 @@ setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
 /* ===================== Retour visuel à l'appui : chaque bouton « s'enfonce » ===================== */
 (function () {
   const SEL = 'button:not(:disabled), a[href], summary, [role="button"], .srow, .card, .chip-f, li[data-edit-tx], li[data-ba], .tabs button, label.chk, .proj, .cat-name, [data-go]';
-  let cur = null, t0 = 0, tm = 0;
-  const release = () => { if (!cur) return; const el = cur; cur = null; clearTimeout(tm); tm = setTimeout(() => el.classList.remove("pressed"), Math.max(0, 150 - (Date.now() - t0))); };
+  let cur = null, t0 = 0;
+  const release = () => { if (!cur) return; const el = cur, t = t0; cur = null; setTimeout(() => { if (cur !== el) el.classList.remove("pressed"); }, Math.max(0, 150 - (Date.now() - t))); };   // chaque bouton a son délai : plusieurs touches rapides de la calculette
   document.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
     const el = e.target.closest && e.target.closest(SEL); if (!el || el.matches("input,textarea,select")) return;

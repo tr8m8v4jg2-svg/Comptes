@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rat d'Or Bêta</title>
@@ -414,19 +414,21 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <div class="modal" id="dlg-tx" hidden>
   <form class="sheet" id="form-tx">
     <h3 id="tx-title">Nouvelle opération</h3>
+    <div class="tk-lu" id="tx-lu" role="status" hidden></div>
     <div class="quick" id="tx-quick" hidden></div>
     <div class="seg">
       <label><input type="radio" name="type" value="out" checked><span>Débit</span></label>
       <label><input type="radio" name="type" value="in"><span>Crédit</span></label>
       <label><input type="radio" name="type" value="transfer"><span>Virement</span></label>
     </div>
-    <label>Montant (<span class="cur">€</span>)<span class="amt-wrap"><input name="amount" type="text" required inputmode="decimal" autocomplete="off" placeholder="ex. 12,50 ou 12,50+8,30"><button type="button" class="amt-plus" id="tx-amtplus" aria-label="Ajouter un montant">+</button></span></label>
+    <label>Montant (<span class="cur">€</span>)<span class="amt-wrap"><input name="amount" type="text" required inputmode="decimal" autocomplete="off" placeholder="ex. 12,50" data-calc="tx-amtcalc"><button type="button" class="cam-btn" id="tx-cam" aria-label="Photographier le ticket"></button></span></label>
     <div id="tx-amtcalc" class="amt-calc" hidden></div>
     <label>Libellé<input name="label" required></label>
     <label>Date<input name="date" type="date" required></label>
     <label>Compte<select name="account"></select></label>
     <label id="row-cat"><span id="row-cat-lbl">Catégorie</span><select name="category"></select></label>
     <div id="tx-cathint" class="cat-hint" hidden></div>
+    <div class="tk-det" id="tx-det" hidden></div>
     <label>Note (facultatif)<textarea name="note" rows="2" maxlength="300" placeholder="Ex. remboursé par Paul, garantie 2 ans…"></textarea></label>
     <label class="check" id="row-tx-rec"><input type="checkbox" name="rec"> Opération récurrente</label>
     <label id="row-tx-freq" hidden>Répéter
@@ -449,7 +451,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <label><input type="radio" name="vtype" value="ext"><span>➜ Externe</span></label>
     </div>
     <p class="muted small vir-hint" id="vir-hint">Entre vos propres comptes : l'argent reste chez vous.</p>
-    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="text" required inputmode="decimal" autocomplete="off" data-calc="vir-amtcalc"></label>
+    <div id="vir-amtcalc" class="amt-calc" hidden></div>
     <label>Libellé<input name="label" required></label>
     <label>Du compte<select name="from"></select></label>
     <label id="row-vir-to">Vers le compte<select name="to"></select></label>
@@ -549,7 +552,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <label><input type="radio" name="type" value="out" checked><span>Débit</span></label>
       <label><input type="radio" name="type" value="in"><span>Crédit</span></label>
     </div>
-    <label>Montant (<span class="cur">€</span>)<input name="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></label>
+    <label>Montant (<span class="cur">€</span>)<input name="amount" type="text" required inputmode="decimal" autocomplete="off" data-calc="rec-amtcalc"></label>
+    <div id="rec-amtcalc" class="amt-calc" hidden></div>
     <label>Libellé<input name="label" required placeholder="Loyer, Salaire…"></label>
     <label>Compte<select name="account"></select></label>
     <label id="row-rec-cat"><span id="rec-cat-lbl">Catégorie</span><select name="category"></select></label>
@@ -778,11 +782,13 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <div id="toast" class="toast" hidden></div>
 <script src="i18n.js"></script>
 <script src="content.js"></script>
+<script src="calc.js"></script>
 <script src="app.js"></script>
 <script src="ratsay.js"></script>
 <script src="emo.js"></script>
 <script src="news.js"></script>
 <script src="rates.js"></script>
+<script src="ticket.js"></script>
 <script src="tools.js"></script>
 <script src="extras.js"></script>
 </body>
