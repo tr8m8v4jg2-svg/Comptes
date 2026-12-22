@@ -710,7 +710,7 @@ const dayLabel = (d, t0) => {                                                   
   const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
   return d === t0 ? "Aujourd'hui · " + s : d === yk ? "Hier · " + s : s;
 };
-const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Espèces", invest: "Invest." };
+const KINDS = { courant: "Courant", epargne: "Épargne", carte: "Carte", especes: "Argent liquide", invest: "Invest." };
 const MONTHS = ["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
 const PALETTE = ["#00836a","#2f8fd8","#e69a1a","#d9433f","#8a5cf6","#12a5b8","#c2549b","#7a8699","#5f9e2f"];
 const baseKey = k => isCustom(k) ? periodKey(state, periodRange(state, k)[1]) : k;      // mois « de référence » d'une période libre
@@ -764,6 +764,7 @@ function render() {
   $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = state.settings.budCmp === "avg" ? "avg" : "prev"; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
+  window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit le compte argent liquide
 }
 
 // En-tête : solde total, ou, dans l'onglet Opérations avec un compte touché, le solde de ce compte
@@ -1935,6 +1936,10 @@ const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
 const syncGoalRow = () => {};
 formAcc.kind.addEventListener("change", syncGoalRow);
+formAcc.kind.addEventListener("change", () => {                                   // argent liquide : le nom est proposé, et retiré si on change d'avis
+  const n = formAcc.elements.name, lib = "Argent liquide";
+  if (formAcc.kind.value === "especes") { if (!n.value.trim()) n.value = lib; } else if (!editingAcc && n.value === lib) n.value = "";
+});
 function openAcc(acc) {
   editingAcc = acc || null; formAcc.reset();
   $("#acc-title").textContent = acc ? "Modifier le compte" : "Nouveau compte";
@@ -2035,6 +2040,19 @@ $("#acc-delete").onclick = () => {
   state.recurring = state.recurring.filter(r => r.account !== editingAcc.id && r.to !== editingAcc.id);
   delete state.budgets[editingAcc.id];
   save(); render(); dlgAcc.close();
+};
+
+/* Argent liquide : ce que la boîte à outils (partage de dépenses) peut y noter. Une opération garde sa date, sa catégorie et sa note quand elle est corrigée. */
+window.RAT_CASH = {
+  accounts: () => state ? state.accounts.filter(a => a.kind === "especes").map(a => ({ id: a.id, name: a.name })) : [],
+  get(id) { const t = id && state ? state.transactions.find(x => x.id === id) : null; return t ? { acc: t.account, amount: t.amount } : null; },
+  put(id, acc, amount, label) {
+    const cat = amount > 0 ? "Remboursement" : NOCAT; let t = id ? state.transactions.find(x => x.id === id) : null;
+    if (t) { if ((t.amount > 0) !== (amount > 0)) t.category = cat; Object.assign(t, { account: acc, amount: round2(amount), label }); }
+    else { t = { id: uid(), date: today(), label, account: acc, category: cat, amount: round2(amount), ts: Date.now(), ...(meId() ? { by: meId(), at: Date.now() } : {}) }; state.transactions.push(t); }
+    save(); render(); return t.id;
+  },
+  del(id) { if (!this.get(id)) return; state.transactions = state.transactions.filter(t => t.id !== id); save(); render(); }
 };
 
 /* ===================== Solde total : choix des comptes ===================== */

@@ -38,7 +38,7 @@ window.RAT_CONTENT.fr = {
       "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Tutoriel.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
     { i: "🏦", v: "comptes", t: "Les comptes", p: [
-      "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, épargne, carte, espèces, investissement) et le solde initial.",
+      "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, argent liquide, épargne, carte, investissement) et le solde initial.",
       "Les comptes <b>épargne</b> ont leur propre onglet, <b>Épargne</b> : solde, <b>projets d'épargne</b> (un objectif avec un montant et une date), <b>intérêts</b> (indiquez le <b>taux annuel</b> : l'appli estime les intérêts jusqu'au 31 décembre), virement vers l'épargne et dernières opérations.",
       "Sous le solde de chaque compte, un petit <b>« Solde à venir »</b> montre où il sera une fois passées les opérations prévues (récurrents des prochains jours). Il apparaît aussi, en plus petit, sur la carte du compte.",
       "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses prévisions de fin de période, ses opérations et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
@@ -47,7 +47,7 @@ window.RAT_CONTENT.fr = {
     { i: "💶", v: "operations", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
       "Un <b>crédit</b> peut être <b>remis dans un budget</b> (choix facultatif) : un remboursement de courses remis dans le budget Courses diminue ce qui a été dépensé dans ce budget.",
-      "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et espèces : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
+      "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et argent liquide : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
       "Les opérations sont classées par <b>date</b>, puis dans l'<b>ordre où vous les avez saisies</b>.",
       "<b>Aucune catégorie n'est choisie d'office.</b> Une dépense sans catégorie s'affiche en gris, <i>« à associer à un budget »</i> : touchez-la pour lui choisir un budget (voir « Budgets et catégories »).",
       "Les opérations <b>récurrentes des 3 prochains jours</b> apparaissent déjà dans la liste, marquées <i>« (solde à venir) »</i> : elles se déduisent tout de suite de vos budgets.",
@@ -104,7 +104,9 @@ window.RAT_CONTENT.fr = {
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
     { i: "🧮", v: "outils", t: "La boîte à outils", p: [
-      "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes.",
+      "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
+      "<b>Partage de dépenses</b> : ajoutez les participants, puis chaque dépense, en choisissant <b>qui a payé</b> et <b>pour qui</b>. Tout le monde est coché au départ : décochez ceux qui ne sont pas concernés. La répartition se fait à parts égales, en <b>parts</b> (deux pour un couple) ou en <b>montants</b> exacts. L'outil dit ensuite qui doit rembourser qui ; touchez « C'est remboursé » une fois que c'est fait.",
+      "Si vous avez un compte <b>Argent liquide</b>, indiquez qui vous êtes parmi les participants : vous pourrez cocher <b>« Payé avec mon argent liquide »</b> sur vos dépenses, ou « Reçu en liquide » sur un remboursement. L'opération s'inscrit alors dans ce compte, et suit vos corrections.",
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
       "Les taux de change viennent de la Banque centrale européenne et sont mis à jour chaque nuit. Les résultats sont des estimations indicatives."] },
