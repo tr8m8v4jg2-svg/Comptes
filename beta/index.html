@@ -34,7 +34,7 @@ if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncode
 function chk(){try{if(sessionStorage.getItem("rat-nobeta")||document.documentElement.classList.contains("gated"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
 crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")location.replace("beta/")})}catch(_){}}
 setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}catch(_){}})();</script>
-<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!(_s&&_s.uid)||localStorage.getItem("rat-stay")==="0"||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");var _g=!(_s&&_s.uid)&&localStorage.getItem("rat-gone");if(localStorage.getItem("rat-stay")==="0"||!_g&&(!(_s&&_s.uid)||!localStorage.getItem("rat-dek")))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
 <div id="beta-block"><div><h2>Version bêta</h2><p>Cette version est réservée au développeur de l'application.</p><p>Si c'est vous : connectez-vous d'abord dans l'application publique avec votre compte, puis revenez ici.</p><p><a href="../">Ouvrir l'application</a></p></div></div>
@@ -197,6 +197,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <span class="state" id="acct-state" hidden></span>
     <div id="acct-off">
       <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
+      <div class="panel" id="acct-gone" style="margin-bottom:12px" hidden><p style="margin:0"><b>Votre compte en ligne a été supprimé.</b><br><span class="muted small">Les données de cet appareil sont toujours là. Pour les synchroniser de nouveau, touchez « Créer un compte » avec la même adresse : <b id="acct-gone-mail" data-notr></b></span></p></div>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
       <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
       <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
@@ -218,7 +219,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         </div>
         <p class="shint">Le mot de passe protège l'accès à votre compte. Le code de récupération permet de retrouver vos données chiffrées si vous l'oubliez.</p>
       </div>
-      <div class="scard" style="margin-top:22px"><button type="button" class="srow red" id="acct-out"><span><b>Se déconnecter</b></span></button></div>
+      <div class="scard" style="margin-top:22px"><button type="button" class="srow red" id="acct-out"><span><b>Se déconnecter</b></span></button><button type="button" class="srow red" id="acct-del"><span><b>Supprimer mon compte</b><small>Efface votre compte et vos données en ligne</small></span></button></div>
+      <p class="shint">Un compte sans connexion pendant 6 mois est supprimé du serveur. Vous recevez un e-mail par semaine pendant le dernier mois.</p>
     </div>
     </div>
     <div class="spane" data-pane="periode" hidden>
@@ -661,6 +663,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <input id="sup-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
       <input id="sup-pass" type="password" autocomplete="new-password" aria-label="Mot de passe" placeholder="Mot de passe (6 caractères minimum)">
       <input id="sup-pass2" type="password" autocomplete="new-password" aria-label="Confirmer le mot de passe" placeholder="Retapez le mot de passe">
+      <p class="muted small" style="margin:0">Sans connexion pendant 6 mois, le compte est supprimé du serveur. Un e-mail vous prévient chaque semaine pendant le dernier mois.</p>
       <p class="muted small" id="sup-msg" style="margin:0"></p>
       <div class="actions"><button type="button" class="btn ghost" id="sup-cancel">Annuler</button><button type="submit" class="btn">Continuer</button></div>
     </form>
@@ -694,6 +697,19 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <p class="muted small" id="ask-text"></p>
     <div id="ask-fields"></div>
     <div class="actions"><button type="button" class="btn ghost" id="ask-cancel">Annuler</button><button type="submit" class="btn" id="ask-ok">OK</button></div>
+  </form>
+</div>
+
+<!-- Supprimer mon compte -->
+<div class="modal" id="dlg-acctdel" hidden>
+  <form class="sheet" id="form-acctdel">
+    <h3>Supprimer mon compte</h3>
+    <p class="muted small">Le compte <b id="del-mail" data-notr></b> et ses données en ligne seront supprimés définitivement. Personne ne pourra les récupérer.</p>
+    <p class="muted small">Vos comptes partagés ne le seront plus : l'autre personne en garde une copie.</p>
+    <label class="field">Mot de passe<input id="del-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
+    <label class="tgrow" style="display:flex;padding:0;margin-bottom:8px;border:0"><span><b>Vider aussi cet appareil</b><small>Sinon, vos données restent ici, sans synchronisation</small></span><input type="checkbox" class="tg" id="del-wipe"></label>
+    <p class="muted small" id="del-msg" style="margin:0"></p>
+    <div class="actions"><button type="button" class="btn ghost" id="del-cancel">Annuler</button><button type="submit" class="btn danger" id="del-ok">Supprimer</button></div>
   </form>
 </div>
 

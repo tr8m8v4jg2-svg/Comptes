@@ -488,7 +488,8 @@ function dropEmptyTwins(st, now) {
   for (const t of st.transactions || []) if (t) used.add(t.account);
   for (const r of st.recurring || []) if (r) { used.add(r.account); used.add(r.to); }
   for (const [id, b] of Object.entries(st.budgets || {})) if (b && Object.keys(b).length) used.add(id);
-  const real = a => used.has(a.id) || !!+a.opening || isShared(a.id) || !!+a.rate || !!+a.goal || projectsOf(a).length > 0,   // taux, objectif ou projet saisis : jamais une copie vide
+  const shr = new Set((syncMetaLoad() || {}).shared || []);      // isShared() et projectsOf() n'existent pas dans cette partie du fichier
+  const real = a => used.has(a.id) || !!+a.opening || shr.has(a.id) || !!+a.rate || !!+a.goal || !!(a.projects && a.projects.length),   // taux, objectif ou projet saisis : jamais une copie vide
     recent = a => a.made && now - a.made < 864e5;
   const groups = {};
   for (const a of st.accounts) (groups[nm(a.name)] = groups[nm(a.name)] || []).push(a);
@@ -2655,7 +2656,7 @@ const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se
 async function fbPost(url, body) {
   let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const code = ((j.error && j.error.message) || "").split(" ")[0]; throw new Error(FB_ERR[code] || "Erreur de connexion (" + (code || r.status) + ")."); }
+  if (!r.ok) { const code = ((j.error && j.error.message) || "").split(" ")[0]; const e = new Error(FB_ERR[code] || "Erreur de connexion (" + (code || r.status) + ")."); e.code = code; throw e; }
   return j;
 }
 const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
@@ -2784,6 +2785,25 @@ const adoptRemote = (payload) => {      // remplace les données locales (vierge
   for (const [k, e] of Object.entries(payload.ents || {})) { ents[k] = e.val; stamps[k] = e.ts; snap[k] = entHash(e.val); }
   return { state: normalize(buildFromEntities(ents, fresh())), stamps, dels: payload.dels || {}, snap };
 };
+/* Compte supprimé du serveur (inactivité, ou « Supprimer mon compte » depuis un autre appareil) : les données de cet appareil sont gardées.
+   « rat-gone » retient à qui elles appartiennent : seule la même adresse peut les reprendre en recréant un compte. */
+const GONE_LS = "rat-gone";
+const goneGet = () => { try { return JSON.parse(localStorage.getItem(GONE_LS)) || null; } catch (e) { return null; } };
+const sameMail = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+function acctDetach(m) {
+  clearTimeout(syncTimer); syncMsg = "";
+  try { localStorage.setItem(GONE_LS, JSON.stringify({ uid: m.uid, email: m.email || "" })); } catch (e) {}
+  [SYNC_LS, "rat-dek", "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  dek = dekRaw = null; invites = []; renderInvites(); renderShares(); renderAcct(); gateInit();
+}
+function acctGone(m) {
+  acctDetach(m);
+  setTimeout(() => alert("Votre compte en ligne a été supprimé.\n\nLes données de cet appareil sont toujours là, mais elles ne sont plus synchronisées. Pour les retrouver sur vos autres appareils, créez de nouveau un compte avec la même adresse e-mail."), 50);
+}
+// Le serveur connaît-il encore ce compte ? Dans le doute (pas de réseau, autre erreur), on répond oui.
+async function acctExists(m) {
+  try { await idt("lookup", { idToken: (await fbToken({ ...m, exp: 0 })).idToken }); return true; } catch (e) { return e.code !== "USER_NOT_FOUND"; }
+}
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
@@ -2794,6 +2814,7 @@ async function syncNow(first) {
     for (let attempt = 0; attempt < 4; attempt++) {
       stampSync(m, state, Date.now());
       const rem = await fsRead(m);
+      if (!rem.payload && m.lastSync && !(await acctExists(m))) { const e = new Error("Compte supprimé."); e.code = "USER_NOT_FOUND"; throw e; }   // rien en ligne alors qu'il y avait des données
       let push = false;
       if (first && rem.payload && isPristine(state)) {
         const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
@@ -2809,7 +2830,10 @@ async function syncNow(first) {
     }
     const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
-  } catch (e) { const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = ""; }
+  } catch (e) {
+    if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
+    const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = "";
+  }
   syncBusy = false; renderAcct(); return true;
 }
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
@@ -2819,6 +2843,8 @@ function renderAcct() {
   $("#acct-off").hidden = on; $("#acct-on").hidden = !on;
   $("#acct-state").textContent = on ? "✅" : "";
   $("#acct-stay").checked = stayOn();
+  const gone = !on && goneGet(); $("#acct-gone").hidden = !gone;
+  if (gone) { $("#acct-gone-mail").textContent = gone.email; if (!$("#acct-email").value) $("#acct-email").value = gone.email; }
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
@@ -2827,11 +2853,17 @@ function renderAcct() {
 async function completeSign(j, email, pw, msg) {
   // données d'un autre compte encore présentes sur cet appareil : on ne les mélange jamais
   let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
+  const gone = goneGet(), mail = j.email || email;
+  if (gone && owner !== j.localId) {
+    if (sameMail(gone.email, mail)) owner = null;      // même personne, compte recréé : ses données de l'appareil sont reprises
+    else if (!confirm(`Cet appareil contient encore les données de l'ancien compte ${gone.email}.\n\nLes effacer et continuer avec ${mail} ?`)) { msg.textContent = "Connexion annulée."; return false; }
+  }
   if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
   syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
   msg.textContent = "Chiffrement…";
   await ensureKey(m, pw);
+  try { localStorage.removeItem(GONE_LS); } catch (e) {}
   msg.textContent = "";
   const rem = await fsRead(m);
   if (rem.payload && !isPristine(state) && !confirm("Ce compte contient déjà des données. Les fusionner avec celles de cet appareil ?")) { localStorage.removeItem(SYNC_LS); msg.textContent = "Connexion annulée."; return false; }
@@ -2950,9 +2982,10 @@ $("#acct-pw").onclick = async () => {
 };
 function gateInit() {
   const m = syncMetaLoad(), linked = !!(m && m.uid);
-  $("#gate-email").value = (m && m.email) || "";
+  const gone = !linked && goneGet();
+  $("#gate-email").value = (m && m.email) || (gone && gone.email) || "";
   $("#gate-title").textContent = linked ? "Connexion" : "Connectez-vous";
-  $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
+  $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : gone ? "Votre compte en ligne a été supprimé, mais les données de cet appareil sont toujours là. Pour les ouvrir, créez de nouveau un compte avec la même adresse." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
   $("#gate-create").hidden = linked;
 }
 function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(!!first); }
@@ -2967,7 +3000,11 @@ async function gateSubmit(create) {
       const m2 = tokenFrom(j, m); syncMetaSave(m2); msg.textContent = "Déverrouillage…";
       await ensureKey(m2, pw);
       $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
-    } catch (err) { msg.textContent = err.message; }
+    } catch (err) {
+      // le serveur répond « incorrect » même si le compte n'existe plus : on le lui demande avant de l'afficher
+      if (sameMail(email, m.email) && err.code && !(await acctExists(m))) { $("#gate-pass").value = ""; msg.textContent = ""; acctDetach(m); return; }
+      msg.textContent = err.message;
+    }
     return;
   }
   if (!fbReady()) { msg.textContent = "Connexion indisponible pour le moment."; return; }
@@ -2986,13 +3023,49 @@ async function doLogout() {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await Promise.race([syncNow(false), new Promise(r => setTimeout(r, 8000))]); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
+  wipeDevice();
+}
+function wipeDevice() {
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 }
 $("#acct-out").onclick = doLogout;
+/* Supprimer mon compte : partages, données en ligne, puis compte de connexion. Le compte du développeur est protégé. */
+const dlgDel = $("#dlg-acctdel");
+$("#acct-del").onclick = async () => {
+  const m = syncMetaLoad(); if (!m || !m.uid) return;
+  if (await devCheck()) return toast("Compte protégé : il ne peut pas être supprimé");
+  $("#del-pass").value = ""; $("#del-wipe").checked = false; $("#del-msg").textContent = ""; $("#del-mail").textContent = m.email || "";
+  openDlg(dlgDel);
+};
+$("#del-cancel").onclick = () => dlgDel.close();
+async function acctDelete(m) {
+  const list = new Map(shGet().map(r => [r.sid, r]));
+  for (const r of await shMemList(m)) if (!list.has(r.sid)) list.set(r.sid, r);      // partages faits depuis un autre appareil
+  for (const r of list.values()) { if (r.role === "owner") await shareStop(r); else await shareLeave(r); }
+  await fsWipe(m);
+  await idt("delete", { idToken: m.idToken });
+}
+$("#form-acctdel").onsubmit = async e => {
+  e.preventDefault();
+  const m = syncMetaLoad(), msg = $("#del-msg"), ok = $("#del-ok"), pw = $("#del-pass").value;
+  if (!pw) { msg.textContent = "Saisissez votre mot de passe."; return; }
+  if (syncBusy) { msg.textContent = "Synchronisation en cours : réessayez dans quelques secondes."; return; }
+  ok.disabled = true; syncBusy = true; clearTimeout(syncTimer); statusMsg(msg, "load", "Suppression…");
+  try {
+    const j = await idt("signInWithPassword", { email: m.email, password: pw, returnSecureToken: true });
+    if (j.localId !== m.uid) throw new Error("Ce n'est pas le compte de cet appareil.");
+    const t = tokenFrom(j, m); syncMetaSave(t);
+    await acctDelete(t);
+    dlgDel.close(); $("#del-pass").value = "";
+    if ($("#del-wipe").checked) { alert("Votre compte est supprimé, et cet appareil est vidé."); return wipeDevice(); }
+    acctDetach(t); toast("Compte supprimé. Les données restent sur cet appareil.");
+  } catch (err) { statusMsg(msg, "err", err.message); }
+  finally { ok.disabled = false; syncBusy = false; }
+};
 document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
 window.addEventListener("online", () => syncQueue());
 // Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose
