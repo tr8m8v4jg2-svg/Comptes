@@ -721,7 +721,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122302";
+const APP_VERSION = "0.26122303";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3772,7 +3772,7 @@ const ratVideo = (() => {
   /* ---- Lecteur : une image, puis la vidéo seulement quand on la touche ---- */
   function html(n, title) {
     if (!has(n)) return "";
-    return `<div class="vid" data-vid="${n}"><button type="button" class="vid-p" aria-label="Lire la vidéo : ${esc(title)}"><img src="${url(n, "jpg")}" alt="" loading="lazy"><i aria-hidden="true"></i><span>${dur(V[n])}</span></button><small class="vid-c">Voix de synthèse : Supertonic</small></div>`;
+    return `<div class="vid" data-vid="${n}"><button type="button" class="vid-p" aria-label="Lire la vidéo : ${esc(title)}"><img src="${url(n, "jpg")}" alt="" loading="lazy"><i aria-hidden="true"></i><span>${dur(V[n])}</span></button><small class="vid-c">Voix de synthèse</small></div>`;
   }
   const pauseAll = but => document.querySelectorAll(".vid video").forEach(v => { if (v !== but) v.pause(); });
   function play(box) {
