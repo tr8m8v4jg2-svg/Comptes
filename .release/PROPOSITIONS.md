@@ -2,3 +2,4 @@
 
 - 2026-12-21 : Sommes à récupérer (opération avancée pour un proche ou une note de frais, suivie jusqu'au remboursement)
 - 2026-12-22 : Répartir une opération entre plusieurs budgets (un ticket de courses partagé entre Alimentation, Shopping…)
+- 2026-12-23 : Reporter le reste d'un budget au mois suivant (option par budget)
