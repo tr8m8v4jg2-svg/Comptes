@@ -207,7 +207,8 @@
 /* Pop-up ouvert (nouveautés, « Aidez-nous », fenêtres de saisie) : la page derrière ne défile plus ; seul le contenu de la fenêtre défile si besoin */
 (function () {
   var SEL = "#xt-news:not([hidden]),#xt-tip:not([hidden]),.modal:not([hidden])", H = document.documentElement, st = document.createElement("style");
-  st.textContent = "html.xt-lock,html.xt-lock body{overflow:hidden!important}#xt-news,#xt-tip,.modal{overscroll-behavior:contain}";
+  // seul html est bloqué : avec overflow:hidden aussi sur body, le bandeau du haut (sticky) disparaissait une fois la page défilée
+  st.textContent = "html.xt-lock{overflow:hidden!important}html.xt-lock body{overflow:visible!important}#xt-news,#xt-tip,.modal{overscroll-behavior:contain}";
   document.head.appendChild(st);
   function chk() { H.classList.toggle("xt-lock", !!document.querySelector(SEL)); }
   function go() { chk(); new MutationObserver(chk).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"] }); }
