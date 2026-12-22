@@ -548,6 +548,8 @@ img{-webkit-user-drag:none}
 .ba-it{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
 .ba-it .chk{flex:1;min-width:0;word-break:break-word}
 .ba-it .linkbtn{flex:none;color:#cf4040}
+.ba-sent{color:#2f8f6b;font-weight:700}
+.ba-ta{font:inherit;font-size:1rem;padding:12px 14px;border:1px solid var(--line,#d5e3de);border-radius:14px;background:#fff;color:var(--ink);resize:vertical;box-sizing:border-box;width:100%;max-width:none}
 .btn:disabled{opacity:.45}
 /* Version bêta (réservée au développeur) : bandeau discret en haut à gauche */
 /* la version bêta a exactement le même affichage que la publique : elle se reconnaît à « · bêta » dans le numéro de version */
