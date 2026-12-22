@@ -764,7 +764,7 @@ function render() {
   $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = state.settings.budCmp === "avg" ? "avg" : "prev"; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
-  window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit le compte argent liquide
+  window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit les comptes
 }
 
 // En-tête : solde total, ou, dans l'onglet Opérations avec un compte touché, le solde de ce compte
@@ -2042,9 +2042,9 @@ $("#acc-delete").onclick = () => {
   save(); render(); dlgAcc.close();
 };
 
-/* Argent liquide : ce que la boîte à outils (partage de dépenses) peut y noter. Une opération garde sa date, sa catégorie et sa note quand elle est corrigée. */
-window.RAT_CASH = {
-  accounts: () => state ? state.accounts.filter(a => a.kind === "especes").map(a => ({ id: a.id, name: a.name })) : [],
+/* Comptes vus par la boîte à outils : le partage de dépenses peut y noter une opération. Une opération garde sa date, sa catégorie et sa note quand elle est corrigée. */
+window.RAT_ACC = {
+  accounts: () => state ? [...state.accounts].sort((a, b) => (b.kind === "especes") - (a.kind === "especes")).map(a => ({ id: a.id, name: a.name })) : [],   // argent liquide en premier
   get(id) { const t = id && state ? state.transactions.find(x => x.id === id) : null; return t ? { acc: t.account, amount: t.amount } : null; },
   put(id, acc, amount, label) {
     const cat = amount > 0 ? "Remboursement" : NOCAT; let t = id ? state.transactions.find(x => x.id === id) : null;

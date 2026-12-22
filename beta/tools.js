@@ -199,9 +199,9 @@
   html = html.replace("@@CONV@@", conv);
   /* le partage de dépenses */
   html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses</summary><div class="accbody">' +
-    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes<select id="sp-me"></select><small class="muted">Pour noter vos paiements en liquide dans votre compte.</small></label>' +
+    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes<select id="sp-me"></select><small class="muted">Pour noter dans vos comptes ce que vous payez ou recevez.</small></label>' +
     '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
-    hint("Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Avec un compte Argent liquide, vos paiements en liquide peuvent aussi y être notés.") + "</div></details>";
+    hint("Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") + "</div></details>";
   root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
   var $ = function (s) { return root.querySelector(s); };
 
@@ -285,10 +285,11 @@
     while (i < debt.length && j < cred.length) { var m = Math.min(debt[i].v, cred[j].v); out.push({ from: debt[i].n, to: cred[j].n, v: m }); debt[i].v -= m; cred[j].v -= m; if (!debt[i].v) i++; if (!cred[j].v) j++; }
     return out;
   }
-  /* lien avec le compte « Argent liquide » (app.js). it.tx = opération créée dans ce compte */
-  var spAccs = function () { return window.RAT_CASH ? window.RAT_CASH.accounts() : []; }, spTx = function (id) { return id && window.RAT_CASH ? window.RAT_CASH.get(id) : null; };
+  /* lien avec les comptes (app.js). it.tx = opération créée dans le compte choisi */
+  var spAccs = function () { return window.RAT_ACC ? window.RAT_ACC.accounts() : []; }, spTx = function (id) { return id && window.RAT_ACC ? window.RAT_ACC.get(id) : null; };
   var spToast = function (t) { if (window.toast) window.toast(t); };
-  function spUnlink(it) { if (!spTx(it.tx)) return false; window.RAT_CASH.del(it.tx); return true; }
+  var spAccName = function (id) { var a = spAccs().filter(function (x) { return x.id === id; })[0]; return a ? a.name : ""; };
+  function spUnlink(it) { if (!spTx(it.tx)) return false; window.RAT_ACC.del(it.tx); return true; }
   function spWho(it) {
     if (it.r) return it.payer + " a remboursé " + Object.keys(it.w)[0];
     var k = Object.keys(it.w);
@@ -302,7 +303,7 @@
     $("#sp-msg").textContent = msg || "";
     $("#sp-me-l").hidden = !sp.ps.length || !spAccs().length;
     $("#sp-me").innerHTML = '<option value="">Choisir</option>' + sp.ps.map(function (n) { return '<option value="' + esc(n) + '"' + (n === sp.me ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
-    $("#sp-list").innerHTML = sp.items.map(function (it, i) { return '<li><button type="button" data-ed="' + i + '"><span><b>' + esc(it.r ? "Remboursement" : it.lab || "Dépense") + "</b><small>" + esc(spWho(it)) + (spTx(it.tx) ? " · en liquide" : "") + "</small></span><strong>" + ce(it.amt) + "</strong></button></li>"; }).join("");
+    $("#sp-list").innerHTML = sp.items.map(function (it, i) { return '<li><button type="button" data-ed="' + i + '"><span><b>' + esc(it.r ? "Remboursement" : it.lab || "Dépense") + "</b><small>" + esc(spWho(it)) + (spTx(it.tx) ? " · " + esc(spAccName(spTx(it.tx).acc)) : "") + "</small></span><strong>" + ce(it.amt) + "</strong></button></li>"; }).join("");
     $("#sp-new").disabled = sp.ps.length < 2; $("#sp-reset").hidden = !sp.ps.length && !sp.items.length;
     var out = "";
     if (sp.ps.length < 2) out = hint("Ajoutez au moins deux participants.");
@@ -317,7 +318,7 @@
 
   /* fenêtre d'une dépense. dep : saisie en cours ; on = personnes cochées, pt = parts, v = montants saisis */
   function depOpen(i, pre) {
-    var it = i >= 0 ? sp.items[i] : pre || null, tx = it && spTx(it.tx); dep = { tx: tx ? it.tx : "", by0: it ? it.payer : "", cash: !!tx, acc: tx ? tx.acc : sp.acc || "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {} };
+    var it = i >= 0 ? sp.items[i] : pre || null, tx = it && spTx(it.tx); dep = { tx: tx ? it.tx : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {} };
     sp.ps.forEach(function (n) { var x = it ? it.w[n] || 0 : 1; dep.on[n] = x > 0; dep.pt[n] = it && it.mode === "pt" && x ? x : 1; dep.v[n] = it && it.mode === "amt" && x ? ctxt(x) : ""; });
     depRender(); spDlg.hidden = false; document.body.style.overflow = "hidden"; spDlg.scrollTop = 0;
   }
@@ -325,18 +326,17 @@
   function depWeights() {
     var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? cents(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
   }
-  /* la case « liquide » concerne seulement ce que l'utilisateur paie ou reçoit lui-même */
-  function depCash() {
-    var k = Object.keys(depWeights()), me = sp.ps.indexOf(sp.me) >= 0 ? sp.me : "";
-    if (!spAccs().length) return ""; if (me && dep.payer === me) return "out"; if (me && dep.r && k.length === 1 && k[0] === me) return "in";
-    return dep.tx && dep.payer === dep.by0 ? (spTx(dep.tx) || { amount: -1 }).amount > 0 ? "in" : "out" : "";
+  /* sens de l'opération pour l'utilisateur : "out" il paie, "in" il reçoit, "" elle ne le concerne pas. Tant qu'on ne sait pas qui il est, la question est posée */
+  function depWay() {
+    var k = Object.keys(depWeights()), me = sp.ps.indexOf(sp.me) >= 0 ? sp.me : "", tx = spTx(dep.tx);
+    if (!spAccs().length) return ""; if (me ? dep.payer === me : !dep.r) return "out"; if (me && dep.r && k.length === 1 && k[0] === me) return "in";
+    return tx && dep.payer === dep.by0 ? tx.amount > 0 ? "in" : "out" : "";
   }
-  function depAcc() { var l = spAccs(); return l.filter(function (a) { return a.id === dep.acc; })[0] || l[0]; }
   function depAll() { return sp.ps.every(function (n) { return dep.on[n]; }); }
-  function depCashHtml() {
-    var way = depCash(), l = spAccs(), cur = way && depAcc(); if (!way) return "";
-    return '<div class="tl-sp-cash"><label class="tl-sp-ck"><input type="checkbox" class="tg" id="sp-cash"' + (dep.cash ? " checked" : "") + '><span>' + (way === "in" ? "Reçu en liquide" : dep.r ? "Donné en liquide" : "Payé avec mon argent liquide") + '<small id="sp-cash-t"></small></span></label>' +
-      (dep.cash && l.length > 1 ? '<select id="sp-acc" aria-label="Compte">' + l.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === cur.id ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + "</select>" : "") + "</div>";
+  function depAccHtml() {
+    var way = depWay(), known = sp.ps.indexOf(sp.me) >= 0; if (!way) return "";
+    return '<label class="tl-sp-acc">' + (way === "in" ? "Reçu sur" : dep.r ? "Remboursé avec" : known ? "Payé avec" : "Si c'est vous, payé avec") + '<select id="sp-acc"><option value="">Ne pas noter dans mes comptes</option>' +
+      spAccs().map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === dep.acc ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select><small id="sp-acc-t"></small></label>';
   }
   function depRender() {
     var act = document.activeElement, keep = act && spForm.contains(act) ? act.id : "";
@@ -349,7 +349,7 @@
         return '<div class="tl-sp-w' + (dep.on[n] ? "" : " off") + '"><label><input type="checkbox" id="sp-on' + i + '" data-on="' + i + '"' + (dep.on[n] ? " checked" : "") + "><span>" + esc(n) + "</span></label>" +
           (dep.mode === "pt" && dep.on[n] ? '<span class="tl-sp-st"><button type="button" id="sp-dn' + i + '" data-dn="' + i + '" aria-label="Une part de moins pour ' + esc(n) + '">−</button><b>' + dep.pt[n] + '</b><button type="button" id="sp-up' + i + '" data-up="' + i + '" aria-label="Une part de plus pour ' + esc(n) + '">+</button></span>' : "") +
           (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
-      }).join("") + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depCashHtml() +
+      }).join("") + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
       '<div class="actions">' + (dep.i >= 0 ? '<button type="button" class="btn danger" id="sp-del">Supprimer</button>' : "") + '<button type="button" class="btn ghost" id="sp-no">Annuler</button><button type="submit" class="btn" id="sp-ok">Enregistrer</button></div>';
     if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
     depCalc();
@@ -370,7 +370,8 @@
       else if (o.every(function (n) { return s[n] === s[o[0]]; })) msg = etc(o) + " doivent chacun " + ce(s[o[0]]) + " à " + dep.payer + ".";
       else msg = o.map(function (n) { return n + " doit " + ce(s[n]); }).join(", ") + " à " + dep.payer + ".";
     }
-    var way = depCash(), ct = F("#sp-cash-t"); if (ct && way) ct.textContent = !dep.cash ? "Laissez décoché si l'opération est déjà dans vos comptes." : (a > 0 ? ce(a) : "Le montant") + (way === "in" ? " en plus dans « " : " en moins dans « ") + depAcc().name + " ».";
+    var way = depWay(), ct = F("#sp-acc-t");
+    if (ct && way) ct.textContent = !spAccName(dep.acc) ? "Choisissez un compte pour y inscrire l'opération, sauf si elle y est déjà." : (a > 0 ? ce(a) : "Le montant") + (way === "in" ? " en plus dans « " : " en moins dans « ") + spAccName(dep.acc) + " ».";
     F("#sp-say").textContent = msg; F("#sp-ok").disabled = !ok; return ok;
   }
   spForm.addEventListener("click", function (e) {
@@ -383,17 +384,18 @@
     else if (d.up || d.dn) { var n = sp.ps[+(d.up || d.dn)]; dep.pt[n] = Math.max(1, dep.pt[n] + (d.up ? 1 : -1)); depRender(); }
     else if (t.id === "sp-all") { var off = depAll(); sp.ps.forEach(function (n) { dep.on[n] = !off; if (off) dep.v[n] = ""; }); depRender(); }
     else if (t.id === "sp-no") depClose();
-    else if (t.id === "sp-del") { var un = spUnlink(sp.items[dep.i]); sp.items.splice(dep.i, 1); spSave(); depClose(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre argent liquide"); }
+    else if (t.id === "sp-del") { var un = spUnlink(sp.items[dep.i]); sp.items.splice(dep.i, 1); spSave(); depClose(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre compte"); }
   });
   spForm.addEventListener("submit", function () {
     if (!dep || !depCalc()) return;
     var it = { lab: dep.lab.trim(), amt: cents(dep.a), payer: dep.payer, mode: dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
-    var way = depCash(), old = dep.i >= 0 ? sp.items[dep.i].tx : "";
-    if (way && dep.cash) {
-      var acc = depAcc(), oth = Object.keys(it.w)[0]; sp.acc = acc.id; it.tx = window.RAT_CASH.put(dep.tx, acc.id, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + oth) : it.lab || "Dépense partagée");
-      spToast(way === "in" ? "Ajouté à « " + acc.name + " »" : "Retiré de « " + acc.name + " »");
-    } else if (old && !spAccs().length) it.tx = old;          // plus de compte de ce type : on ne touche à rien
-    else if (old && spUnlink({ tx: old })) spToast("Opération retirée de votre argent liquide");
+    var way = depWay(), old = dep.i >= 0 ? sp.items[dep.i].tx : "", acc = spAccName(dep.acc);
+    if (way && acc) {
+      if (!dep.r && sp.ps.indexOf(sp.me) < 0) sp.me = it.payer;      // payé avec son compte : on sait maintenant qui est l'utilisateur
+      it.tx = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée");
+      spToast("Noté dans « " + acc + " »");
+    } else if (old && !spAccs().length) it.tx = old;          // comptes indisponibles : on ne touche à rien
+    else if (old && spUnlink({ tx: old })) spToast("Opération retirée de votre compte");
     if (dep.i < 0) sp.items.push(it); else sp.items[dep.i] = it;
     spSave(); depClose(); spRender();
   });
@@ -401,7 +403,7 @@
     var t = e.target; if (t.id === "sp-lab") dep.lab = t.value; else if (t.id === "sp-amt") { dep.a = t.value; depCalc(); }
     else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = cents(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
   });
-  spForm.addEventListener("change", function (e) { var t = e.target; if (t.id === "sp-cash") { dep.cash = t.checked; return depRender(); } if (t.id === "sp-acc") { dep.acc = t.value; return depCalc(); } if (!t.dataset.on) return; var n = sp.ps[+t.dataset.on]; dep.on[n] = t.checked; if (!t.checked) dep.v[n] = ""; depRender(); });
+  spForm.addEventListener("change", function (e) { var t = e.target; if (t.id === "sp-acc") { dep.acc = t.value; return depCalc(); } if (!t.dataset.on) return; var n = sp.ps[+t.dataset.on]; dep.on[n] = t.checked; if (!t.checked) dep.v[n] = ""; depRender(); });
   spDlg.addEventListener("click", function (e) { if (e.target === spDlg) depClose(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !spDlg.hidden) depClose(); });
 
@@ -421,10 +423,10 @@
   $("#sp-out").addEventListener("click", function (e) {
     var b = e.target.closest("[data-pay]"); if (!b) return; var t = spTr[+b.dataset.pay], w = {}; w[t.to] = 1;
     var it = { r: 1, lab: "", amt: t.v, payer: t.from, mode: "eq", w: w };
-    if (spAccs().length && sp.me && (t.from === sp.me || t.to === sp.me)) return depOpen(-1, it);   // en liquide ou non ? à confirmer
+    if (spAccs().length && sp.me && (t.from === sp.me || t.to === sp.me)) return depOpen(-1, it);   // avec quel compte ? à confirmer
     sp.items.push(it); spSave(); spRender();
   });
-  $("#sp-reset").addEventListener("click", function () { if (!confirm("Effacer tous les participants et dépenses ?" + (sp.items.some(function (it) { return spTx(it.tx); }) ? " Les opérations notées dans votre argent liquide y resteront." : ""))) return; sp = { ps: [], items: [] }; spSave(); spRender(); });
+  $("#sp-reset").addEventListener("click", function () { if (!confirm("Effacer tous les participants et dépenses ?" + (sp.items.some(function (it) { return spTx(it.tx); }) ? " Les opérations notées dans vos comptes y resteront." : ""))) return; sp = { ps: [], items: [] }; spSave(); spRender(); });
   spRender();
   window.addEventListener("rat-render", function () { spRender($("#sp-msg").textContent); });   // comptes modifiés ailleurs dans l'appli
 
