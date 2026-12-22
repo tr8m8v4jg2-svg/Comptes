@@ -199,11 +199,11 @@
   html = html.replace("@@CONV@@", conv);
   /* le partage de dépenses */
   html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses</summary><div class="accbody">' +
-    '<label>Participants (séparés par des virgules)<input id="sp-who" type="text" autocomplete="off" placeholder="ex. Alice, Bob, Chloé"></label>' +
-    '<div class="tl-sp-add"><select id="sp-payer" aria-label="Qui a payé"></select><input id="sp-amt" type="text" inputmode="decimal" placeholder="Montant (€)" autocomplete="off" aria-label="Montant"><input id="sp-lab" type="text" placeholder="Pour quoi ?" autocomplete="off" aria-label="Libellé"><button type="button" id="sp-add" class="btn">+ Ajouter</button></div>' +
-    '<ul id="sp-list" class="tl-sp-list"></ul><div class="tl-out" id="sp-out" aria-live="polite"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
-    hint("Chaque dépense est partagée à parts égales entre tous les participants. L'outil indique qui doit rembourser combien, avec le moins de virements possible.") + "</div></details>";
-  root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
+    '<label class="tl-sp-g">Groupe<select id="sp-g"></select></label><p class="tl-sp-say" id="sp-shared" hidden></p><button type="button" class="btn ghost tl-sp-share" id="sp-share">Partager ce groupe</button>' +
+    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes<select id="sp-me"></select><small class="muted">Pour noter dans vos comptes ce que vous payez ou recevez.</small></label>' +
+    '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
+    hint("Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") + "</div></details>";
+  root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
   var $ = function (s) { return root.querySelector(s); };
 
   tools.forEach(function (t) {
@@ -242,40 +242,342 @@
     }).catch(function () {});
   } catch (e) {}
 
-  /* partage de dépenses */
-  var SPK = "rat-split", sp = { who: "", items: [] };
-  try { var s0 = JSON.parse(localStorage.getItem(SPK) || "null"); if (s0 && Array.isArray(s0.items)) sp = s0; } catch (e) {}
-  var names = function () { return sp.who.split(",").map(function (x) { return x.trim(); }).filter(Boolean).filter(function (x, i, a) { return a.indexOf(x) === i; }); };
-  function spSave() { try { localStorage.setItem(SPK, JSON.stringify(sp)); } catch (e) {} }
-  function spRender() {
-    var ns = names(), sel = $("#sp-payer"), cur = sel.value;
-    sel.innerHTML = ns.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join(""); if (ns.indexOf(cur) >= 0) sel.value = cur;
-    $("#sp-list").innerHTML = sp.items.map(function (it, i) { return "<li><span><b>" + esc(it.payer) + "</b> a payé " + eur(it.amt) + (it.lab ? " · " + esc(it.lab) : "") + '</span><button type="button" data-del="' + i + '" aria-label="Supprimer">×</button></li>'; }).join("");
+  /* partage de dépenses : pour chaque dépense, qui a payé, pour qui, et comment répartir. Montants en centimes. */
+  var SPK = "rat-split2", SG = spLoad(), sp = SG.gs.filter(function (g) { return g.id === SG.cur; })[0] || SG.gs[0], dep = null, spTr = [];
+  var spDlg = document.createElement("div"); spDlg.className = "modal"; spDlg.id = "dlg-split"; spDlg.hidden = true;
+  spDlg.innerHTML = '<form class="sheet" id="sp-form" role="dialog" aria-modal="true" aria-labelledby="sp-title" onsubmit="return false" autocomplete="off"></form>'; document.body.appendChild(spDlg);
+  var spForm = spDlg.firstChild, F = function (s) { return spForm.querySelector(s); };
+  var cents = function (s) { return Math.round(num(s) * 100); }, ce = function (c) { return eur(c / 100); }, ctxt = function (c) { return nf(c / 100, 2).replace(/\s/g, ""); };
+  var etc = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1]; };
+  /* « rat-split » est l'ancien format (partage égal entre tous) : repris une fois, laissé intact */
+  function spLoad() {
+    try { var s = JSON.parse(localStorage.getItem("rat-split2") || "null"); if (s && Array.isArray(s.gs) && s.gs.length) return s; } catch (e) {}
+    var n = spGroup(), all0 = { cur: n.id, gs: [n] };
+    try {
+      var o = JSON.parse(localStorage.getItem("rat-split") || "null"); if (!o || !Array.isArray(o.items)) return all0;
+      String(o.who || "").split(",").forEach(function (x) { x = x.trim(); if (x && n.ps.indexOf(x) < 0) n.ps.push(x); });
+      var all = n.ps.slice();
+      o.items.forEach(function (it) {
+        var w = {}, amt = Math.round(it.amt * 100); if (!(amt > 0) || !it.payer) return;
+        (all.length ? all : [it.payer]).forEach(function (x) { w[x] = 1; }); if (n.ps.indexOf(it.payer) < 0) n.ps.push(it.payer);
+        n.items.push({ id: spId(), lab: it.lab || "", amt: amt, payer: it.payer, mode: "eq", w: w });
+      });
+    } catch (e) {}
+    return all0;
+  }
+  function spSave() { try { localStorage.setItem(SPK, JSON.stringify(SG)); } catch (e) {} }
+  /* répartit au centime près : les centimes restants vont aux plus gros restes */
+  function spSplit(c, w) {
+    var k = Object.keys(w).filter(function (n) { return w[n] > 0; }); if (!k.length) return {};
+    var t = k.reduce(function (s, n) { return s + w[n]; }, 0), o = {}, left = c;
+    var rest = k.map(function (n) { var x = c * w[n] / t, b = Math.floor(x + 1e-9); o[n] = b; left -= b; return { n: n, r: x - b }; }).sort(function (a, b) { return b.r - a.r; });
+    for (var i = 0; i < left; i++) o[rest[i].n]++;
+    return o;
+  }
+  function spBalances() {
+    var b = {}; sp.ps.forEach(function (n) { b[n] = 0; });
+    sp.items.forEach(function (it) { var s = it.mode === "amt" ? it.w : spSplit(it.amt, it.w); b[it.payer] += it.amt; Object.keys(s).forEach(function (n) { b[n] -= s[n]; }); });
+    return b;
+  }
+  function spTransfers(b) {
+    var cred = [], debt = [], out = [], i = 0, j = 0, desc = function (x, y) { return y.v - x.v; };
+    sp.ps.forEach(function (n) { if (b[n] > 0) cred.push({ n: n, v: b[n] }); else if (b[n] < 0) debt.push({ n: n, v: -b[n] }); });
+    cred.sort(desc); debt.sort(desc);
+    while (i < debt.length && j < cred.length) { var m = Math.min(debt[i].v, cred[j].v); out.push({ from: debt[i].n, to: cred[j].n, v: m }); debt[i].v -= m; cred[j].v -= m; if (!debt[i].v) i++; if (!cred[j].v) j++; }
+    return out;
+  }
+  /* lien avec les comptes (app.js). sp.tx[dépense] = opération créée dans le compte choisi, connue de cet appareil seulement */
+  var spAccs = function () { return window.RAT_ACC ? window.RAT_ACC.accounts() : []; }, spTx = function (id) { return id && window.RAT_ACC ? window.RAT_ACC.get(id) : null; };
+  var spToast = function (t) { if (window.toast) window.toast(t); };
+  var spAccName = function (id) { var a = spAccs().filter(function (x) { return x.id === id; })[0]; return a ? a.name : ""; };
+  function spUnlink(id) { var t = sp.tx[id]; delete sp.tx[id]; if (!spTx(t)) return false; window.RAT_ACC.del(t); return true; }
+  /* dépense modifiée par quelqu'un d'autre : on ne touche pas au compte, on le signale */
+  function spDiff(it) { var t = spTx(sp.tx[it.id]); return t && Math.round(Math.abs(t.amount) * 100) !== it.amt ? ce(Math.round(Math.abs(t.amount) * 100)) + " notés dans votre compte : touchez pour vérifier" : ""; }
+  function spWho(it) {
+    if (it.r) return it.payer + " a remboursé " + Object.keys(it.w)[0];
+    var k = Object.keys(it.w);
+    return "Payé par " + it.payer + " · pour " + (k.length === sp.ps.length ? "tous" : etc(k)) + (it.mode === "eq" || k.length < 2 ? "" : " (parts inégales)");
+  }
+  function spRender(msg) {
+    var b = spBalances(), max = 1, tot = 0;
+    sp.ps.forEach(function (n) { max = Math.max(max, Math.abs(b[n])); }); sp.items.forEach(function (it) { if (!it.r) tot += it.amt; });
+    spTr = spTransfers(b);
+    $("#sp-ps").innerHTML = sp.ps.map(function (n, i) { return '<span class="tl-sp-p">' + esc(n) + '<button type="button" data-rm="' + i + '" aria-label="Retirer ' + esc(n) + '">×</button></span>'; }).join("");
+    $("#sp-msg").textContent = msg || "";
+    $("#sp-me-l").hidden = !sp.ps.length || !spAccs().length;
+    $("#sp-me").innerHTML = '<option value="">Choisir</option>' + sp.ps.map(function (n) { return '<option value="' + esc(n) + '"' + (n === sp.me ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    $("#sp-list").innerHTML = sp.items.map(function (it) { return '<li><button type="button" data-ed="' + esc(it.id) + '"><span><b>' + esc(it.r ? "Remboursement" : it.lab || "Dépense") + "</b><small>" + esc(spWho(it)) + (spTx(sp.tx[it.id]) ? " · " + esc(spAccName(spTx(sp.tx[it.id]).acc)) : "") + "</small>" + (spDiff(it) ? '<small class="neg">' + esc(spDiff(it)) + "</small>" : "") + "</span><strong>" + ce(it.amt) + "</strong></button></li>"; }).join("");
+    $("#sp-new").disabled = sp.ps.length < 2; spHead();
     var out = "";
-    if (ns.length < 2) out = hint("Saisissez au moins deux participants.");
-    else if (!sp.items.length) out = hint("Ajoutez les dépenses : qui a payé, combien.");
+    if (sp.ps.length < 2) out = hint("Ajoutez au moins deux participants.");
+    else if (!sp.items.length) out = hint("Ajoutez les dépenses : qui a payé, combien, et pour qui.");
     else {
-      var tot = 0, paid = {}; ns.forEach(function (n) { paid[n] = 0; });
-      sp.items.forEach(function (it) { if (paid[it.payer] != null) { paid[it.payer] += it.amt; tot += it.amt; } });
-      var share = tot / ns.length, cred = [], debt = [];
-      ns.forEach(function (n) { var b = Math.round((paid[n] - share) * 100) / 100; if (b > 0.005) cred.push({ n: n, v: b }); else if (b < -0.005) debt.push({ n: n, v: -b }); });
-      out = line("Total des dépenses", eur(tot)) + line("Part de chacun", eur(share), "tot");
-      var tr = ""; cred.sort(function (a, b) { return b.v - a.v; }); debt.sort(function (a, b) { return b.v - a.v; });
-      var i = 0, j = 0;
-      while (i < debt.length && j < cred.length) { var m = Math.min(debt[i].v, cred[j].v); tr += line(esc(debt[i].n) + " → " + esc(cred[j].n), eur(m)); debt[i].v -= m; cred[j].v -= m; if (debt[i].v < 0.005) i++; if (cred[j].v < 0.005) j++; }
-      out += tr ? '<p class="muted small" style="margin:8px 0 2px"><b>Pour être à jour :</b></p>' + tr : hint("Tout le monde est à jour.");
+      out = line("Total des dépenses", ce(tot), "tot") + '<h4 class="tl-sp-h">Où en est chacun</h4>' + sp.ps.map(function (n) {
+        return '<div class="tl-sp-bal"><span>' + esc(n) + '</span><i aria-hidden="true"><u class="' + (b[n] < 0 ? "n" : "p") + '" style="width:' + Math.abs(b[n]) / max * 100 + '%"></u></i><b class="' + (b[n] < 0 ? "neg" : "pos") + '">' + (b[n] > 0 ? "+" : "") + ce(b[n]) + "</b></div>";
+      }).join("") + '<h4 class="tl-sp-h">Pour être à jour</h4>' + (spTr.map(function (t, i) { return '<div class="tl-sp-tr"><span>' + esc(t.from) + " → " + esc(t.to) + "<br><b>" + ce(t.v) + '</b></span><button type="button" class="btn ghost" data-pay="' + i + '">C\'est remboursé</button></div>'; }).join("") || '<p class="tl-sp-say">Tout le monde est à jour.</p>');
     }
     $("#sp-out").innerHTML = out;
   }
-  $("#sp-who").value = sp.who;
-  $("#sp-who").addEventListener("input", function () { sp.who = this.value; spSave(); spRender(); });
-  $("#sp-add").addEventListener("click", function () {
-    var a = num($("#sp-amt").value), p = $("#sp-payer").value; if (!(a > 0) || !p) return;
-    sp.items.push({ payer: p, amt: Math.round(a * 100) / 100, lab: $("#sp-lab").value.trim() }); $("#sp-amt").value = ""; $("#sp-lab").value = ""; spSave(); spRender();
+
+  /* fenêtre d'une dépense. dep : saisie en cours ; on = personnes cochées, pt = parts, v = montants saisis */
+  function depOpen(id, pre) {
+    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {} };
+    sp.ps.forEach(function (n) { var x = it ? it.w[n] || 0 : 1; dep.on[n] = x > 0; dep.pt[n] = it && it.mode === "pt" && x ? x : 1; dep.v[n] = it && it.mode === "amt" && x ? ctxt(x) : ""; });
+    depRender(); spDlg.hidden = false; document.body.style.overflow = "hidden"; spDlg.scrollTop = 0;
+  }
+  function depClose() { spDlg.hidden = true; document.body.style.overflow = ""; dep = null; }
+  function depWeights() {
+    var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? cents(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
+  }
+  /* sens de l'opération pour l'utilisateur : "out" il paie, "in" il reçoit, "" elle ne le concerne pas. Tant qu'on ne sait pas qui il est, la question est posée */
+  function depWay() {
+    var k = Object.keys(depWeights()), me = sp.ps.indexOf(sp.me) >= 0 ? sp.me : "", tx = spTx(dep.tx);
+    if (!spAccs().length) return ""; if (me ? dep.payer === me : !dep.r) return "out"; if (me && dep.r && k.length === 1 && k[0] === me) return "in";
+    return tx && dep.payer === dep.by0 ? tx.amount > 0 ? "in" : "out" : "";
+  }
+  function depAll() { return sp.ps.every(function (n) { return dep.on[n]; }); }
+  function depAccHtml() {
+    var way = depWay(), known = sp.ps.indexOf(sp.me) >= 0; if (!way) return "";
+    return '<label class="tl-sp-acc">' + (way === "in" ? "Reçu sur" : dep.r ? "Remboursé avec" : known ? "Payé avec" : "Si c'est vous, payé avec") + '<select id="sp-acc"><option value="">Ne pas noter dans mes comptes</option>' +
+      spAccs().map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === dep.acc ? " selected" : "") + ">" + esc(a.name) + "</option>"; }).join("") + '</select><small id="sp-acc-t"></small></label>';
+  }
+  function depRender() {
+    var act = document.activeElement, keep = act && spForm.contains(act) ? act.id : "";
+    spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3><div class="tl-sp-two">' +
+      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<input id="sp-amt" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(dep.a) + '"></label></div>' +
+      '<h4 class="tl-sp-h">Payé par</h4><div class="tl-sp-ps">' + sp.ps.map(function (n, i) { return '<button type="button" id="sp-by' + i + '" class="tl-sp-p' + (n === dep.payer ? " on" : "") + '" data-by="' + i + '" aria-pressed="' + (n === dep.payer) + '">' + esc(n) + "</button>"; }).join("") + "</div>" +
+      '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
+      (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
+      sp.ps.map(function (n, i) {
+        return '<div class="tl-sp-w' + (dep.on[n] ? "" : " off") + '"><label><input type="checkbox" id="sp-on' + i + '" data-on="' + i + '"' + (dep.on[n] ? " checked" : "") + "><span>" + esc(n) + "</span></label>" +
+          (dep.mode === "pt" && dep.on[n] ? '<span class="tl-sp-st"><button type="button" id="sp-dn' + i + '" data-dn="' + i + '" aria-label="Une part de moins pour ' + esc(n) + '">−</button><b>' + dep.pt[n] + '</b><button type="button" id="sp-up' + i + '" data-up="' + i + '" aria-label="Une part de plus pour ' + esc(n) + '">+</button></span>' : "") +
+          (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
+      }).join("") + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
+      '<div class="actions">' + (dep.i >= 0 ? '<button type="button" class="btn danger" id="sp-del">Supprimer</button>' : "") + '<button type="button" class="btn ghost" id="sp-no">Annuler</button><button type="submit" class="btn" id="sp-ok">Enregistrer</button></div>';
+    if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
+    depCalc();
+  }
+  /* parts de chacun, phrase de résumé et validité */
+  function depCalc() {
+    var a = cents(dep.a), w = depWeights(), k = Object.keys(w), s = dep.mode === "amt" ? w : spSplit(a, w), o = k.filter(function (n) { return n !== dep.payer; });
+    var left = a - k.reduce(function (t, n) { return t + w[n]; }, 0), ok = false, msg;
+    spForm.querySelectorAll("[data-o]").forEach(function (e) { var n = sp.ps[+e.dataset.o]; e.textContent = dep.on[n] ? ce(a > 0 ? s[n] || 0 : 0) : "—"; });
+    if (!(a > 0)) msg = "Saisissez le montant.";
+    else if (!k.length) msg = dep.mode === "amt" ? "Saisissez le montant de chacun." : "Cochez au moins une personne.";
+    else if (dep.mode === "amt" && left) msg = left > 0 ? "Il reste " + ce(left) + " à répartir." : "Il y a " + ce(-left) + " de trop.";
+    else if (dep.r) { ok = k.length === 1 && o.length === 1; msg = ok ? dep.payer + " a remboursé " + ce(a) + " à " + o[0] + "." : "Cochez seulement la personne remboursée."; }
+    else {
+      ok = true;
+      if (!o.length) msg = dep.payer + " a payé pour soi : personne ne doit rien.";
+      else if (o.length === 1) msg = o[0] + " doit " + ce(s[o[0]]) + " à " + dep.payer + ".";
+      else if (o.every(function (n) { return s[n] === s[o[0]]; })) msg = etc(o) + " doivent chacun " + ce(s[o[0]]) + " à " + dep.payer + ".";
+      else msg = o.map(function (n) { return n + " doit " + ce(s[n]); }).join(", ") + " à " + dep.payer + ".";
+    }
+    var way = depWay(), ct = F("#sp-acc-t");
+    if (ct && way) ct.textContent = !spAccName(dep.acc) ? "Choisissez un compte pour y inscrire l'opération, sauf si elle y est déjà." : (a > 0 ? ce(a) : "Le montant") + (way === "in" ? " en plus dans « " : " en moins dans « ") + spAccName(dep.acc) + " ».";
+    F("#sp-say").textContent = msg; F("#sp-ok").disabled = !ok; return ok;
+  }
+  spForm.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return; var d = t.dataset;
+    if (d.by) { dep.payer = sp.ps[+d.by]; depRender(); }
+    else if (d.mode) {
+      if (d.mode === "amt" && dep.mode !== "amt") { var s = spSplit(cents(dep.a), depWeights()); sp.ps.forEach(function (n) { dep.v[n] = s[n] > 0 ? ctxt(s[n]) : ""; }); }
+      dep.mode = d.mode; depRender();
+    }
+    else if (d.up || d.dn) { var n = sp.ps[+(d.up || d.dn)]; dep.pt[n] = Math.max(1, dep.pt[n] + (d.up ? 1 : -1)); depRender(); }
+    else if (t.id === "sp-all") { var off = depAll(); sp.ps.forEach(function (n) { dep.on[n] = !off; if (off) dep.v[n] = ""; }); depRender(); }
+    else if (t.id === "sp-no") depClose();
+    else if (t.id === "sp-del") { var un = spUnlink(dep.id), del = dep.id; sp.items = sp.items.filter(function (x) { return x.id !== del; }); spGone("i:" + del); depClose(); spChanged(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre compte"); }
   });
-  $("#sp-list").addEventListener("click", function (e) { var b = e.target.closest("[data-del]"); if (!b) return; sp.items.splice(+b.dataset.del, 1); spSave(); spRender(); });
-  $("#sp-reset").addEventListener("click", function () { if (!confirm("Effacer tous les participants et dépenses ?")) return; sp = { who: "", items: [] }; $("#sp-who").value = ""; spSave(); spRender(); });
+  spForm.addEventListener("submit", function () {
+    if (!dep || !depCalc()) return;
+    var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: cents(dep.a), payer: dep.payer, mode: dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
+    var way = depWay(), old = sp.tx[id], acc = spAccName(dep.acc);
+    if (way && acc) {
+      if (!dep.r && sp.ps.indexOf(sp.me) < 0) spSetMe(it.payer);      // payé avec son compte : on sait maintenant qui est l'utilisateur
+      sp.tx[id] = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée");
+      spToast("Noté dans « " + acc + " »");
+    } else if (old && spAccs().length && spUnlink(id))        // comptes indisponibles : on ne touche à rien
+      spToast("Opération retirée de votre compte");
+    var k = sp.items.indexOf(spFind(id)); if (k < 0) sp.items.push(it); else sp.items[k] = it;
+    spTouch("i:" + id); depClose(); spChanged(); spRender();
+  });
+  spForm.addEventListener("input", function (e) {
+    var t = e.target; if (t.id === "sp-lab") dep.lab = t.value; else if (t.id === "sp-amt") { dep.a = t.value; depCalc(); }
+    else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = cents(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
+  });
+  spForm.addEventListener("change", function (e) { var t = e.target; if (t.id === "sp-acc") { dep.acc = t.value; return depCalc(); } if (!t.dataset.on) return; var n = sp.ps[+t.dataset.on]; dep.on[n] = t.checked; if (!t.checked) dep.v[n] = ""; depRender(); });
+  spDlg.addEventListener("click", function (e) { if (e.target === spDlg) depClose(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !spDlg.hidden) depClose(); });
+
+  $("#sp-addp").addEventListener("submit", function (e) {
+    e.preventDefault(); var i = $("#sp-name"), msg = "";
+    i.value.split(",").forEach(function (n) { n = n.trim().slice(0, 60); if (!n) return; if (sp.ps.indexOf(n) >= 0) msg = n + " est déjà dans la liste."; else { sp.ps.push(n); spTouch("p:" + n); } });
+    i.value = ""; spChanged(); spRender(msg); i.focus();
+  });
+  $("#sp-ps").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rm]"); if (!b) return; var n = sp.ps[+b.dataset.rm];
+    if (sp.items.some(function (it) { return it.payer === n || it.w[n]; })) return spRender(n + " figure dans une dépense : modifiez-la ou supprimez-la d'abord.");
+    sp.ps.splice(+b.dataset.rm, 1); spGone("p:" + n); if (sp.me === n) spSetMe(""); spChanged(); spRender();
+  });
+  $("#sp-me").addEventListener("change", function () { spSetMe(this.value); spChanged(); });
+  $("#sp-new").addEventListener("click", function () { depOpen(""); });
+  $("#sp-list").addEventListener("click", function (e) { var b = e.target.closest("[data-ed]"); if (b) depOpen(b.dataset.ed); });
+  $("#sp-out").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pay]"); if (!b) return; var t = spTr[+b.dataset.pay], w = {}; w[t.to] = 1;
+    var it = { id: spId(), r: 1, lab: "", amt: t.v, payer: t.from, mode: "eq", w: w };
+    if (spAccs().length && sp.me && (t.from === sp.me || t.to === sp.me)) return depOpen("", it);   // avec quel compte ? à confirmer
+    sp.items.push(it); spTouch("i:" + it.id); spChanged(); spRender();
+  });
+  /* ---------- groupes : plusieurs listes de dépenses, chacune partageable avec d'autres utilisateurs ----------
+     Partagé : nom, participants, dépenses, et qui a rejoint. Jamais partagé : sp.me, et sp.tx (opérations dans mes comptes). */
+  function GR() { return window.RAT_GRP; }
+  function spId() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  function spGroup(name) { return { id: spId(), n: name || "Mes dépenses", ps: [], items: [], me: "", tx: {}, st: {}, dels: {}, jo: {}, sh: null }; }
+  function spTouch(k) { sp.st[k] = Math.max(Date.now(), (sp.st[k] || 0) + 1, (sp.dels[k] || 0) + 1); delete sp.dels[k]; }
+  function spGone(k) { sp.dels[k] = Math.max(Date.now(), (sp.st[k] || 0) + 1); delete sp.st[k]; }
+  function spFind(id) { return sp.items.filter(function (it) { return it.id === id; })[0] || null; }
+  function spChanged() { if (sp.sh) { sp.sh.dirty = 1; spSoon(1200); } spSave(); }
+  function spSetMe(n) { sp.me = n; if (sp.sh) spJoined(); }
+  function spJoined() { sp.sh.k = sp.sh.k || spId(); sp.jo[sp.sh.k] = sp.me || ""; spTouch("m:" + sp.sh.k); }
+  function spEnts(g) {
+    var e = { n: g.n }; g.ps.forEach(function (n) { e["p:" + n] = 1; }); g.items.forEach(function (it) { e["i:" + it.id] = it; }); Object.keys(g.jo).forEach(function (k) { e["m:" + k] = g.jo[k]; });
+    return e;
+  }
+  /* données reçues d'un autre utilisateur : on ne garde que ce qui a la bonne forme */
+  function spClean(rem) {
+    var out = { ents: {}, dels: {} }, str = function (s, max) { return typeof s === "string" && s.length <= max; }, pos = function (v) { return typeof v === "number" && isFinite(v) && v > 0 && Math.floor(v) === v; };
+    if (!rem || typeof rem !== "object") return out; var E = rem.ents || {}, D = rem.dels || {};
+    Object.keys(E).forEach(function (k) {
+      var e = E[k], v = e && e.val, t = k.slice(0, 2), ok = false; if (!e || !isFinite(+e.ts) || +e.ts > Date.now() + 864e5) return;
+      if (k === "n") ok = str(v, 80) && v.trim(); else if (t === "p:") { ok = k.length > 2 && k.length < 63; v = 1; } else if (t === "m:") ok = str(v, 60);
+      else if (t === "i:" && v && typeof v === "object" && v.id === k.slice(2) && str(v.lab, 200) && str(v.payer, 60) && v.payer && pos(v.amt) && ["eq", "pt", "amt"].indexOf(v.mode) >= 0 && v.w && typeof v.w === "object") {
+        var w = {}, names = Object.keys(v.w); ok = names.length > 0 && names.every(function (n) { w[n] = v.w[n]; return n && n.length <= 60 && pos(w[n]); });
+        if (v.mode === "amt" && ok) ok = names.reduce(function (s, n) { return s + w[n]; }, 0) === v.amt;
+        if (v.r && names.length !== 1) ok = false;
+        v = { id: v.id, lab: v.lab, amt: v.amt, payer: v.payer, mode: v.mode, w: w }; if (e.val.r) v.r = 1;
+      }
+      if (ok) out.ents[k] = { ts: +e.ts, val: v };
+    });
+    Object.keys(D).forEach(function (k) { if (/^[pim]:/.test(k) && isFinite(+D[k]) && +D[k] <= Date.now() + 864e5) out.dels[k] = +D[k]; });
+    return out;
+  }
+  function spApply(g, r) {
+    g.ps = []; g.items = []; g.jo = {}; g.st = r.stamps; g.dels = r.dels;
+    Object.keys(r.ordered).forEach(function (k) { var v = r.ordered[k], id = k.slice(2); if (k === "n") g.n = v; else if (k[0] === "p") g.ps.push(id); else if (k[0] === "i") g.items.push(v); else if (k[0] === "m") g.jo[id] = v; });
+    g.items.forEach(function (it) { [it.payer].concat(Object.keys(it.w)).forEach(function (n) { if (g.ps.indexOf(n) < 0) { g.ps.push(n); delete g.dels["p:" + n]; g.st["p:" + n] = Date.now(); } }); });   // retiré par l'un pendant que l'autre l'utilisait
+    if (g.me && g.ps.indexOf(g.me) < 0) g.me = "";
+  }
+  /* synchronisation du groupe affiché : une lecture à l'ouverture, puis une par minute tant que l'outil est à l'écran */
+  var spTimer = null, spBusy = false, spLast = 0;
+  function spOnScreen() { var v = document.getElementById("view-tools"); return document.visibilityState === "visible" && v && v.classList.contains("active") && !document.body.classList.contains("in-settings") && root.querySelector("#tl-split").open; }
+  function spSoon(ms) { clearTimeout(spTimer); spTimer = setTimeout(function () { var d = spDirty(); spSync(d || sp).catch(function () {}); }, ms); }
+  function spDirty() { return SG.gs.filter(function (g) { return g.sh && g.sh.dirty; })[0]; }
+  function spSync(g, create) {
+    if (!g.sh || !GR() || !GR().ready()) return Promise.resolve(); if (spBusy) { spSoon(1500); return Promise.resolve(); }
+    spBusy = true; spLast = Date.now(); var sent = 0;
+    return GR().sync(g.sh.c, {
+      create: create, clean: spClean,
+      get: function () { if (!spDlg.hidden && g === sp) return null; sent = g.sh.dirty ? 1 : 0; g.sh.dirty = 0; return { ents: spEnts(g), stamps: g.st, dels: g.dels }; },
+      set: function (r) { if (r.localChanged) { spApply(g, r); if (g === sp) spRender($("#sp-msg").textContent); } }
+    }).then(function (r) {
+      if (r.skip) { spSoon(3000); return r; }
+      if (r.gone) { g.sh = null; g.jo = {}; spToast("Le partage de « " + g.n + " » est arrêté. Vous gardez une copie du groupe."); }
+      else { g.sh.own = r.owner; g.sh.at = Date.now(); g.sh.err = ""; }
+      if (spDirty()) spSoon(800);
+      return r;
+    }, function (e) { if (g.sh) { if (sent) g.sh.dirty = 1; g.sh.err = e.message; } throw e; }).finally(function () { spBusy = false; spSave(); spHead(); });
+  }
+  function spQuiet() { spSync(sp).catch(function () {}); }
+  setInterval(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 58000) spQuiet(); }, 5000);
+  function spWake() { setTimeout(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 4000) spQuiet(); }, 60); }
+  document.addEventListener("visibilitychange", spWake); $("#tl-split").addEventListener("toggle", spWake); window.addEventListener("online", spWake);
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.tabs [data-view="tools"]')) spWake(); });
+
+  function spHead() {
+    $("#sp-g").innerHTML = SG.gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g === sp ? " selected" : "") + ">" + esc(g.n) + (g.sh ? " (partagé)" : "") + "</option>"; }).join("") + '<option value="+">+ Nouveau groupe</option><option value="@">Rejoindre avec un code</option>';
+    var s = sp.sh, who = Object.keys(sp.jo).map(function (k) { return sp.jo[k]; }), nm = who.filter(Boolean), n = who.length;
+    $("#sp-shared").hidden = !s; $("#sp-share").textContent = s ? "Inviter quelqu'un" : "Partager ce groupe"; $("#sp-share").disabled = false;
+    if (s) $("#sp-shared").innerHTML = "<b>Groupe partagé</b><br>" + (n < 2 ? "Personne d'autre ne l'a encore rejoint." : n + " appareils l'utilisent" + (nm.length ? " : " + esc(etc(nm.filter(function (x, i) { return nm.indexOf(x) === i; }))) : "") + ".") +
+      '<br><small class="' + (s.err ? "neg" : "muted") + '">' + (s.err ? esc(s.err) : s.at ? "À jour à " + new Date(s.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "Envoi…") + "</small>";
+    $("#sp-reset").textContent = s ? s.own ? "Arrêter le partage" : "Quitter le groupe" : SG.gs.length > 1 ? "Supprimer ce groupe" : "Tout effacer";
+    $("#sp-reset").hidden = !s && SG.gs.length < 2 && !sp.ps.length && !sp.items.length;
+  }
+  function spGo(g) { sp = g; SG.cur = g.id; spSave(); spRender(); spWake(); }
+  function spDropGroup() { SG.gs = SG.gs.filter(function (g) { return g !== sp; }); if (!SG.gs.length) SG.gs.push(spGroup()); spGo(SG.gs[0]); }
+
+  /* petite fenêtre : nouveau groupe, code à saisir, invitation à envoyer */
+  var gDlg = document.createElement("div"); gDlg.className = "modal"; gDlg.id = "dlg-split-g"; gDlg.hidden = true;
+  gDlg.innerHTML = '<form class="sheet" role="dialog" aria-modal="true" aria-labelledby="sg-title" onsubmit="return false" autocomplete="off"></form>'; document.body.appendChild(gDlg);
+  var gForm = gDlg.firstChild, gMode = "", gq = function (s) { return gForm.querySelector(s); };
+  function gOpen(mode, val) {
+    gMode = mode; var inv = mode === "inv";
+    gForm.innerHTML = inv ? '<h3 id="sg-title">Inviter dans « ' + esc(sp.n) + ' »</h3><p class="muted">Envoyez ce lien à chaque personne du groupe. Elle le voit et y note ses dépenses depuis son téléphone, avec son propre compte Rat d\'Or.</p><div class="codebox" id="sg-code">' + esc(GR().pretty(sp.sh.c).replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n")) + '</div>' +
+      '<div class="tl-sg-send"><button type="button" class="btn" data-sg="sms">SMS</button><button type="button" class="btn" data-sg="wa">WhatsApp</button><button type="button" class="btn ghost" data-sg="copy">Copier</button>' + (navigator.share ? '<button type="button" class="btn ghost" data-sg="send">Autre</button>' : "") + "</div>" +
+      '<p class="muted small">Toute personne qui a ce lien peut rejoindre le groupe et modifier ses dépenses. Vos comptes ne sont jamais partagés.</p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Fermer</button></div>'
+      : '<h3 id="sg-title">' + (mode === "new" ? "Nouveau groupe" : "Rejoindre un groupe") + "</h3><label>" + (mode === "new" ? "Nom du groupe" : "Code d'invitation") + '<input id="sg-in" type="text" maxlength="' + (mode === "new" ? 40 : 60) + '" placeholder="' + (mode === "new" ? "ex. Week-end au ski" : "XXXX-XXXX-XXXX-…") + '" value="' + esc(val || "") + '"></label><p class="neg small" id="sg-msg" role="status"></p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Annuler</button><button type="submit" class="btn" id="sg-ok">' + (mode === "new" ? "Créer" : "Rejoindre") + "</button></div>";
+    gDlg.hidden = false; document.body.style.overflow = "hidden"; if (!inv && !val) gq("#sg-in").focus();
+  }
+  function gClose() { gDlg.hidden = true; document.body.style.overflow = ""; }
+  function gText() { return "Rejoins le groupe de dépenses « " + sp.n + " » dans Rat d'Or. Ouvre ce lien et connecte-toi avec ton compte :\n" + GR().link(sp.sh.c) + "\nSi le lien ne s'ouvre pas dans l'appli : Outils › Partage de dépenses › Rejoindre avec un code, puis saisis " + GR().pretty(sp.sh.c); }
+  gForm.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return; if (t.id === "sg-no") return gClose(); var k = t.dataset.sg;
+    if (k === "sms") location.href = "sms:?&body=" + encodeURIComponent(gText());
+    else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(gText()), "_blank", "noopener");
+    else if (k === "send") navigator.share({ title: "Rat d'Or", text: gText() }).catch(function () {});
+    else if (k === "copy") navigator.clipboard.writeText(gText()).then(function () { spToast("Message copié"); }, function () { spToast("Copiez le code à la main"); });
+  });
+  gForm.addEventListener("submit", function () {
+    if (gMode === "inv") return; var v = gq("#sg-in").value.trim(), msg = gq("#sg-msg"); if (!v) return gq("#sg-in").focus();
+    if (gMode === "new") { var g = spGroup(v); SG.gs.push(g); gClose(); return spGo(g); }
+    var c = GR().parse(v), had = c && SG.gs.filter(function (g) { return g.sh && g.sh.c === c; })[0];
+    if (!c) { msg.textContent = "Le code d'invitation comporte 28 caractères."; return; }
+    if (had) { gClose(); return spGo(had); }
+    if (!GR().need()) return;
+    var ng = spGroup("Groupe partagé"), b = gq("#sg-ok"); ng.st = {}; ng.sh = { c: c }; b.disabled = true; msg.textContent = "";
+    spSync(ng).then(function (r) {
+      b.disabled = false; if (!r) { msg.textContent = "Une synchronisation est en cours : réessayez."; return; }
+      if (r.gone) { msg.textContent = "Groupe introuvable. Vérifiez le code, ou demandez une nouvelle invitation."; return; }
+      SG.gs = SG.gs.filter(function (g) { return g.sh || g.ps.length || g.items.length; }); SG.gs.push(ng); gClose(); spGo(ng); spJoined(); spChanged(); spRender("");
+      spToast("Vous avez rejoint « " + ng.n + " »");
+    }, function (e) { b.disabled = false; msg.textContent = e.message; });
+  });
+  gDlg.addEventListener("click", function (e) { if (e.target === gDlg) gClose(); });
+  $("#sp-g").addEventListener("change", function () {
+    var v = this.value; if (v === "+" || v === "@") { spHead(); return v === "+" ? gOpen("new") : GR() && GR().need() ? gOpen("join") : 0; }
+    SG.gs.forEach(function (g) { if (g.id === v) spGo(g); });
+  });
+  $("#sp-share").addEventListener("click", function () {
+    if (sp.sh) return gOpen("inv"); if (!GR() || !GR().need()) return;
+    var g = sp, b = this; g.sh = { c: GR().newCode(), own: true, dirty: 1 }; b.disabled = true; b.textContent = "Création…";
+    spTouch("n"); g.ps.forEach(function (n) { spTouch("p:" + n); }); g.items.forEach(function (it) { spTouch("i:" + it.id); }); g.jo = {}; spJoined();
+    spSync(g, true).then(function (r) { if (!r || r.skip) { g.sh = null; spSave(); spHead(); return spToast("Réessayez dans un instant"); } if (g === sp) gOpen("inv"); }, function (e) { g.sh = null; g.jo = {}; spSave(); spHead(); spToast(e.message); });
+  });
+  $("#sp-reset").addEventListener("click", function () {
+    var s = sp.sh, g = sp, keep = Object.keys(sp.tx).some(function (k) { return spTx(sp.tx[k]); }) ? " Les opérations notées dans vos comptes y resteront." : "";
+    if (!s) { if (confirm((SG.gs.length > 1 ? "Supprimer le groupe « " + sp.n + " » ?" : "Effacer tous les participants et dépenses ?") + keep)) spDropGroup(); return; }
+    if (s.own) {
+      if (!confirm("Arrêter le partage de « " + sp.n + " » ? Chacun gardera une copie, mais les changements ne seront plus envoyés aux autres.")) return;
+      GR().stop(s.c).then(function () { g.sh = null; g.jo = {}; spSave(); spHead(); spToast("Partage arrêté"); }, function (e) { spToast(e.message); }); return;
+    }
+    if (!confirm("Quitter le groupe « " + sp.n + " » ? Il disparaîtra de votre appli, et restera chez les autres." + keep)) return;
+    if (s.k) { delete g.jo[s.k]; spGone("m:" + s.k); s.dirty = 1; }
+    spSync(g).catch(function () {}).then(function () { if (g === sp) spDropGroup(); });
+  });
+  /* lien d'invitation reçu : #groupe=CODE */
+  (function () {
+    var m = /[#&]groupe=([A-Za-z0-9-]{20,40})/.exec(location.hash || ""); if (!m) return;
+    try { sessionStorage.setItem("rat-pend-grp", m[1]); history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  })();
+  setInterval(function () {
+    var c = null; try { c = sessionStorage.getItem("rat-pend-grp"); } catch (e) {}
+    if (!c || !GR() || !GR().ready() || document.querySelector(".modal:not([hidden]),dialog[open]") || document.documentElement.classList.contains("locked")) return;
+    try { sessionStorage.removeItem("rat-pend-grp"); } catch (e) {}
+    if (prefs.on.indexOf("split") < 0) { prefs.on.push("split"); pSave(); applyPrefs(); }
+    var b = document.querySelector('.tabs [data-view="tools"]'); if (b) b.click(); $("#tl-split").open = true; gOpen("join", c);
+  }, 1500);
   spRender();
+  window.addEventListener("rat-render", function () { spRender($("#sp-msg").textContent); });   // comptes modifiés ailleurs dans l'appli
 
   /* ---------- choix et ordre des outils ---------- */
   var ALL = tools.map(function (t) { return { id: t.id, title: t.ico + " " + t.title }; });
