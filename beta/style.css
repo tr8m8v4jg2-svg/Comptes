@@ -393,7 +393,7 @@ html.i18n-pending body{visibility:hidden}
 .spane .linkbtn{color:var(--accent);font-size:14px;font-weight:600;padding:10px 2px;display:block;margin-top:4px}
 #rec-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
 #rec-list li.empty{display:block}
-#sj-code{font-size:14px;letter-spacing:0;font-family:ui-monospace,Menlo,monospace}
+#sj-code{font-size:16px;letter-spacing:0;font-family:ui-monospace,Menlo,monospace}
 #sj-code::placeholder{font-size:11.5px}
 
 .chips-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -803,7 +803,7 @@ body.sel-mode #tx-list li.tx-day{padding-left:14px}
 /* Message « supprimé · Annuler » (0.26121405) */
 .toast.has-undo{display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;overflow:hidden;position:fixed;text-align:left}
 .toast.has-undo[hidden]{display:none}
-.toast-undo{background:none;border:0;color:var(--accent-soft);font:inherit;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:4px 2px;cursor:pointer;flex:none}
+.toast-undo{background:none;border:0;color:var(--accent-soft);font:inherit;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:10px 8px;margin:-8px -6px;cursor:pointer;flex:none}
 @media (prefers-color-scheme:dark){.toast-undo{color:var(--accent-dark)}}
 .toast-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:left;animation:toastbar 6s linear forwards}
 @keyframes toastbar{to{transform:scaleX(0)}}
