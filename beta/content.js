@@ -47,6 +47,9 @@ window.RAT_CONTENT.fr = {
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
     { i: "💶", v: "operations", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
+      "<b>Une calculette</b> s'ouvre quand vous touchez un montant : tapez par exemple 12,50 + 3 × 4,20, le résultat s'affiche dessous. <b>OK</b> le garde.",
+      "<b>Photographier un ticket.</b> Touchez l'<b>appareil photo</b> à droite du montant et cadrez tout le ticket. L'appli remplit le magasin, la date, le total et le détail des articles : <b>vérifiez avant d'enregistrer</b>, une photo peut être mal lue. La première fois, il faut internet pour télécharger le lecteur (environ 25 Mo).",
+      "<b>Votre photo reste chez vous</b> : elle est lue sur l'appareil, n'est envoyée à personne et est effacée aussitôt. D'un reçu de carte, l'appli ne garde que le magasin, la date et le total, jamais le numéro.",
       "Un <b>crédit</b> peut être <b>remis dans un budget</b> (choix facultatif) : un remboursement de courses remis dans le budget Courses diminue ce qui a été dépensé dans ce budget.",
       "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et argent liquide : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
       "Les opérations sont classées par <b>date</b>, puis dans l'<b>ordre où vous les avez saisies</b>.",
@@ -119,6 +122,7 @@ window.RAT_CONTENT.fr = {
       "<b>Exemple : payé pour 2 personnes sur 4.</b> Alex loue du matériel à 64 € pour Sam et pour soi. Laissez cochés Alex et Sam, décochez les autres : Sam doit 32 € à Alex.",
       "<b>Exemple : une avance.</b> Alex paie le forfait de Nico, 42 €. Cochez seulement Nico : Nico doit 42 € à Alex, et les autres ne doivent rien.",
       "<b>Pas la même part pour tous ?</b> Touchez <b>« Parts »</b> : un couple peut compter pour 2, une personne seule pour 1. Ou touchez <b>« Montants »</b> pour saisir ce que chacun doit, par exemple au restaurant.",
+      "<b>Avec la photo du ticket.</b> Dans une dépense, touchez l'<b>appareil photo</b> à droite du montant : le magasin et le total se remplissent. Pour partager selon ce que chacun a pris, touchez <b>« Articles »</b>, puis, sous chaque article, les personnes concernées. Vérifiez toujours les prix lus.",
       "<b>3. « Payé avec ».</b> Si c'est vous qui avez payé, choisissez votre argent liquide ou un autre de vos comptes : la dépense s'y inscrit toute seule. Si vous l'avez déjà notée dans ce compte, laissez <b>« Ne pas noter dans mes comptes »</b>, pour ne pas la compter deux fois.",
       "<b>4. Les remboursements.</b> En bas, <b>« Pour être à jour »</b> dit qui doit rembourser qui. Quand c'est fait, touchez <b>« C'est remboursé »</b>.",
       "<b>Une erreur ?</b> Touchez la dépense dans la liste pour la corriger ou la supprimer.",
@@ -135,6 +139,6 @@ window.RAT_CONTENT.fr = {
       "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Mon compte › Code de récupération.",
       "<b>Je ne veux pas du guide de démarrage.</b> Touchez « Ignorer le guide » sur l'accueil.",
       "<b>Une opération est grise, « à associer à un budget ».</b> Elle n'a pas de catégorie : touchez-la pour lui en choisir une.",
-      "<b>Un montant n'est pas au bon format.</b> Utilisez le point ou la virgule comme séparateur décimal."] }
+      "<b>Un montant n'est pas au bon format.</b> Utilisez le point ou la virgule comme séparateur décimal, et seulement des chiffres et les signes + − × ÷."] }
   ]
 };

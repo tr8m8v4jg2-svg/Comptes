@@ -320,14 +320,38 @@
   }
 
   /* fenêtre d'une dépense. dep : saisie en cours ; on = personnes cochées, pt = parts, v = montants saisis */
+  // un montant saisi peut être un petit calcul (« 12,50+3×4,20 »)
+  function amtc(s) { var v = window.RAT_CALC.valeur(s); return v > 0 ? Math.round(v * 100) : 0; }
   function depOpen(id, pre) {
-    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {} };
+    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {}, art: null, reste: {}, lu: null, date: "" };
     sp.ps.forEach(function (n) { var x = it ? it.w[n] || 0 : 1; dep.on[n] = x > 0; dep.pt[n] = it && it.mode === "pt" && x ? x : 1; dep.v[n] = it && it.mode === "amt" && x ? ctxt(x) : ""; });
     depRender(); spDlg.hidden = false; document.body.style.overflow = "hidden"; spDlg.scrollTop = 0;
   }
   function depClose() { spDlg.hidden = true; document.body.style.overflow = ""; dep = null; }
+  /* photo du ticket : remplit la dépense. dep.art = articles, chacun avec les personnes qui l'ont pris ; dep.reste = qui partage l'écart avec le total */
+  function depPhoto() {
+    var d = dep; window.RAT_TICKET.photo().then(function (r) {
+      if (!r || dep !== d) return; var tous = function () { var o = {}; sp.ps.forEach(function (n) { o[n] = true; }); return o; };
+      if (r.total) dep.a = ctxt(r.total); if (r.magasin) dep.lab = r.magasin; dep.date = r.date;
+      dep.art = r.articles.length ? r.articles.map(function (x) { return { n: x[0], p: x[1], q: tous() }; }) : null; dep.reste = tous(); if (dep.mode === "art") dep.mode = "eq";
+      dep.lu = window.RAT_TICKET.bilan(r, eur); depRender(); spDlg.scrollTop = spForm.scrollTop = 0;
+    });
+  }
+  function artReste() { return amtc(dep.a) - dep.art.reduce(function (s, x) { return s + x.p; }, 0); }
+  // part de chacun d'après les articles, au centime près
+  function artParts() {
+    var w = {}; dep.art.concat({ p: artReste(), q: dep.reste }).forEach(function (x) {
+      var q = {}; sp.ps.forEach(function (n) { if (x.q[n]) q[n] = 1; }); if (!x.p || !Object.keys(q).length) return;
+      var s = spSplit(Math.abs(x.p), q); Object.keys(q).forEach(function (n) { w[n] = (w[n] || 0) + (x.p < 0 ? -1 : 1) * (s[n] || 0); });
+    }); return w;
+  }
+  function artLigne(x, i) {
+    return '<div class="tl-sp-art"' + (i < 0 ? ' id="sp-reste"' : "") + '><div><span>' + (i < 0 ? "" : esc(x.n)) + "</span>" + (i < 0 ? "<b></b>" : '<input type="text" inputmode="decimal" id="sp-ap' + i + '" data-ap="' + i + '" data-calc value="' + esc(ctxt(x.p)) + '" aria-label="Prix de ' + esc(x.n) + '">') + "</div><p>" +
+      sp.ps.map(function (n, k) { return '<button type="button" id="sp-q' + i + "_" + k + '" class="tl-sp-p' + (x.q[n] ? " on" : "") + '" data-q="' + i + '" data-n="' + k + '" aria-pressed="' + !!x.q[n] + '">' + esc(n) + "</button>"; }).join("") + "</p></div>";
+  }
   function depWeights() {
-    var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? cents(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
+    if (dep.mode === "art") { var p = artParts(), r = {}; Object.keys(p).forEach(function (n) { if (p[n] > 0) r[n] = p[n]; }); return r; }
+    var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? amtc(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
   }
   /* sens de l'opération pour l'utilisateur : "out" il paie, "in" il reçoit, "" elle ne le concerne pas. Tant qu'on ne sait pas qui il est, la question est posée */
   function depWay() {
@@ -343,26 +367,34 @@
   }
   function depRender() {
     var act = document.activeElement, keep = act && spForm.contains(act) ? act.id : "";
-    spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3><div class="tl-sp-two">' +
-      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<input id="sp-amt" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(dep.a) + '"></label></div>' +
+    spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3>' + (dep.lu ? '<div class="tk-lu" role="status"><b>' + esc(dep.lu[0]) + "</b>" + esc(dep.lu[1]) + "</div>" : "") + '<div class="tl-sp-two">' +
+      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<span class="' + (dep.r ? "" : "amt-wrap") + '"><input id="sp-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-calc="sp-calc" value="' + esc(dep.a) + '">' + (dep.r ? "" : '<button type="button" class="cam-btn" id="sp-cam" aria-label="Photographier le ticket">' + window.RAT_TICKET.icone + "</button>") + '</span></label></div><div id="sp-calc" class="amt-calc" hidden></div>' +
       '<h4 class="tl-sp-h">Payé par</h4><div class="tl-sp-ps">' + sp.ps.map(function (n, i) { return '<button type="button" id="sp-by' + i + '" class="tl-sp-p' + (n === dep.payer ? " on" : "") + '" data-by="' + i + '" aria-pressed="' + (n === dep.payer) + '">' + esc(n) + "</button>"; }).join("") + "</div>" +
-      '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
-      (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
-      sp.ps.map(function (n, i) {
+      '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r || dep.mode === "art" ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
+      (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].concat(dep.art ? [["art", "Articles"]] : []).map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
+      (dep.mode === "art" ? dep.art.map(artLigne).join("") + artLigne({ q: dep.reste }, -1) : sp.ps.map(function (n, i) {
         return '<div class="tl-sp-w' + (dep.on[n] ? "" : " off") + '"><label><input type="checkbox" id="sp-on' + i + '" data-on="' + i + '"' + (dep.on[n] ? " checked" : "") + "><span>" + esc(n) + "</span></label>" +
           (dep.mode === "pt" && dep.on[n] ? '<span class="tl-sp-st"><button type="button" id="sp-dn' + i + '" data-dn="' + i + '" aria-label="Une part de moins pour ' + esc(n) + '">−</button><b>' + dep.pt[n] + '</b><button type="button" id="sp-up' + i + '" data-up="' + i + '" aria-label="Une part de plus pour ' + esc(n) + '">+</button></span>' : "") +
-          (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
-      }).join("") + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
+          (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" data-calc placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
+      }).join("")) + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
       '<div class="actions">' + (dep.i >= 0 ? '<button type="button" class="btn danger" id="sp-del">Supprimer</button>' : "") + '<button type="button" class="btn ghost" id="sp-no">Annuler</button><button type="submit" class="btn" id="sp-ok">Enregistrer</button></div>';
     if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
     depCalc();
   }
   /* parts de chacun, phrase de résumé et validité */
   function depCalc() {
-    var a = cents(dep.a), w = depWeights(), k = Object.keys(w), s = dep.mode === "amt" ? w : spSplit(a, w), o = k.filter(function (n) { return n !== dep.payer; });
+    var a = amtc(dep.a), w = depWeights(), k = Object.keys(w), libre = dep.mode === "amt" || dep.mode === "art", s = libre ? w : spSplit(a, w), o = k.filter(function (n) { return n !== dep.payer; });
     var left = a - k.reduce(function (t, n) { return t + w[n]; }, 0), ok = false, msg;
     spForm.querySelectorAll("[data-o]").forEach(function (e) { var n = sp.ps[+e.dataset.o]; e.textContent = dep.on[n] ? ce(a > 0 ? s[n] || 0 : 0) : "—"; });
+    var trou = null;
+    if (dep.mode === "art") {
+      var e = artReste(), li = F("#sp-reste"), qui = function (x) { return sp.ps.some(function (n) { return x.q[n]; }); }; li.hidden = !e;
+      li.querySelector("span").textContent = e < 0 ? "Remise ou écart" : "Reste du ticket"; li.querySelector("b").textContent = ce(e);
+      trou = dep.art.filter(function (x) { return x.p && !qui(x); })[0] || (e && !qui({ q: dep.reste }) ? { n: e < 0 ? "Remise ou écart" : "Reste du ticket" } : null);
+    }
     if (!(a > 0)) msg = "Saisissez le montant.";
+    else if (trou) msg = "Touchez qui a pris « " + trou.n + " ».";
+    else if (dep.mode === "art" && left) msg = "Vérifiez le prix des articles : la part d'une personne tombe sous zéro.";
     else if (!k.length) msg = dep.mode === "amt" ? "Saisissez le montant de chacun." : "Cochez au moins une personne.";
     else if (dep.mode === "amt" && left) msg = left > 0 ? "Il reste " + ce(left) + " à répartir." : "Il y a " + ce(-left) + " de trop.";
     else if (dep.r) { ok = k.length === 1 && o.length === 1; msg = ok ? dep.payer + " a remboursé " + ce(a) + " à " + o[0] + "." : "Cochez seulement la personne remboursée."; }
@@ -379,9 +411,11 @@
   }
   spForm.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t) return; var d = t.dataset;
-    if (d.by) { dep.payer = sp.ps[+d.by]; depRender(); }
+    if (t.id === "sp-cam") depPhoto();
+    else if (d.q) { var x = +d.q < 0 ? dep.reste : dep.art[+d.q].q, qn = sp.ps[+d.n]; x[qn] = !x[qn]; t.classList.toggle("on", x[qn]); t.setAttribute("aria-pressed", x[qn]); depCalc(); }
+    else if (d.by) { dep.payer = sp.ps[+d.by]; depRender(); }
     else if (d.mode) {
-      if (d.mode === "amt" && dep.mode !== "amt") { var s = spSplit(cents(dep.a), depWeights()); sp.ps.forEach(function (n) { dep.v[n] = s[n] > 0 ? ctxt(s[n]) : ""; }); }
+      if (d.mode === "amt" && dep.mode !== "amt") { var s = spSplit(amtc(dep.a), depWeights()); sp.ps.forEach(function (n) { dep.v[n] = s[n] > 0 ? ctxt(s[n]) : ""; }); }
       dep.mode = d.mode; depRender();
     }
     else if (d.up || d.dn) { var n = sp.ps[+(d.up || d.dn)]; dep.pt[n] = Math.max(1, dep.pt[n] + (d.up ? 1 : -1)); depRender(); }
@@ -389,13 +423,14 @@
     else if (t.id === "sp-no") depClose();
     else if (t.id === "sp-del") { var un = spUnlink(dep.id), del = dep.id; sp.items = sp.items.filter(function (x) { return x.id !== del; }); spGone("i:" + del); depClose(); spChanged(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre compte"); }
   });
+  function depExtra() { var o = {}; if (dep.date) o.date = dep.date; if (dep.art) o.ticket = dep.art.map(function (x) { return [x.n, x.p]; }); return o; }
   spForm.addEventListener("submit", function () {
     if (!dep || !depCalc()) return;
-    var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: cents(dep.a), payer: dep.payer, mode: dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
+    var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: amtc(dep.a), payer: dep.payer, mode: dep.mode === "art" ? "amt" : dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
     var way = depWay(), old = sp.tx[id], acc = spAccName(dep.acc);
     if (way && acc) {
       if (!dep.r && sp.ps.indexOf(sp.me) < 0) spSetMe(it.payer);      // payé avec son compte : on sait maintenant qui est l'utilisateur
-      sp.tx[id] = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée");
+      sp.tx[id] = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée", depExtra());
       spToast("Noté dans « " + acc + " »");
     } else if (old && spAccs().length && spUnlink(id))        // comptes indisponibles : on ne touche à rien
       spToast("Opération retirée de votre compte");
@@ -404,7 +439,8 @@
   });
   spForm.addEventListener("input", function (e) {
     var t = e.target; if (t.id === "sp-lab") dep.lab = t.value; else if (t.id === "sp-amt") { dep.a = t.value; depCalc(); }
-    else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = cents(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
+    else if (t.dataset.ap) { dep.art[+t.dataset.ap].p = amtc(t.value); depCalc(); }
+    else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = amtc(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
   });
   spForm.addEventListener("change", function (e) { var t = e.target; if (t.id === "sp-acc") { dep.acc = t.value; return depCalc(); } if (!t.dataset.on) return; var n = sp.ps[+t.dataset.on]; dep.on[n] = t.checked; if (!t.checked) dep.v[n] = ""; depRender(); });
   spDlg.addEventListener("click", function (e) { if (e.target === spDlg) depClose(); });

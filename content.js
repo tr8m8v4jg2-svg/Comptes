@@ -1,4 +1,10 @@
 /* Contenus longs (Tutoriel, À propos) par langue. Les autres textes de l'appli sont traduits dans i18n.js. */
+// Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
+window.RAT_VIDEOS = {
+  promo: 39.2, presentation: 75.5,
+  "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, virements: 26.3, recurrentes: 24.2, budgets: 26.4,
+  suivi: 24.2, "import-export": 26.6, synchronisation: 28, securite: 23.5, partage: 28, preferences: 23.8, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, questions: 29.2,
+};
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
   about: {
@@ -14,16 +20,16 @@ window.RAT_CONTENT.fr = {
       ["🔐 Chiffrement de bout en bout", "Avant de quitter votre appareil, chaque donnée est chiffrée (AES-256, le standard utilisé par les banques). La clé de chiffrement est créée sur votre appareil. Le serveur ne reçoit que des données illisibles : ni nous, ni l'hébergeur ne pouvons lire vos comptes."],
       ["🔑 Une clé que vous seul détenez", "La clé est protégée par votre mot de passe (renforcé par 250 000 calculs, ce qui rend les attaques par essais extrêmement lentes) et par un code de récupération personnel, affiché une seule fois à la création du compte."],
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
-      ["🔒 Verrouillage de l'appli", "Face ID, code de l'iPhone ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
+      ["🔒 Verrouillage de l'appli", "Visage, empreinte, code de l'appareil ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
-    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2).",
+    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse.",
     ver: "Version"
   },
   tuto: [
-    { i: "🚀", t: "Premiers pas", p: [
+    { i: "🚀", v: "premiers-pas", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
       "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…) : donnez-lui un nom et indiquez son <b>solde actuel</b> comme solde initial.",
@@ -31,17 +37,17 @@ window.RAT_CONTENT.fr = {
       "<b>5.</b> Ajoutez ensuite vos opérations et vos récurrentes avec le bouton rond <b>+</b> : <b>choisissez à chaque fois leur budget</b>. <b>Inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
       "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Tutoriel.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
-    { i: "🏦", t: "Les comptes", p: [
-      "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, épargne, carte, espèces, investissement) et le solde initial.",
+    { i: "🏦", v: "comptes", t: "Les comptes", p: [
+      "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, argent liquide, épargne, carte, investissement) et le solde initial.",
       "Les comptes <b>épargne</b> ont leur propre onglet, <b>Épargne</b> : solde, <b>projets d'épargne</b> (un objectif avec un montant et une date), <b>intérêts</b> (indiquez le <b>taux annuel</b> : l'appli estime les intérêts jusqu'au 31 décembre), virement vers l'épargne et dernières opérations.",
       "Sous le solde de chaque compte, un petit <b>« Solde à venir »</b> montre où il sera une fois passées les opérations prévues (récurrents des prochains jours). Il apparaît aussi, en plus petit, sur la carte du compte.",
       "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses prévisions de fin de période, ses opérations et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
-    { i: "💶", t: "Les opérations", p: [
+    { i: "💶", v: "operations", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
       "Un <b>crédit</b> peut être <b>remis dans un budget</b> (choix facultatif) : un remboursement de courses remis dans le budget Courses diminue ce qui a été dépensé dans ce budget.",
-      "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et espèces : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
+      "Dans l'onglet <b>Opérations</b>, pensé pour vos comptes courants, cartes et argent liquide : les opérations s'affichent <b>10 par page</b> (boutons Précédent / Suivant en bas de liste). Recherchez par mot, touchez la <b>pastille d'un compte</b> pour ne voir que lui (touchez-la encore pour revenir à tous), puis filtrez par catégorie ou période. Le compte choisi devient celui proposé par défaut quand vous ajoutez une opération.",
       "Les opérations sont classées par <b>date</b>, puis dans l'<b>ordre où vous les avez saisies</b>.",
       "<b>Aucune catégorie n'est choisie d'office.</b> Une dépense sans catégorie s'affiche en gris, <i>« à associer à un budget »</i> : touchez-la pour lui choisir un budget (voir « Budgets et catégories »).",
       "Les opérations <b>récurrentes des 3 prochains jours</b> apparaissent déjà dans la liste, marquées <i>« (solde à venir) »</i> : elles se déduisent tout de suite de vos budgets.",
@@ -49,67 +55,81 @@ window.RAT_CONTENT.fr = {
       "<b>Glisser vers la gauche</b> = supprimer. <b>Appui prolongé</b> = masquer ou réafficher (le bouton « Masquées » les retrouve).",
       "Le filtre <b>« Non pointées »</b> n'affiche que ce qu'il reste à vérifier.",
       "Touchez une opération pour la modifier."] },
-    { i: "⇄", t: "Virements entre comptes", p: [
+    { i: "⇄", v: "virements", t: "Virements entre comptes", p: [
       "Depuis l'accueil, <b>« ⇄ Virement entre comptes »</b> déplace de l'argent d'un compte à l'autre : une seule saisie crée les deux opérations, liées entre elles.",
       "Un virement ne compte ni comme débit ni comme crédit dans vos statistiques, sauf si vous le rattachez à une catégorie de budget : sa sortie compte alors comme une dépense de cette catégorie.",
       "Pour un virement qui se répète (épargne mensuelle…), utilisez <b>« ⇄ Virement récurrent »</b> dans l'onglet Opérations › Récurrentes."] },
-    { i: "🔁", t: "Opérations récurrentes", p: [
+    { i: "🔁", v: "recurrentes", t: "Opérations récurrentes", p: [
       "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, puis touchez <b>« Récurrentes »</b> en haut (tous les mois, semaines ou ans). Choisissez d'abord un compte avec sa pastille pour ne voir que les siens.",
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>3 prochains jours</b> s'affichent déjà dans Opérations (« solde à venir »). Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé."] },
-    { i: "🎯", t: "Budgets et catégories", p: [
+    { i: "🎯", v: "budgets", t: "Budgets et catégories", p: [
       "Dans l'onglet <b>Opérations</b>, touchez <b>« Budgets »</b> en haut : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
-      "Le menu <b>Catégories</b> (en bas de la page Budgets) permet d'ajouter ou de retirer des catégories."] },
-    { i: "📊", t: "Suivi et graphiques", p: [
+      "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; catégories</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
+    { i: "📊", v: "suivi", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "La période affichée se change dans Réglages › Affichage &amp; période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
-      "Le <b>jour de début de période</b> se règle dans Réglages › Affichage & période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
-    { i: "📥", t: "Import, export et sauvegardes", p: [
-      "<b>Importer un CSV bancaire</b> (Réglages › Import, export & sauvegardes) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
-      "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans Fichiers pour la garder à l'abri.",
+      "La période affichée se change dans Réglages › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
+      "Le <b>jour de début de période</b> se règle dans Réglages › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
+    { i: "📥", v: "import-export", t: "Import, export et sauvegardes", p: [
+      "<b>Importer un CSV bancaire</b> (Réglages › Import & export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
+      "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
-      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sécurité)."] },
-    { i: "☁️", t: "Compte et synchronisation", p: [
+      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes)."] },
+    { i: "☁️", v: "synchronisation", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
-    { i: "🔒", t: "Sécurité", p: [
-      "<b>Verrouillage</b> : Réglages › Sécurité › Verrouillage. Choisissez Face ID / code de l'iPhone, ou un code à 4-8 chiffres propre à l'appli.",
+    { i: "🔒", v: "securite", t: "Sécurité", p: [
+      "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
-      "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Sécurité › Mon compte."] },
-    { i: "👥", t: "Partager un compte", p: [
+      "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
+    { i: "👥", v: "partage", t: "Partager un compte", p: [
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
       "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
-    { i: "🧮", t: "La boîte à outils", p: [
-      "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes.",
+    { i: "🧮", v: "outils-2", t: "La boîte à outils", p: [
+      "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
+      "Le <b>partage de dépenses</b> a son propre tutoriel, juste en dessous.",
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
       "Les taux de change viennent de la Banque centrale européenne et sont mis à jour chaque nuit. Les résultats sont des estimations indicatives."] },
-    { i: "📲", t: "Installer l'appli", p: [
-      "<b>iPhone / iPad :</b> ouvrez le site dans Safari, touchez Partager, puis « Sur l'écran d'accueil ».",
-      "<b>Android :</b> ouvrez le site dans Chrome, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+    { i: "👥", v: "partage-depenses", t: "Le partage de dépenses", p: [
+      "Un week-end, une colocation, un cadeau commun ? Chacun paie de son côté, et l'outil calcule <b>qui doit combien à qui</b>. Il est dans l'onglet <b>Outils</b>. S'il n'apparaît pas, touchez « Choisir mes outils » et cochez-le.",
+      "<b>1. Les participants.</b> Ajoutez les prénoms, sans oublier le vôtre, puis choisissez le vôtre dans <b>« Vous êtes »</b>.",
+      "<b>2. Une dépense.</b> Touchez <b>« + Ajouter une dépense »</b>. Indiquez le montant, <b>qui a payé</b>, et <b>pour qui</b>. Tout le monde est coché au départ : si la dépense est pour tous, il n'y a rien à changer.",
+      "<b>Exemple : payé pour 2 personnes sur 4.</b> Alex loue du matériel à 64 € pour Sam et pour soi. Laissez cochés Alex et Sam, décochez les autres : Sam doit 32 € à Alex.",
+      "<b>Exemple : une avance.</b> Alex paie le forfait de Nico, 42 €. Cochez seulement Nico : Nico doit 42 € à Alex, et les autres ne doivent rien.",
+      "<b>Pas la même part pour tous ?</b> Touchez <b>« Parts »</b> : un couple peut compter pour 2, une personne seule pour 1. Ou touchez <b>« Montants »</b> pour saisir ce que chacun doit, par exemple au restaurant.",
+      "<b>3. « Payé avec ».</b> Si c'est vous qui avez payé, choisissez votre argent liquide ou un autre de vos comptes : la dépense s'y inscrit toute seule. Si vous l'avez déjà notée dans ce compte, laissez <b>« Ne pas noter dans mes comptes »</b>, pour ne pas la compter deux fois.",
+      "<b>4. Les remboursements.</b> En bas, <b>« Pour être à jour »</b> dit qui doit rembourser qui. Quand c'est fait, touchez <b>« C'est remboursé »</b>.",
+      "<b>Une erreur ?</b> Touchez la dépense dans la liste pour la corriger ou la supprimer.",
+      "<b>5. À plusieurs, chacun sur son téléphone.</b> Touchez <b>« Partager ce groupe »</b> et envoyez le lien par SMS ou WhatsApp. L'autre personne se connecte avec son propre compte Rat d'Or, touche « Rejoindre », puis choisit son prénom. Chacun voit alors les mêmes dépenses et peut en ajouter.",
+      "<b>Vos comptes restent privés</b> : les autres voient les dépenses du groupe, jamais vos comptes ni vos soldes. Envoyez le lien seulement aux personnes du groupe, car toute personne qui l'a peut le rejoindre.",
+      "<b>Un autre week-end ?</b> Dans la liste <b>« Groupe »</b>, choisissez « + Nouveau groupe » : chaque groupe garde ses propres dépenses."] },
+    { i: "📲", v: "installer", t: "Installer l'appli", p: [
+      "<b>Avec Safari :</b> ouvrez le site, touchez Partager, puis « Sur l'écran d'accueil ».",
+      "<b>Avec Chrome (Android) :</b> ouvrez le site, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Ouvrez ensuite toujours l'appli depuis son icône. Supprimer l'icône ou vider les données du navigateur efface les données de l'appareil : elles restent toutefois dans votre compte."] },
-    { i: "❓", t: "Questions fréquentes", p: [
+    { i: "❓", v: "questions", t: "Questions fréquentes", p: [
       "<b>L'appli n'affiche pas la dernière version.</b> Attendez une ou deux minutes, fermez-la complètement et rouvrez-la deux fois.",
       "<b>Mes données ont disparu de l'appareil.</b> Reconnectez-vous : elles reviennent depuis votre compte.",
-      "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Sécurité › Nouveau code de récupération.",
+      "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Mon compte › Code de récupération.",
       "<b>Je ne veux pas du guide de démarrage.</b> Touchez « Ignorer le guide » sur l'accueil.",
       "<b>Une opération est grise, « à associer à un budget ».</b> Elle n'a pas de catégorie : touchez-la pour lui en choisir une.",
       "<b>Un montant n'est pas au bon format.</b> Utilisez le point ou la virgule comme séparateur décimal."] }

@@ -1,0 +1,7 @@
+Lecteur de tickets de Rat d'Or : tout se passe sur l'appareil, aucune photo n'est envoyée.
+Dossier commun à la version publique et à la bêta (comme video/), chargé seulement à la première photo de ticket.
+Si un fichier change, changer aussi LECTEUR dans beta/ticket-worker.js et dans beta/sw.js.
+
+ort*.js, ort*.mjs, ort*.wasm : ONNX Runtime Web 1.24.3, Microsoft, licence MIT (https://github.com/microsoft/onnxruntime)
+reperer.onnx : PP-OCRv5_mobile_det ; lire.onnx et caracteres.json : latin_PP-OCRv5_mobile_rec
+  PaddlePaddle, licence Apache 2.0 (https://github.com/PaddlePaddle/PaddleOCR)
