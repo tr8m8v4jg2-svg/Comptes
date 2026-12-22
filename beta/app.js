@@ -3560,6 +3560,50 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setTimeout(() => { if (!gated) checkInvites(); }, 2500);
 const dlgShN = $("#dlg-share-new"), dlgShI = $("#dlg-share-invite"), dlgShJ = $("#dlg-share-join");
 const needAcct = () => { const m = syncMetaLoad(); if (m && m.uid) return true; toast("Connectez-vous d'abord à votre compte (Réglages › Mon compte)"); return false; };
+/* ===================== Groupes de dépenses partagés (boîte à outils) =====================
+   Un groupe = un seul document chiffré : groups/{12 caractères}. Le code d'invitation (28 caractères) contient l'adresse du document
+   et le secret dont on tire la clé : le serveur ne voit ni le nom du groupe, ni les prénoms, ni les dépenses.
+   Rien des comptes bancaires n'y est écrit : le lien avec un compte (« Payé avec ») reste sur l'appareil.
+   Règles Firestore : lecture par adresse exacte seulement (pas de liste), suppression par le créateur. */
+const grKeys = {};
+async function grKey(code) {
+  return grKeys[code] = grKeys[code] || await deriveKey(code.slice(12), enc8("ratdor-groupe-" + code.slice(0, 12)), PBKDF2_ITER);
+}
+const grName = code => "projects/" + fbCfg().projectId + "/databases/(default)/documents/groups/" + code.slice(0, 12);
+window.RAT_GRP = {
+  ready: () => { const m = syncMetaLoad(); return !!(m && m.uid) && !gated; },
+  need: needAcct,
+  newCode: () => shGenChars(28),
+  parse: s => { const c = normCode(s); return c.length === 28 ? c : ""; },
+  pretty: c => shFmt(c),
+  link: c => baseUrl() + "#groupe=" + c,
+  /* Fusionne avec le serveur. o.get() donne { ents, stamps, dels } (ou null : on abandonne) ; o.set(r) reçoit le résultat. Une lecture, et une écriture s'il y a du nouveau. */
+  async sync(code, o) {
+    const m = await shAuth(), key = await grKey(code);
+    for (let n = 0; n < 4; n++) {
+      const r = await fsFetch(m, "/groups/" + code.slice(0, 12));
+      if (r.status === 404 && !o.create) return { gone: true };
+      if (r.status === 403) throw new Error("Le partage de groupes n'est pas encore activé sur le serveur.");
+      if (!r.ok && r.status !== 404) throw new Error("Lecture impossible (" + r.status + ").");
+      const d = r.ok ? await r.json() : null, f = (d && d.fields) || {}; let rem = null;
+      if (d) { try { rem = JSON.parse(dec8(await openBytes(f.d.stringValue, key))); } catch (e) { throw new Error("Code d'invitation incorrect."); } }
+      const loc = o.get(); if (!loc) return { skip: true };
+      const x = mergeEnts(loc.ents, loc, o.clean(rem)), owner = d ? (f.owner || {}).stringValue : m.uid;
+      if (d) o.set(x);
+      if (!d || x.remoteChanged) {
+        const ents = {}; for (const [k, v] of Object.entries(x.ordered)) ents[k] = { ts: x.stamps[k], val: v };
+        const c = await sealBytes(enc8(JSON.stringify({ v: 1, ents, dels: x.dels })), key);
+        if (c.length > 390000) throw new Error("Ce groupe contient trop de dépenses.");
+        try { await shCommit(m, [{ update: { name: grName(code), fields: { owner: { stringValue: owner }, d: { stringValue: c }, at: { integerValue: String(Date.now()) } } }, currentDocument: d ? { updateTime: d.updateTime } : { exists: false } }]); }
+        catch (e) { if (e.conflict) continue; throw e; }
+      }
+      return { owner: owner === m.uid };
+    }
+    throw new Error("Le groupe est modifié par quelqu'un d'autre : réessayez.");
+  },
+  async stop(code) { const m = await shAuth(); await shCommit(m, [{ delete: grName(code) }]); }
+};
+
 const ctGet = () => { try { const a = JSON.parse(lsGet("rat-contacts")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 function ctAdd(email) {
   email = String(email || "").trim().toLowerCase(); if (!email) return;
