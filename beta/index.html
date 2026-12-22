@@ -319,7 +319,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div class="spane" data-pane="bugadmin" hidden>
       <div class="panel">
         <p class="muted small" style="margin-top:0" id="ba-info"></p>
-        <div class="stack"><button type="button" class="btn" id="ba-copy">Copier la sélection</button><button type="button" class="btn ghost" id="ba-clear">Supprimer la sélection</button><button type="button" class="btn ghost" id="ba-all">Tout sélectionner</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button></div>
+        <div class="stack"><button type="button" class="btn" id="ba-send">Transmettre à Claude</button><button type="button" class="btn ghost" id="ba-add">Ajouter un retour reçu</button><button type="button" class="btn ghost" id="ba-clear">Supprimer la sélection</button><button type="button" class="btn ghost" id="ba-all">Tout sélectionner</button><button type="button" class="btn ghost" id="ba-refresh">Actualiser</button></div>
       </div>
       <div class="panel"><p class="muted small" style="margin-top:0" id="ba-chan"></p><div class="stack"><a class="btn ghost" id="ba-chan-link" href="#">Ouvrir</a></div></div>
       <div class="scard about-sec" id="ba-list"></div>
@@ -702,6 +702,32 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <button class="btn ghost" id="si-close" type="button">Terminé</button>
     </div>
   </div>
+</div>
+
+<!-- Espace développeur : retours des utilisateurs -->
+<div class="modal" id="dlg-ba-send" hidden>
+  <div class="sheet">
+    <h3>Transmettre à Claude</h3>
+    <p class="muted small">Relisez et retirez toute information personnelle (nom, montant, mot de passe). Les e-mails, téléphones et IBAN reconnus sont déjà masqués.</p>
+    <label class="field">Message<textarea id="bs-text" class="ba-ta" rows="10" data-notr></textarea></label>
+    <p class="muted small">Le projet s'ouvre dans Claude : collez le message dans la discussion et envoyez.</p>
+    <div class="stack" style="margin-top:12px">
+      <a class="btn" id="bs-go" style="text-decoration:none" target="_blank" rel="noopener">Copier et ouvrir Claude</a>
+      <button class="btn ghost" id="bs-close" type="button">Annuler</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="dlg-ba-add" hidden>
+  <form class="sheet" id="form-ba-add">
+    <h3>Ajouter un retour reçu</h3>
+    <p class="muted small">Pour une remarque reçue de vive voix, par SMS ou autrement. Elle reste sur cet appareil jusqu'à ce que vous la supprimiez.</p>
+    <label class="field">Type<select id="bd-type"><option value="problème">Problème</option><option value="idée">Idée</option><option value="question">Question</option></select></label>
+    <label class="field">Ce que l'utilisateur a dit<textarea id="bd-text" class="ba-ta" rows="5" maxlength="1000" required></textarea></label>
+    <div class="stack" style="margin-top:12px">
+      <button class="btn" type="submit">Ajouter</button>
+      <button class="btn ghost" id="bd-close" type="button">Annuler</button>
+    </div>
+  </form>
 </div>
 
 <!-- Partage rejoint depuis le navigateur -->
