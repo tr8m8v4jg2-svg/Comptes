@@ -92,7 +92,7 @@
   function buildNews() {
     var d = document.createElement("div"); d.id = "xt-news"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.hidden = true;
     var h = '<div class="xt-box"><h3><img src="mascot-accueil.png" alt="" class="xt-m"><span>' + NEWS.title + '</span></h3>';
-    if (NEWS.items && NEWS.items.length) h += '<p style="margin-bottom:4px"><b>Du nouveau :</b></p><ul class="xt-list">' + NEWS.items.map(function (i) { return "<li><b>" + i.t + "</b><br>" + i.d + "</li>"; }).join("") + "</ul>";
+    if (NEWS.items && NEWS.items.length) h += '<p style="margin-bottom:4px"><b>Du nouveau :</b></p><ul class="xt-list">' + NEWS.items.map(function (i) { return typeof i === "string" ? "<li>" + i + "</li>" : "<li><b>" + i.t + "</b><br>" + i.d + "</li>"; }).join("") + "</ul>";
     if (NEWS.fixes && NEWS.fixes.length) h += '<p style="margin:10px 0 4px"><b>Corrections :</b></p><ul class="xt-list">' + NEWS.fixes.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>";
     d.innerHTML = h + '<div class="xt-act"><button type="button" class="pri" id="xt-news-ok">Compris</button></div></div>';
     document.body.appendChild(d);
