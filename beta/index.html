@@ -48,7 +48,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <input id="lock-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code">
       <button class="btn" type="submit" style="margin-top:12px;width:100%">Déverrouiller</button>
     </form>
-    <button class="btn" id="lock-bio" type="button" hidden style="width:100%">Déverrouiller avec Face ID</button>
+    <button class="btn" id="lock-bio" type="button" hidden style="width:100%">Déverrouiller</button>
     <button class="linkbtn dark" id="lock-usepin" type="button" hidden>Utiliser le code de secours</button>
     <button class="linkbtn dark" id="lock-forgot" type="button">Code oublié ?</button>
   </div>
@@ -180,7 +180,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </div>
       <h3 class="sgrp">Sécurité</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Verrouillage de l'appli</b><small id="home-lock-sub">Face ID ou code</small></span></button>
+        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Verrouillage de l'appli</b><small id="home-lock-sub">Visage, empreinte ou code</small></span></button>
         <button type="button" class="srow" data-go="confid"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Confidentialité</b><small id="home-conf-sub">Comment vos données sont protégées</small></span></button>
       </div>
       <h3 class="sgrp">Aide</h3>
@@ -235,7 +235,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="affichage" hidden>
       <h3 class="sgrp">Écran</h3>
-      <div class="scard"><label class="vrow"><span><b>Appareil</b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="android-phone">Téléphone Android</option><option value="android-tablet">Tablette Android (paysage)</option></select></label></div>
+      <div class="scard"><label class="vrow"><span><b>Appareil</b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select></label></div>
       <p class="shint"><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</p>
       <h3 class="sgrp">Solde en haut de l'écran</h3>
       <div class="scard">
@@ -269,14 +269,14 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div class="spane" data-pane="securite" hidden>
       <div class="panel"><p id="lock-status" style="margin:0"></p></div>
       <div class="stack" style="margin-top:12px">
-        <button class="btn" id="lock-set-bio" type="button">Verrouiller avec Face ID ou le code de l'iPhone</button>
+        <button class="btn" id="lock-set-bio" type="button">Verrouiller avec la sécurité de l'appareil</button>
         <button class="btn" id="lock-set-pin" type="button">Verrouiller avec un code propre à l'appli</button>
         <div id="lock-extra" class="stack" hidden>
           <button class="btn ghost" id="lock-now" type="button">Verrouiller maintenant</button>
           <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
         </div>
       </div>
-      <p class="shint">« Face ID ou code de l'iPhone » utilise la sécurité de votre téléphone : Face ID, ou le code de déverrouillage si le visage n'est pas reconnu. Il n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire.</p>
+      <p class="shint">« La sécurité de l'appareil » est celle de votre téléphone ou tablette : visage, empreinte ou code de déverrouillage. Il n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire.</p>
       <p class="shint">Le verrou masque l'appli. Pour protéger aussi vos fichiers de sauvegarde, chiffrez-les dans <a href="#" data-go="stockage">Sauvegardes</a>.</p>
     </div>
     <div class="spane" data-pane="confid" hidden>
@@ -300,7 +300,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="inviter" hidden>
       <div class="panel">
-        <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur iPhone et Android. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».</p>
+        <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur un téléphone ou une tablette. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».</p>
         <label class="field">Lien de l'appli<input id="inv-url" readonly style="max-width:none"></label>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="inv-video" type="button" hidden>🎬 Envoyer la vidéo et le lien</button>
@@ -312,8 +312,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </div>
       <h3 class="sgrp">Pour l'installer</h3>
       <div class="scard about-sec">
-        <div class="about-item"><b>📱 iPhone / iPad</b><p>Ouvrir le lien dans Safari, toucher Partager, puis « Sur l'écran d'accueil ».</p></div>
-        <div class="about-item"><b>🤖 Android</b><p>Ouvrir le lien dans Chrome, menu ⋮, puis « Installer l'application ».</p></div>
+        <div class="about-item"><b>📱 Avec Safari</b><p>Ouvrir le lien, toucher Partager, puis « Sur l'écran d'accueil ».</p></div>
+        <div class="about-item"><b>📱 Avec Chrome (Android)</b><p>Ouvrir le lien, menu ⋮, puis « Installer l'application ».</p></div>
       </div>
     </div>
     <div class="spane" data-pane="bug" hidden>
@@ -344,7 +344,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button type="button" class="srow" id="btn-restore-snap"><span><b>Restaurer cette copie</b></span></button></div>
       <h3 class="sgrp">Fichier de sauvegarde</h3>
       <div class="scard">
-        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b><small>Dans Fichiers, iCloud Drive…</small></span></button>
+        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b><small>Un fichier à garder à l'abri</small></span></button>
         <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Restaurer une sauvegarde</b><small>Fichier rat-dor-….json</small></span><input type="file" id="in-json" accept=".json" hidden></label>
       </div>
       <h3 class="sgrp">Chiffrement des fichiers</h3>
@@ -357,11 +357,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
       <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
       <ol class="steps">
-        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (Safari → Partager → « Sur l'écran d'accueil »).</li>
-        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde dans Fichiers »</b>, puis choisissez <b>« Enregistrer dans Fichiers »</b> dans la liste et un dossier (« Sur mon iPhone » ou iCloud Drive).</li>
+        <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (voir « Installer l'appli » dans le Tutoriel).</li>
+        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde »</b>, puis choisissez où la garder (un dossier de l'appareil ou votre espace en ligne).</li>
         <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
       </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données de Safari efface les données de l'appli. Gardez toujours une sauvegarde (compte ou Fichiers).</p>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données du navigateur efface les données de l'appli. Gardez toujours une sauvegarde (compte ou fichier).</p>
     </div></details>
       <h3 class="sgrp">Zone sensible</h3>
       <div class="scard"><button type="button" class="srow red" id="btn-reset"><span><b>Effacer toutes les données</b><small>Une confirmation est demandée</small></span></button></div>
@@ -587,9 +587,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <div class="modal" id="dlg-welcome" hidden>
   <div class="sheet">
     <h3>🔒 Protéger l'ouverture de l'appli ?</h3>
-    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander Face ID ou le code de votre iPhone à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
+    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander votre visage, votre empreinte ou le code de votre téléphone ou tablette à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
     <div class="stack">
-      <button class="btn" id="wl-bio" type="button">Face ID ou code de l'iPhone</button>
+      <button class="btn" id="wl-bio" type="button">Visage, empreinte ou code de l'appareil</button>
       <button class="btn ghost" id="wl-pin" type="button">Un code propre à l'appli</button>
       <button class="btn danger" id="wl-later" type="button">Plus tard</button>
     </div>

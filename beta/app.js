@@ -657,22 +657,27 @@ function shareSubset(st, ids) {
 if (typeof document !== "undefined") {
 const $ = s => document.querySelector(s);
 
-// --- Appareil : iPhone / iPad / Android (téléphone ou tablette) ---
-const DEVICES = { auto: "Automatique", iphone: "iPhone", ipad: "iPad", "android-phone": "Téléphone Android", "android-tablet": "Tablette Android (paysage)" };
+// --- Appareil : téléphone ou tablette (le système, dev-ios ou dev-android, est toujours détecté) ---
+const DEVICES = { auto: "Automatique", phone: "Téléphone", tablet: "Tablette" };
+const OLD_DEVICES = { iphone: "phone", "android-phone": "phone", ipad: "tablet", "android-tablet": "tablet" };   // réglages enregistrés par les anciennes versions
+function devicePref() {
+  let p = "auto"; try { p = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
+  p = OLD_DEVICES[p] || p;
+  return DEVICES[p] ? p : "auto";
+}
+const onAndroid = () => /Android/.test(navigator.userAgent || "");
 function detectDevice() {
   const ua = navigator.userAgent || "", minSide = Math.min(screen.width, screen.height);
-  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ipad";
-  if (/iPhone|iPod/.test(ua)) return "iphone";
-  if (/Android/.test(ua)) return (/Mobile/.test(ua) || minSide < 600) ? "android-phone" : "android-tablet";
-  return window.innerWidth >= 900 ? "android-tablet" : "iphone";
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "tablet";
+  if (/iPhone|iPod/.test(ua)) return "phone";
+  if (onAndroid()) return (/Mobile/.test(ua) || minSide < 600) ? "phone" : "tablet";
+  return window.innerWidth >= 900 ? "tablet" : "phone";
 }
 function applyDevice() {
-  let pref = "auto"; try { pref = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
-  if (!DEVICES[pref]) pref = "auto";
-  const d = pref === "auto" ? detectDevice() : pref;
+  const pref = devicePref(), d = pref === "auto" ? detectDevice() : pref;
   const c = document.body.classList;
   c.remove("dev-ios", "dev-android", "dev-phone", "dev-tablet");
-  c.add(d.startsWith("android") ? "dev-android" : "dev-ios", (d === "ipad" || d.endsWith("tablet")) ? "dev-tablet" : "dev-phone");
+  c.add(onAndroid() ? "dev-android" : "dev-ios", d === "tablet" ? "dev-tablet" : "dev-phone");
   const sel = document.getElementById("in-device"); if (sel) sel.value = pref;
   const lab = document.getElementById("device-now"); if (lab) lab.textContent = pref === "auto" ? "Détecté : " + DEVICES[d] + ". " : "";
   window.dispatchEvent(new Event("resize"));
@@ -1338,7 +1343,7 @@ function renderHome() {
   try {                                                                 // (appelée tôt au démarrage : certaines fonctions ne sont pas encore prêtes)
   const sd = startDay(state);
   set("home-per-sub", sd === 1 ? "Début le 1er du mois (mois civil)" : "Début le " + sd + " de chaque mois");
-  let dev = "auto"; try { dev = localStorage.getItem("rat-device") || "auto"; } catch (_) {}
+  const dev = devicePref();
   set("home-aff-sub", (DEVICES[dev] || DEVICES.auto) + (dev === "auto" ? " (" + DEVICES[detectDevice()] + ")" : "") + " · montants " + (discreet ? "masqués" : "visibles"));
   const nCat = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
   set("home-bud-sub", "Comparer " + (state.settings.budCmp === "avg" ? "à la moyenne de 3 mois" : "au mois précédent") + " · " + nCat + " catégorie" + (nCat > 1 ? "s" : ""));
@@ -1349,8 +1354,8 @@ function renderHome() {
   const last = +lsGet("rat-last-backup") || 0, ec = encCfg(), days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   set("home-bk-sub", "Dernier fichier : " + (last ? (days ? "il y a " + days + " j" : "aujourd'hui") : "jamais") + (ec && ec.on ? " · chiffré" : ""));
   set("home-imp-sub", state.settings && state.settings.lastImport ? "Dernier import annulable" : "Relevé CSV de la banque, export");
-  const lc = lockCfg(), android = document.body.classList.contains("dev-android");
-  set("home-lock-sub", !lc ? "Désactivé" : lc.mode === "bio" ? (android ? "Empreinte ou code du téléphone" : "Face ID ou code de l'iPhone") : "Code propre à l'appli");
+  const lc = lockCfg();
+  set("home-lock-sub", !lc ? "Désactivé" : lc.mode === "bio" ? "Visage, empreinte ou code de l'appareil" : "Code propre à l'appli");
   } catch (_) {}
   set("home-about-sub", "Version " + APP_VERSION + (isBeta() ? " · bêta" : ""));
 }
@@ -1380,7 +1385,7 @@ function guideSteps() {
       done: state.transactions.length > 0, go: () => { goTab("dashboard"); openTx(); } },
     { t: "Programmer une opération récurrente", d: "Salaire, loyer, abonnements : choisissez leur budget et saisissez-les une seule fois, ils s'ajoutent tout seuls.", btn: "Voir les récurrents",
       done: state.recurring.length > 0, go: () => { goTab("transactions"); setOpsMode("rec"); } },
-    { t: "Verrouiller l'appli", d: "Face ID ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
+    { t: "Verrouiller l'appli", d: "Visage, empreinte ou code : demandé à chaque ouverture de l'appli. Une fois ouverte, on y revient sans rien refaire.", btn: "Activer le verrouillage",
       done: !!lockCfg(), go: () => { openSettings(true); showPane("securite"); } },
     { t: "Créer votre compte en ligne", d: "Pour retrouver vos données sur tous vos appareils et ne jamais les perdre. Elles sont chiffrées de bout en bout.", btn: "Créer mon compte",
       done: !!(syncMetaLoad() || {}).uid, go: () => { openSettings(true); showPane("compte"); } },
@@ -1422,9 +1427,9 @@ const appLink = () => baseUrl();
 const appInviteMsg = noVideo => {
   const T = window.ratTr;
   return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" + (!noVideo && ratVideo.link() ? T("🎬 La vidéo pour découvrir l'appli :") + " " + ratVideo.link() + "\n\n" : "") +
-    T("📲 Pour l'installer sur ton téléphone (et ne pas rester dans le navigateur) :") + "\n" +
-    T("• iPhone / iPad : ouvre le lien dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.") + "\n" +
-    T("• Android : ouvre le lien dans Chrome, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.");
+    T("📲 Pour l'installer sur ton téléphone ou ta tablette (et ne pas rester dans le navigateur) :") + "\n" +
+    T("• Avec Safari : ouvre le lien, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.") + "\n" +
+    T("• Avec Chrome (Android) : ouvre le lien, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.");
 };
 $("#inv-copy").onclick = async () => { try { await navigator.clipboard.writeText(appInviteMsg()); toast("Message copié"); } catch (e) { $("#inv-url").select(); toast("Copiez le lien à la main"); } };
 $("#inv-sms").onclick = () => { location.href = "sms:?&body=" + encodeURIComponent(appInviteMsg()); };
@@ -3207,7 +3212,7 @@ async function lockSetPin(mode) {
       const cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: "Rat d'Or" }, user: { id: rand(16), name: "rat-dor", displayName: "Rat d'Or" },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000 } });
       credId = b64e(new Uint8Array(cred.rawId));
-    } catch (e) { return toast("Face ID / Touch ID indisponible ou refusé sur cet appareil. Utilisez un code."); }
+    } catch (e) { return toast("Visage ou empreinte indisponible ou refusé sur cet appareil. Utilisez un code."); }
   }
   const salt = pin ? b64e(rand(16)) : null;
   lockSave({ mode, salt, hash: pin ? await hashSecret(pin, salt) : null, credId, delay: old ? old.delay || 0 : 0, fails: 0, until: 0 });
@@ -3215,9 +3220,9 @@ async function lockSetPin(mode) {
 }
 function renderLock() {
   const c = lockCfg();
-  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : Face ID / Touch ID, ou code de l'iPhone." : "🔒 Actif : code propre à l'appli.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
+  $("#lock-status").textContent = c ? (c.mode === "bio" ? "🔒 Actif : visage, empreinte ou code de l'appareil." : "🔒 Actif : code propre à l'appli.") : "Aucun verrouillage : toute personne qui ouvre l'appli voit vos comptes.";
   $("#lock-set-pin").textContent = c && c.mode === "pin" ? "Changer le code" : "Verrouiller avec un code propre à l'appli";
-  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer Face ID / code iPhone" : "Verrouiller avec Face ID ou le code de l'iPhone";
+  $("#lock-set-bio").textContent = c && c.mode === "bio" ? "Réenregistrer la sécurité de l'appareil" : "Verrouiller avec la sécurité de l'appareil";
   $("#lock-extra").hidden = !c;
 }
 $("#lock-set-pin").onclick = () => lockSetPin("pin");
