@@ -21,7 +21,7 @@ window.RAT_CONTENT.fr = {
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
-    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse créée à partir des enregistrements SIWIS (licence CC BY).",
+    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse Supertonic.",
     ver: "Version"
   },
   tuto: [

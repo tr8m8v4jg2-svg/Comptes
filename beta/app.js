@@ -3733,7 +3733,7 @@ const ratVideo = (() => {
   /* ---- Lecteur : une image, puis la vidéo seulement quand on la touche ---- */
   function html(n, title) {
     if (!has(n)) return "";
-    return `<div class="vid" data-vid="${n}"><button type="button" class="vid-p" aria-label="Lire la vidéo : ${esc(title)}"><img src="${url(n, "jpg")}" alt="" loading="lazy"><i aria-hidden="true"></i><span>${dur(V[n])}</span></button><small class="vid-c">Voix : SIWIS</small></div>`;
+    return `<div class="vid" data-vid="${n}"><button type="button" class="vid-p" aria-label="Lire la vidéo : ${esc(title)}"><img src="${url(n, "jpg")}" alt="" loading="lazy"><i aria-hidden="true"></i><span>${dur(V[n])}</span></button><small class="vid-c">Voix de synthèse : Supertonic</small></div>`;
   }
   const pauseAll = but => document.querySelectorAll(".vid video").forEach(v => { if (v !== but) v.pause(); });
   function play(box) {
