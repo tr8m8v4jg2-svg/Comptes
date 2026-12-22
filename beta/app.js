@@ -1421,7 +1421,7 @@ const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(ind
 const appLink = () => baseUrl();
 const appInviteMsg = noVideo => {
   const T = window.ratTr;
-  return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" + (!noVideo && ratVideo.link() ? T("🎬 La vidéo pour voir comment ça marche :") + " " + ratVideo.link() + "\n\n" : "") +
+  return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" + (!noVideo && ratVideo.link() ? T("🎬 La vidéo pour découvrir l'appli :") + " " + ratVideo.link() + "\n\n" : "") +
     T("📲 Pour l'installer sur ton téléphone (et ne pas rester dans le navigateur) :") + "\n" +
     T("• iPhone / iPad : ouvre le lien dans Safari, touche le bouton Partager (le carré avec une flèche), puis « Sur l'écran d'accueil », puis « Ajouter ». Ouvre ensuite Rat d'Or avec son icône.") + "\n" +
     T("• Android : ouvre le lien dans Chrome, touche le menu ⋮, puis « Installer l'application » (ou « Ajouter à l'écran d'accueil »). Ouvre ensuite Rat d'Or avec son icône.");
@@ -1434,7 +1434,7 @@ $("#inv-send").onclick = async () => {
 };
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
-  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + (ratVideo.has("presentation") ? `<details class="acc tuto"><summary>🎬 Rat d'Or en vidéo</summary><div class="accbody">${ratVideo.html("presentation", "découvrir Rat d'Or")}</div></details>` : "") + c.filter(s => !s.beta || isBeta()).map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.v ? ratVideo.html(s.v, s.t) : ""}${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + (ratVideo.has("presentation") ? `<details class="acc tuto"><summary>🎬 Le tour de l'appli en vidéo</summary><div class="accbody">${ratVideo.html("presentation", "découvrir Rat d'Or")}</div></details>` : "") + c.filter(s => !s.beta || isBeta()).map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.v ? ratVideo.html(s.v, s.t) : ""}${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
 }
 function renderAbout() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
@@ -3723,7 +3723,7 @@ setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
 })();
 
 /* ===================== Vidéos ===================== */
-// Présentation (première ouverture, partage) et une vidéo par rubrique du Tutoriel. Fichiers : dossier video/ à la racine du site
+// promo : envoyée quand on partage l'appli. presentation : tuto général (première ouverture, haut du Tutoriel). Puis une vidéo par rubrique. Fichiers : dossier video/ à la racine du site
 // (nom.mp4 + nom.jpg), communs à la bêta et à la version publique. Jamais gardés hors ligne (voir sw.js), chargés seulement à la demande.
 const ratVideo = (() => {
   const V = window.RAT_VIDEOS || {}, has = n => Object.prototype.hasOwnProperty.call(V, n);
@@ -3757,10 +3757,10 @@ const ratVideo = (() => {
   // Le téléphone n'accepte le partage que juste après le toucher : la vidéo est donc préparée dès l'ouverture de la page « Inviter ».
   function prepare() {
     const b = $("#inv-video"), hint = $("#inv-video-hint");
-    b.hidden = hint.hidden = !(has("presentation") && canFiles());
+    b.hidden = hint.hidden = !(has("promo") && canFiles());
     if (b.hidden || file || loading) return;
     b.disabled = true; b.textContent = "Préparation de la vidéo…";
-    loading = fetch(url("presentation", "mp4")).then(r => { if (!r.ok) throw new Error("vidéo absente"); return r.blob(); })
+    loading = fetch(url("promo", "mp4")).then(r => { if (!r.ok) throw new Error("vidéo absente"); return r.blob(); })
       .then(x => { file = new File([x], "Rat-d-Or.mp4", { type: "video/mp4" }); })
       .catch(() => { b.hidden = hint.hidden = true; })                   // hors ligne : il reste le lien
       .then(() => { loading = null; b.disabled = false; b.textContent = "🎬 Envoyer la vidéo et le lien"; });
@@ -3779,7 +3779,7 @@ const ratVideo = (() => {
     $("#intro-go").onclick = () => { pauseAll(); lsSet("rat-intro", "1"); d.hidden = true; $("#intro-vid").innerHTML = ""; done(); };
     return true;
   }
-  return { has, html, prepare, intro, link: () => has("presentation") ? url("presentation", "mp4") : "" };
+  return { has, html, prepare, intro, link: () => has("promo") ? url("promo", "mp4") : "" };
 })();
 
 /* ===================== Démarrage ===================== */
