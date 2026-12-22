@@ -834,3 +834,22 @@ input.tg:checked{background:var(--accent)}input.tg:checked:after{left:22px}
 .cat-link{width:100%;margin-top:12px}
 .vrow .vsel{border:0;background-color:transparent;color:var(--muted);box-shadow:none;padding-right:4px;font-size:16px}
 #cat-count-b{font-weight:400;opacity:.8}#cat-count-b:before{content:"("}#cat-count-b:after{content:")"}
+
+/* Vidéos : lecteur (tutoriel, première ouverture) */
+.vid{margin:0 auto 14px;width:min(100%,250px);text-align:center}
+.vid-p{position:relative;display:block;width:100%;aspect-ratio:9/16;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--accent-dark);cursor:pointer}
+.vid-p img{width:100%;height:100%;object-fit:cover;display:block}
+.vid-p i{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:#00836a;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.vid-p i:after{content:"";position:absolute;left:27px;top:21px;border-left:21px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent}
+.vid-p span{position:absolute;right:10px;bottom:10px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px}
+.vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:16px;background:#000}
+.vid-c{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+#intro{position:fixed;inset:0;z-index:200;display:flex;overflow-y:auto;background:var(--accent-dark);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom))}
+html.gated body>#intro#intro:not([hidden]){display:flex!important}
+.intro-box{width:min(100%,360px);margin:auto;text-align:center}
+.intro-box h2{color:#fff;margin:0 0 6px;font-size:22px;text-transform:none;letter-spacing:0}
+.intro-box p{margin:0 0 14px;color:#bfe6dc}
+.intro-box .vid{width:min(100%,250px,calc((100dvh - 270px)*.5625));min-width:150px}
+.intro-box .vid-c{color:#bfe6dc}
+.intro-box .btn{width:100%}
+.intro-box .intro-n{margin:10px 0 0;font-size:13px}

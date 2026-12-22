@@ -12,6 +12,7 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;   // Google, Dropbox… : jamais interceptés
+  if (new URL(e.request.url).pathname.includes("/video/")) return;   // vidéos : lues en ligne, jamais mises en cache
   e.respondWith(
     fetch(e.request, { cache: "no-cache" })
       .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })

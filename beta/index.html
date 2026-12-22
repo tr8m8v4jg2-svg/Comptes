@@ -10,6 +10,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rat d'Or β">
+<meta name="description" content="Votre carnet de comptes personnel : simple, privé, sans publicité.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rat d'Or">
+<meta property="og:title" content="Rat d'Or, votre carnet de comptes">
+<meta property="og:description" content="Suivez vos comptes et vos budgets en un coup d'œil. Simple, privé, sans publicité.">
+<meta property="og:url" content="https://tr8m8v4jg2-svg.github.io/Comptes/">
+<meta property="og:image" content="https://tr8m8v4jg2-svg.github.io/Comptes/video/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -293,7 +303,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur iPhone et Android. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».</p>
         <label class="field">Lien de l'appli<input id="inv-url" readonly style="max-width:none"></label>
         <div class="stack" style="margin-top:12px">
-          <button class="btn" id="inv-sms" type="button">💬 Envoyer par SMS</button>
+          <button class="btn" id="inv-video" type="button" hidden>🎬 Envoyer la vidéo et le lien</button>
+          <p class="muted small" id="inv-video-hint" style="margin:0 2px 6px" hidden>Si l'application choisie n'envoie que la vidéo, sans le lien, touchez « Copier le message » et collez-le juste après.</p>
+          <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-send" type="button">Autre application…</button>
           <button class="btn ghost" id="inv-copy" type="button">Copier le message</button>
         </div>
@@ -558,6 +570,17 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <button type="submit" class="btn">Enregistrer</button>
     </div>
   </form>
+</div>
+
+<!-- Toute première ouverture : vidéo de présentation -->
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" hidden>
+  <div class="intro-box">
+    <h2 id="intro-t">Bienvenue dans Rat d'Or</h2>
+    <p>Découvrez comment l'appli fonctionne, en une minute.</p>
+    <div id="intro-vid"></div>
+    <button class="btn" id="intro-go" type="button">Passer la vidéo</button>
+    <p class="intro-n">Vous la retrouverez dans Réglages › Tutoriel &amp; guide, avec une vidéo par rubrique.</p>
+  </div>
 </div>
 
 <!-- Première ouverture : protéger l'appli ? -->

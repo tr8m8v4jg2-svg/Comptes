@@ -10,12 +10,12 @@ import sys, os, shutil, json, re, subprocess
 from PIL import Image, ImageDraw, ImageFont
 ROOT = os.getcwd(); BETA = os.path.join(ROOT, "beta"); PUB = os.path.join(BETA, ".pub")
 SPECIAL = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"]
-KEEP_ROOT = {".git", "beta", ".release", ".github", "README.md", ".nojekyll", "CNAME"}
+KEEP_ROOT = {".git", "beta", "video", ".release", ".github", "README.md", ".nojekyll", "CNAME"}
 
 def files_of(d):
     out = []
     for base, dirs, fs in os.walk(d):
-        dirs[:] = [x for x in dirs if x not in (".git", ".release", ".pub", "node_modules", "beta")]
+        dirs[:] = [x for x in dirs if x not in (".git", ".release", ".pub", "node_modules", "beta", "video")]
         for f in fs: out.append(os.path.relpath(os.path.join(base, f), d))
     return sorted(out)
 
