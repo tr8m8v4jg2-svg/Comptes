@@ -721,7 +721,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122301";
+const APP_VERSION = "0.26122302";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -3802,7 +3802,7 @@ const ratVideo = (() => {
     loading = fetch(url("promo", "mp4")).then(r => { if (!r.ok) throw new Error("vidéo absente"); return r.blob(); })
       .then(x => { file = new File([x], "Rat-d-Or.mp4", { type: "video/mp4" }); })
       .catch(() => { b.hidden = hint.hidden = true; })                   // hors ligne : il reste le lien
-      .then(() => { loading = null; b.disabled = false; b.textContent = "🎬 Envoyer la vidéo et le lien"; });
+      .then(() => { loading = null; b.disabled = false; b.textContent = "Partager"; });
   }
   $("#inv-video").onclick = async () => {
     if (!file) return;
