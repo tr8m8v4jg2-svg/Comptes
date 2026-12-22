@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122302",
+  id: "0.26122303",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Le Tutoriel est maintenant en vidéo : dans Réglages › Tutoriel & guide, chaque rubrique a sa courte vidéo, et un tour de l'appli vous attend en haut de la liste. Les vidéos se regardent avec internet et ne prennent pas de place sur l'appareil.",

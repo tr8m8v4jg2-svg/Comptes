@@ -1,9 +1,9 @@
 /* Contenus longs (Tutoriel, À propos) par langue. Les autres textes de l'appli sont traduits dans i18n.js. */
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
-  promo: 37, presentation: 75.5,
-  "premiers-pas": 26.6, comptes: 26.3, operations: 26.6, virements: 26.7, recurrentes: 24.4, budgets: 26.4,
-  suivi: 24.8, "import-export": 26.5, synchronisation: 29.1, securite: 24.1, partage: 27.6, preferences: 22.9, outils: 24.2, installer: 20.6, questions: 30,
+  promo: 39.2, presentation: 75.5,
+  "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, virements: 26.3, recurrentes: 24.2, budgets: 26.4,
+  suivi: 24.2, "import-export": 26.6, synchronisation: 28, securite: 23.5, partage: 28, preferences: 23.8, outils: 24.3, installer: 21.7, questions: 29.2,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
@@ -25,7 +25,7 @@ window.RAT_CONTENT.fr = {
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
-    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse Supertonic.",
+    host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse.",
     ver: "Version"
   },
   tuto: [
