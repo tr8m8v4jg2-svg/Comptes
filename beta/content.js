@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   promo: 39.2, presentation: 75.5,
   "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, virements: 26.3, recurrentes: 24.2, budgets: 26.4,
-  suivi: 24.2, "import-export": 26.6, synchronisation: 28, securite: 23.5, partage: 28, preferences: 23.8, outils: 24.3, installer: 21.7, questions: 29.2,
+  suivi: 24.2, "import-export": 26.6, synchronisation: 28, securite: 23.5, partage: 28, preferences: 23.8, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, questions: 29.2,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
@@ -103,7 +103,7 @@ window.RAT_CONTENT.fr = {
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
-    { i: "🧮", v: "outils", t: "La boîte à outils", p: [
+    { i: "🧮", v: "outils-2", t: "La boîte à outils", p: [
       "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
       "Le <b>partage de dépenses</b> a son propre tutoriel, juste en dessous.",
       "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
