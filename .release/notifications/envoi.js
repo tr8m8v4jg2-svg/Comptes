@@ -1,13 +1,14 @@
 /* Envoi des notifications de Rat d'Or, lancé toutes les 15 minutes par .github/workflows/notifications.yml.
-   Deux messages seulement : le rappel « noter ses dépenses » et « compte partagé modifié ».
+   Trois messages seulement : le rappel « noter ses dépenses », « compte partagé modifié » et « dépense récurrente demain ».
    Le journal des actions GitHub est public : n'y écrire que des nombres, jamais d'identifiant ni d'adresse. */
 const crypto = require("crypto");
 const MSG = {
   note: { t: "Rat d'Or", b: "Pense à noter tes dépenses", tag: "note" },
   shared: { t: "Rat d'Or", b: "Ton compte partagé a été modifié", tag: "shared" },
+  rec: { t: "Rat d'Or", b: "Dépense récurrente prévue demain : ouvre l'appli pour voir le détail", tag: "rec" },
   essai: { t: "Rat d'Or", b: "Notification de test : tout fonctionne !", tag: "essai" },
 };
-const H = 3600e3, NOTE_H = 19, NOTE_END = 23, DAY_START = 8, DAY_END = 22;
+const H = 3600e3, NOTE_H = 19, NOTE_END = 23, DAY_START = 8, DAY_END = 22, REC_H = 10;
 // Services d'envoi des navigateurs. L'adresse vient de l'appareil : on n'appelle rien d'autre.
 const HOSTS = [/^fcm\.googleapis\.com$/, /\.push\.apple\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
 function hostOk(ep) { try { const u = new URL(ep); return u.protocol === "https:" && !u.port && HOSTS.some(h => h.test(u.hostname)); } catch (e) { return false; } }
@@ -17,6 +18,7 @@ function local(ms, tz) {                       // jour, heure et jour de la sema
   let p; try { p = f(tz); } catch (e) { p = f("Europe/Paris"); }
   return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, wd: p.weekday };
 }
+const lendemain = day => new Date(Date.parse(day + "T12:00:00Z") + 24 * H).toISOString().slice(0, 10);
 const pairs = s => Object.fromEntries(String(s || "").split(",").filter(Boolean).map(x => { const i = x.indexOf("="); return [x.slice(0, i), x.slice(i + 1)]; }));
 
 /* Décide quoi envoyer à un appareil. d : son document ; lastSync : dernière écriture des données de la personne (ms) ;
@@ -27,6 +29,8 @@ function decide(d, { uid, now, lastSync, shares, vu }) {
     const done = d.note === "day" && lastSync && local(lastSync, d.tz).day === l.day;       // déjà noté aujourd'hui
     if (!done) { kinds.push("note"); patch.lastNote = l.day; }
   }
+  // la veille d'une dépense récurrente : d.rec liste les jours prévus, écrits par l'appli
+  if (d.rec && l.h >= REC_H && l.h < DAY_END && d.lastRec !== l.day && String(d.rec).split(",").includes(lendemain(l.day))) { kinds.push("rec"); patch.lastRec = l.day; }
   if (d.shared && l.h >= DAY_START && l.h < DAY_END && now - (+d.lastShared || 0) >= H) {
     const sent = pairs(d.sent), fresh = shares.filter(s => s.by && s.by !== uid && s.updateTime !== sent[s.sid] && !vu.has(s.sid + "=" + s.updateTime));
     if (fresh.length) {

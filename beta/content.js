@@ -22,7 +22,7 @@ window.RAT_CONTENT.fr = {
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
       ["🔒 Verrouillage de l'appli", "Visage, empreinte, code de l'appareil ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
-      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire et vos choix, effacés quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
+      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant). Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
@@ -68,7 +68,8 @@ window.RAT_CONTENT.fr = {
     { i: "🔁", v: "recurrentes-2", t: "Opérations récurrentes", p: [
       "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, puis touchez <b>« Récurrentes »</b> en haut (tous les mois, semaines ou ans). Choisissez d'abord un compte avec sa pastille pour ne voir que les siens.",
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>3 prochains jours</b> s'affichent déjà dans Opérations (« solde à venir »). Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
-      "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé."] },
+      "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé.",
+      "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Dépenses récurrentes</b>."] },
     { i: "🎯", v: "budgets-2", t: "Budgets et catégories", p: [
       "Dans l'onglet <b>Opérations</b>, touchez <b>« Budgets »</b> en haut : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
@@ -111,7 +112,7 @@ window.RAT_CONTENT.fr = {
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
-      "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), ou un <b>message quand un compte partagé est modifié</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
+      "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, ou un <b>message la veille d'une dépense récurrente</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
     { i: "🧮", v: "outils-3", t: "La boîte à outils", p: [
