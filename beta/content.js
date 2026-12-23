@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   promo: 39.2, presentation: 75.5,
   "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, virements: 26.3, recurrentes: 24.2, budgets: 26.4,
-  suivi: 24.2, "import-export": 26.6, "synchronisation-2": 42.8, securite: 23.5, partage: 28, preferences: 23.8, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, "questions-2": 31.5,
+  suivi: 24.2, "import-export": 26.6, "synchronisation-2": 42.8, securite: 23.5, partage: 28, "preferences-2": 31.7, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, "questions-2": 31.5,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
@@ -105,7 +105,7 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-2", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
