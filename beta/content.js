@@ -2,8 +2,8 @@
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
   promo: 39.2, presentation: 75.5,
-  "premiers-pas-2": 33.3, comptes: 26.7, operations: 26.4, "virements-2": 26.3, "recurrentes-2": 24.2, "budgets-2": 26.4,
-  "suivi-2": 24.2, "import-export-2": 26.6, "synchronisation-3": 42.8, "securite-2": 23.5, "partage-2": 28, "preferences-3": 31.7, "outils-3": 24.6, "partage-depenses-2": 46.2, installer: 21.7, "questions-3": 31.5,
+  "premiers-pas-3": 33.3, comptes: 26.7, operations: 26.4, "virements-2": 26.3, "recurrentes-2": 24.2, "budgets-2": 26.4,
+  "suivi-3": 24.2, "import-export-3": 26.6, "synchronisation-4": 42.8, "securite-3": 23.5, "partage-3": 28, "preferences-4": 31.7, "outils-3": 24.6, "partage-depenses-2": 46.2, installer: 21.7, "questions-4": 31.5,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
@@ -31,7 +31,7 @@ window.RAT_CONTENT.fr = {
     ver: "Version"
   },
   tuto: [
-    { i: "🚀", v: "premiers-pas-2", t: "Premiers pas", p: [
+    { i: "🚀", v: "premiers-pas-3", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
       "<b>Un rappel le soir ?</b> L'appli vous propose de vous rappeler vers 19 h de noter vos dépenses : touchez <b>« Activer »</b>, puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.",
@@ -75,30 +75,30 @@ window.RAT_CONTENT.fr = {
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; catégories</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
-    { i: "📊", v: "suivi-2", t: "Suivi et graphiques", p: [
+    { i: "📊", v: "suivi-3", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "La période affichée se change dans Réglages › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
       "Le <b>jour de début de période</b> se règle dans Réglages › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
-    { i: "📥", v: "import-export-2", t: "Import, export et sauvegardes", p: [
+    { i: "📥", v: "import-export-3", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Import & export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes)."] },
-    { i: "☁️", v: "synchronisation-3", t: "Compte et synchronisation", p: [
+    { i: "☁️", v: "synchronisation-4", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
       "<b>Après 6 mois sans connexion</b>, le compte est supprimé du serveur. Un e-mail vous prévient chaque semaine pendant le dernier mois : il suffit d'ouvrir l'appli et de vous connecter pour le garder.",
       "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
-    { i: "🔒", v: "securite-2", t: "Sécurité", p: [
+    { i: "🔒", v: "securite-3", t: "Sécurité", p: [
       "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
-    { i: "👥", v: "partage-2", t: "Partager un compte", p: [
+    { i: "👥", v: "partage-3", t: "Partager un compte", p: [
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
@@ -106,7 +106,7 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-3", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-4", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
@@ -138,7 +138,7 @@ window.RAT_CONTENT.fr = {
       "<b>Avec Safari :</b> ouvrez le site, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Avec Chrome (Android) :</b> ouvrez le site, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Ouvrez ensuite toujours l'appli depuis son icône. Supprimer l'icône ou vider les données du navigateur efface les données de l'appareil : elles restent toutefois dans votre compte, tant que vous vous connectez au moins une fois tous les 6 mois."] },
-    { i: "❓", v: "questions-3", t: "Questions fréquentes", p: [
+    { i: "❓", v: "questions-4", t: "Questions fréquentes", p: [
       "<b>L'appli n'affiche pas la dernière version.</b> Attendez une ou deux minutes, fermez-la complètement et rouvrez-la deux fois.",
       "<b>Mes données ont disparu de l'appareil.</b> Reconnectez-vous : elles reviennent depuis votre compte, sauf s'il a été supprimé après 6 mois sans connexion.",
       "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Mon compte › Code de récupération.",
