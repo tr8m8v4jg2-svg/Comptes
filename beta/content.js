@@ -2,7 +2,7 @@
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
   promo: 39.2, presentation: 75.5,
-  "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, "virements-2": 26.3, "recurrentes-2": 24.2, "budgets-2": 26.4,
+  "premiers-pas-2": 33.3, comptes: 26.7, operations: 26.4, "virements-2": 26.3, "recurrentes-2": 24.2, "budgets-2": 26.4,
   "suivi-2": 24.2, "import-export-2": 26.6, "synchronisation-3": 42.8, "securite-2": 23.5, "partage-2": 28, "preferences-3": 31.7, "outils-3": 24.6, "partage-depenses-2": 46.2, installer: 21.7, "questions-3": 31.5,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -31,7 +31,7 @@ window.RAT_CONTENT.fr = {
     ver: "Version"
   },
   tuto: [
-    { i: "🚀", v: "premiers-pas", t: "Premiers pas", p: [
+    { i: "🚀", v: "premiers-pas-2", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
       "<b>Un rappel le soir ?</b> L'appli vous propose de vous rappeler vers 19 h de noter vos dépenses : touchez <b>« Activer »</b>, puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.",
