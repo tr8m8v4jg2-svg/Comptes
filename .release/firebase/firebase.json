@@ -1,0 +1,4 @@
+{
+  "firestore": { "indexes": "firestore.indexes.json" },
+  "functions": [{ "source": "functions", "codebase": "default", "ignore": ["node_modules", "*.test.js", ".git"] }]
+}

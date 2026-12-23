@@ -736,7 +736,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122315";
+const APP_VERSION = "0.26122316";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -4097,7 +4097,7 @@ setTimeout(visitPing, 6000);
 
 /* ===================== Notifications =====================
    Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
-   L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
+   L'envoi est fait par .release/firebase/functions/envoi.js : `du` = "0" lui demande de relire cet appareil. Il ne connaît ni soldes ni budgets (tout est chiffré) :
    seulement la date de la dernière synchronisation, celle de la dernière modification d'un partage et, si la personne
    demande ce rappel, les jours de ses prochaines dépenses récurrentes (ni nom, ni montant, ni nombre). */
 const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
@@ -4125,9 +4125,9 @@ async function pushSub() { const reg = await navigator.serviceWorker.getRegistra
 async function pushSave(p) {                                                 // appareil + choix : seuls ces champs sont écrits, ceux du programme d'envoi restent
   const m = await fbToken(syncMetaLoad()), sub = await pushSub(); if (!sub) throw new Error("Notifications refusées par l'appareil.");
   const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), sv = v => ({ stringValue: String(v || "") });
-  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec) };
+  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec), du: sv("0") };
   await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) } }]);
-  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec });
+  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec, du: 1 });
 }
 async function pushDrop() {                                                  // oublie l'abonnement de cet appareil ; le serveur efface les adresses mortes
   pushSet(null); try { const s = pushOk() && await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
@@ -4144,13 +4144,14 @@ async function pushWipe(m) {                                                 // 
 async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié, et les échéances ont pu changer
   const p = pushGet(); if (!p || !(p.shared || p.rec) || p.uid !== m.uid) return;
   const vu = pushVu(), rec = pushRec(p); if (vu === p.vu && rec === (p.recSent || "")) return;
-  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu }, rec: { stringValue: rec } } }, updateMask: { fieldPaths: ["vu", "rec"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec }); } catch (e) {}
+  const fields = { vu: { stringValue: vu }, ...(rec !== (p.recSent || "") ? { rec: { stringValue: rec }, du: { stringValue: "0" } } : {}) };
+  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec }); } catch (e) {}
 }
 // À l'ouverture : l'adresse d'envoi peut avoir changé, ou l'autorisation avoir été retirée dans les réglages du téléphone
 async function pushCheck() {
   const p = pushGet(), m = syncMetaLoad(); if (!p || !m || !m.uid || gated || !pushOk() || navigator.onLine === false) return;
   if (Notification.permission !== "granted" || p.uid !== m.uid) return pushOff();
-  try { const s = await pushSub(); if (!s) await pushSubscribe(await pushKeyLoad()); if (!s || s.endpoint !== p.ep) await pushSave(p); } catch (e) {}
+  try { const s = await pushSub(); if (!s) await pushSubscribe(await pushKeyLoad()); if (!s || s.endpoint !== p.ep || !p.du) await pushSave(p); } catch (e) {}
 }
 async function pushSubscribe(key) {
   const reg = await navigator.serviceWorker.ready, raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));

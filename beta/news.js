@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122315",
+  id: "0.26122316",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Les écrans sont plus légers : les explications sont cachées derrière un petit rond « i ». Touchez-le pour lire l'explication, touchez-le encore pour la refermer.",
