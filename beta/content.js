@@ -109,6 +109,7 @@ window.RAT_CONTENT.fr = {
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
+      "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
       "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), ou un <b>message quand un compte partagé est modifié</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
       "L'appli est en <b>français et en euros</b>.",
       "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },

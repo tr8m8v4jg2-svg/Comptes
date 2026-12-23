@@ -722,7 +722,11 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122311";
+const APP_VERSION = "0.26122312";
+let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
+function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
+function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
+window.ratI = ratI; window.ratIx = ratIx;
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -825,23 +829,21 @@ function interestInfo(a, bal, d = new Date()) {
 }
 function interestHtml(a, bal) {
   const g = interestInfo(a, bal);
-  return `<div class="goal interets"><div class="fc-line"><b>Intérêts</b><label class="ratein">Taux annuel <input type="text" inputmode="decimal" autocomplete="off" data-rate="${a.id}" value="${g.rate ? String(g.rate).replace(".", ",") : ""}" placeholder="ex. 1,7"> %</label></div>` +
+  return `<div class="goal interets"><div class="fc-line"><b>Intérêts ${ratI("int-" + a.id)}</b><label class="ratein">Taux annuel <input type="text" inputmode="decimal" autocomplete="off" data-rate="${a.id}" value="${g.rate ? String(g.rate).replace(".", ",") : ""}" placeholder="ex. 1,7"> %</label></div>` + ratIx("int-" + a.id, g.rate ? "Estimation sur le solde actuel, sans nouveau versement ni retrait." : "Renseignez le taux de votre compte (ex. 1,7 %) pour voir les intérêts estimés mois par mois jusqu'à la fin de l'année.") +
     (g.rate ? g.rows.map(r => `<div class="fc-line muted"><span style="text-transform:capitalize">${r.label}</span><span>+${eur(r.it)} <small>cumulé ${eur(r.cum)}</small></span></div>`).join("") +
       `<div class="fc-line goalmo"><span>Intérêts d'ici le 31 décembre</span><b>${eur(g.total)}</b></div>
        <div class="fc-line sub"><span>Solde estimé au 31 décembre</span><span>${eur(g.end)}</span></div>
-       <div class="fc-line muted"><span>Sur 12 mois à ce solde</span><span>${eur(g.year)}</span></div>
-       <p class="muted small">Estimation sur le solde actuel, sans nouveau versement ni retrait.</p>`
-     : `<p class="muted small">Renseignez le taux de votre compte (ex. 1,7 %) pour voir les intérêts estimés mois par mois jusqu'à la fin de l'année.</p>`) + `</div>`;
+       <div class="fc-line muted"><span>Sur 12 mois à ce solde</span><span>${eur(g.year)}</span></div>` : "") + `</div>`;
 }
 function goalHtml(a, bal) {
   if (a.kind !== "epargne") return "";
   const ps = projectsOf(a).map(p => ({ p, g: projInfo(a, p, bal) })), tot = round2(ps.reduce((s, x) => s + x.g.monthly, 0));
-  return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` +
+  return `<div class="goal projets"><div class="fc-line"><b>Projets d'épargne ${ratI("proj-" + a.id)}</b><button type="button" class="linkbtn" data-proj-add="${a.id}">+ Projet</button></div>` + ratIx("proj-" + a.id, "Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.") +
     (ps.length ? ps.map(({ p, g }) => `<div class="proj${g.target > 0 && g.left <= 0 ? " done" : ""}" data-proj-edit="${esc(p.id)}"><div class="fc-line"><span class="pn" data-notr>${esc(p.name)}</span><span>${eur(g.target)}</span></div>
       <div class="bar goalbar"><i style="width:${g.pct}%;background:hsl(${Math.round(Math.max(0, Math.min(100, g.pct)) * 1.2)},68%,42%)"></i></div>
       <div class="fc-line muted"><span>${eur(g.saved)} ${p.follow ? "sur le compte" : "de côté"} · ${Math.round(g.pct)} %</span><span>au ${fmtDate(g.date)}</span></div>
       ${g.left <= 0 ? `<div class="fc-line goalmo"><span>🎉 <b>Projet atteint, bravo !</b></span></div>` : g.over ? `<div class="fc-line goalmo"><span>Date dépassée : modifiez le projet</span></div>` : `<div class="fc-line goalmo"><span>À épargner par mois (${g.months} mois)</span><b>${eur(g.monthly)}</b></div>`}</div>`).join("") + (ps.length > 1 ? `<div class="fc-line goalmo tot"><span>Total par mois, tous projets</span><b>${eur(tot)}</b></div>` : "")
-    : `<p class="muted small">Ajoutez un projet (ex. vacances, voiture) avec son montant et sa date : l'appli calcule combien mettre de côté chaque mois.</p>`) + `</div>`;
+    : "") + `</div>`;
 }
 const heroIds = () => {                                                            // comptes de la carte « Reste à dépenser » (réglage de l'appareil ; vide = tous)
   try { const v = JSON.parse(localStorage.getItem("rat-hero") || "null"), ok = Array.isArray(v) ? v.filter(id => state.accounts.some(a => a.id === id)) : []; return ok.length ? ok : null; } catch (_) { return null; }
@@ -934,7 +936,7 @@ function renderSavings() {
   const root = $("#sav-root"); if (!root) return;
   const sv = state.accounts.filter(a => a.kind === "epargne"), t0 = today();
   if (!sv.length) {
-    root.innerHTML = `<h2>Épargne</h2><p class="muted">Suivez votre épargne : solde, intérêts mois par mois et projets (vacances, voiture…) avec la somme à mettre de côté chaque mois.</p><div class="row"><button class="btn" type="button" data-sav-new>+ Créer un compte épargne</button></div>`;
+    root.innerHTML = `<h2>Épargne ${ratI("sav")}</h2>${ratIx("sav", "Suivez votre épargne : solde, intérêts mois par mois et projets (vacances, voiture…) avec la somme à mettre de côté chaque mois.")}<div class="row"><button class="btn" type="button" data-sav-new>+ Créer un compte épargne</button></div>`;
     return;
   }
   const bal = a => accountBalance(state, a.id, t0), tot = round2(sv.reduce((s, a) => s + bal(a), 0));
@@ -1302,7 +1304,7 @@ function renderBudgets() {
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
       ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
-      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget <small>(indication, ce n'est pas un budget)</small></span><b class="hors-amt">${eur(round2(hors))}</b></div><div class="muted small">Dépenses sans budget et dépassements des budgets (classés ici automatiquement)</div>${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${nd > 0 ? `<button type="button" class="chip-f nb nd" data-assoc="${acc.id}"><span data-notr>${esc(NOCAT)} ${eur(nd)}</span> <b>Associer ›</b></button>` : ""}${nobud.map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>${nd > 0 || nobud.length ? `<small class="muted">${nd > 0 ? "Touchez « À définir » pour associer ces dépenses à un de vos budgets." : ""}${nd > 0 && nobud.length ? " " : ""}${nobud.length ? "Touchez une catégorie sans budget pour lui en fixer un." : ""}</small>` : ""}` : ""}</div></div>
+      <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget ${ratI("hors-" + acc.id)}</span><b class="hors-amt">${eur(round2(hors))}</b></div>${ratIx("hors-" + acc.id, "Ce n'est pas un budget, seulement une indication : les dépenses sans budget et les dépassements, classés ici automatiquement." + (nd > 0 ? " Touchez « À définir » pour associer ces dépenses à un de vos budgets." : "") + (nobud.length ? " Touchez une catégorie sans budget pour lui en fixer un." : ""))}${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${nd > 0 ? `<button type="button" class="chip-f nb nd" data-assoc="${acc.id}"><span data-notr>${esc(NOCAT)} ${eur(nd)}</span> <b>Associer ›</b></button>` : ""}${nobud.map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>` : ""}</div></div>
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
@@ -1353,10 +1355,10 @@ function renderHome() {
   let nT = 0; try { const tp = JSON.parse(localStorage.getItem("rat-tools") || "null"); nT = tp && Array.isArray(tp.on) ? tp.on.length : 3; } catch (_) { nT = 3; }
   set("home-tools-sub", nT + " outil" + (nT > 1 ? "s" : "") + " affiché" + (nT > 1 ? "s" : ""));
   const nS = shGet().length;
-  set("home-share-sub", nS ? nS + " compte" + (nS > 1 ? "s" : "") + " partagé" + (nS > 1 ? "s" : "") : "Partager un compte, rejoindre");
+  set("home-share-sub", nS ? nS + " compte" + (nS > 1 ? "s" : "") + " partagé" + (nS > 1 ? "s" : "") : "");
   const last = +lsGet("rat-last-backup") || 0, ec = encCfg(), days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   set("home-bk-sub", "Dernier fichier : " + (last ? (days ? "il y a " + days + " j" : "aujourd'hui") : "jamais") + (ec && ec.on ? " · chiffré" : ""));
-  set("home-imp-sub", state.settings && state.settings.lastImport ? "Dernier import annulable" : "Relevé CSV de la banque, export");
+  set("home-imp-sub", state.settings && state.settings.lastImport ? "Dernier import annulable" : "");
   const lc = lockCfg();
   set("home-lock-sub", !lc ? "Désactivé" : lc.mode === "bio" ? "Visage, empreinte ou code de l'appareil" : "Code propre à l'appli");
   } catch (_) {}
@@ -1442,7 +1444,7 @@ $("#inv-send").onclick = async () => {
 };
 function renderTuto() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).tuto;
-  $("#tuto-body").innerHTML = `<p class="muted small" style="margin-top:0">${window.ratTr ? window.ratTr("Touchez une rubrique pour la déplier.") : "Touchez une rubrique pour la déplier."}</p>` + (ratVideo.has("presentation") ? `<details class="acc tuto"><summary>🎬 Le tour de l'appli en vidéo</summary><div class="accbody">${ratVideo.html("presentation", "découvrir Rat d'Or")}</div></details>` : "") + c.filter(s => !s.beta || isBeta()).map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.v ? ratVideo.html(s.v, s.t) : ""}${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
+  $("#tuto-body").innerHTML = (ratVideo.has("presentation") ? `<details class="acc tuto"><summary>🎬 Le tour de l'appli en vidéo</summary><div class="accbody">${ratVideo.html("presentation", "découvrir Rat d'Or")}</div></details>` : "") + c.filter(s => !s.beta || isBeta()).map(s => `<details class="acc tuto"><summary>${s.i} ${s.t}</summary><div class="accbody">${s.v ? ratVideo.html(s.v, s.t) : ""}${s.p.map(x => `<p>${x}</p>`).join("")}</div></details>`).join("");
 }
 function renderAbout() {
   const c = (window.RAT_CONTENT[curLang()] || window.RAT_CONTENT.fr).about;
@@ -3918,10 +3920,26 @@ setTimeout(() => { if (!gated) bugAdminLoad(); }, 3500);
   const release = () => { if (!cur) return; const el = cur, t = t0; cur = null; setTimeout(() => { if (cur !== el) el.classList.remove("pressed"); }, Math.max(0, 150 - (Date.now() - t))); };   // chaque bouton a son délai : plusieurs touches rapides de la calculette
   document.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
-    const el = e.target.closest && e.target.closest(SEL); if (!el || el.matches("input,textarea,select")) return;
+    const el = e.target.closest && !e.target.closest(".ibx") && e.target.closest(SEL); if (!el || el.matches("input,textarea,select")) return;
     release(); cur = el; t0 = Date.now(); el.classList.add("pressed");
   }, { passive: true });
   ["pointerup", "pointercancel", "pointerleave", "dragstart", "scroll"].forEach(n => document.addEventListener(n, release, { passive: true, capture: n === "scroll" }));
+})();
+
+/* ===================== Explications cachées derrière un rond « i » =====================
+   Dans la page : <span class="ib" data-ib="x">i</span> à côté du titre, et <span class="ibx" id="ib-x" hidden> pour le texte. Dans le code : ratI("x") et ratIx("x", texte).
+   Un seul texte ouvert à la fois ; il se referme quand on quitte l'écran. Un avertissement (suppression, code à garder) ne se cache jamais. */
+(function () {
+  const show = (id, on) => { const x = document.getElementById("ib-" + id); if (x) x.hidden = !on; document.querySelectorAll(`[data-ib="${id}"]`).forEach(b => b.setAttribute("aria-expanded", String(on))); };
+  const set = id => { if (ibOpen && ibOpen !== id) show(ibOpen, false); ibOpen = id; if (id) show(id, true); };
+  const tap = b => set(ibOpen === b.dataset.ib ? "" : b.dataset.ib);
+  // en premier (capture) : toucher le « i » ou son texte ne doit pas actionner la ligne qui le contient
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".ib"), x = b || e.target.closest(".ibx");
+    if (x && !(!b && e.target.closest("a"))) { e.preventDefault(); e.stopPropagation(); if (b) tap(b); return; }
+    if (ibOpen) setTimeout(() => { const o = document.getElementById("ib-" + ibOpen); if (ibOpen && !(o && o.getClientRects().length)) set(""); }, 0);
+  }, true);
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".ib")) { e.preventDefault(); e.stopPropagation(); tap(e.target); } }, true);
 })();
 
 /* ===================== Vidéos ===================== */

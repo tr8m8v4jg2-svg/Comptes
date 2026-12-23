@@ -139,8 +139,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <ul id="tx-list" class="tx-list"></ul>
     <div id="tx-pager" class="pager" hidden></div>
     <div id="ops-bud">
-    <h3 class="bud-h">Budget de la période</h3>
-    <p class="muted">Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</p>
+    <h3 class="bud-h">Budget de la période <span class="ib" role="button" tabindex="0" data-ib="bud" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-bud" hidden>Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</span>
     <div id="budget-alert" class="alert" hidden></div>
     <ul id="budget-alert-list" class="alert-list" hidden></ul>
     <div id="aclasser-box" class="aclasser-box" hidden></div>
@@ -148,7 +147,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <button type="button" class="btn ghost cat-link" id="cat-go">🏷️ Gérer les catégories <span class="state" id="cat-count-b"></span></button>
     </div>
     <div id="ops-rec">
-    <p class="muted">Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</p>
+    <h3 class="bud-h">Opérations récurrentes <span class="ib" role="button" tabindex="0" data-ib="recs" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-recs" hidden>Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</span>
     <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
     <ul id="rec-list" class="tx-list"></ul>
@@ -175,20 +174,20 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </div>
       <h3 class="sgrp">Mes données</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Comptes partagés</b><small id="home-share-sub">Partager un compte, rejoindre</small></span></button>
+        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Comptes partagés</b><small id="home-share-sub"></small></span></button>
         <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Sauvegardes</b><small id="home-bk-sub">Copies, fichier, chiffrement</small></span></button>
-        <button type="button" class="srow" data-go="import"><i class="sic" style="background:#4b6f64">📥</i><span><b>Import &amp; export</b><small id="home-imp-sub">Relevé CSV de la banque, export</small></span></button>
+        <button type="button" class="srow" data-go="import"><i class="sic" style="background:#4b6f64">📥</i><span><b>Import &amp; export</b><small id="home-imp-sub"></small></span></button>
       </div>
       <h3 class="sgrp">Sécurité</h3>
       <div class="scard">
         <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Verrouillage de l'appli</b><small id="home-lock-sub">Visage, empreinte ou code</small></span></button>
-        <button type="button" class="srow" data-go="confid"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Confidentialité</b><small id="home-conf-sub">Comment vos données sont protégées</small></span></button>
+        <button type="button" class="srow" data-go="confid"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Confidentialité</b></span></button>
       </div>
       <h3 class="sgrp">Aide</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel &amp; guide</b><small id="home-tuto-sub">Chaque fonction expliquée</small></span></button>
-        <button type="button" class="srow" data-go="bug"><i class="sic" style="background:#d9822b">🐞</i><span><b>Signaler un problème</b><small id="home-bug-sub">Bug d'affichage, compte, autre</small></span></button>
-        <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter un proche</b><small id="home-inv-sub">Envoyer le lien par SMS</small></span></button>
+        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel &amp; guide</b></span></button>
+        <button type="button" class="srow" data-go="bug"><i class="sic" style="background:#d9822b">🐞</i><span><b>Signaler un problème</b></span></button>
+        <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter un proche</b></span></button>
         <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
       </div>
 <h3 class="sgrp" id="home-dev-h" hidden>Développeur</h3>
@@ -197,7 +196,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div class="spane" data-pane="compte" hidden>
 <span class="state" id="acct-state" hidden></span>
     <div id="acct-off">
-      <p class="muted small" style="margin-top:0">Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</p>
+      <h3 class="sgrp" style="margin-top:0">Connexion <span class="ib" role="button" tabindex="0" data-ib="login" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-login" hidden>Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</span>
       <div class="panel" id="acct-gone" style="margin-bottom:12px" hidden><p style="margin:0"><b>Votre compte en ligne a été supprimé.</b><br><span class="muted small">Les données de cet appareil sont toujours là. Pour les synchroniser de nouveau, touchez « Créer un compte » avec la même adresse : <b id="acct-gone-mail" data-notr></b></span></p></div>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
       <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
@@ -209,62 +208,54 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div id="acct-on" hidden>
       <div class="panel"><p id="acct-status" style="margin:0"></p></div>
       <div class="scard" style="margin-top:10px">
-        <label class="tgrow"><span><b>Rester connecté</b><small>Sinon, le mot de passe est demandé à chaque ouverture de l'appli</small></span><input type="checkbox" class="tg" id="acct-stay"></label>
+        <label class="tgrow"><span><b>Rester connecté <span class="ib" role="button" tabindex="0" data-ib="stay" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="acct-stay"><span class="ibx" id="ib-stay" hidden>Sinon, le mot de passe est demandé à chaque ouverture de l'appli.</span></label>
         <button type="button" class="srow" id="acct-sync"><span><b>Synchroniser maintenant</b></span></button>
       </div>
       <div id="sec-acct" hidden>
-        <h3 class="sgrp">Sécurité du compte</h3>
+        <h3 class="sgrp">Sécurité du compte <span class="ib" role="button" tabindex="0" data-ib="acsec" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-acsec" hidden>Le mot de passe protège l'accès à votre compte. Le code de récupération permet de retrouver vos données chiffrées si vous l'oubliez : touchez-le pour en créer un nouveau.</span>
         <div class="scard">
           <button type="button" class="srow" id="acct-pw"><i class="sic" style="background:#d94f4f">🔑</i><span><b>Changer le mot de passe</b></span></button>
-          <button type="button" class="srow" id="acct-newrec"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Code de récupération</b><small>En créer un nouveau</small></span></button>
+          <button type="button" class="srow" id="acct-newrec"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Code de récupération</b></span></button>
         </div>
-        <p class="shint">Le mot de passe protège l'accès à votre compte. Le code de récupération permet de retrouver vos données chiffrées si vous l'oubliez.</p>
       </div>
       <div class="scard" style="margin-top:22px"><button type="button" class="srow red" id="acct-out"><span><b>Se déconnecter</b></span></button><button type="button" class="srow red" id="acct-del"><span><b>Supprimer mon compte</b><small>Efface votre compte et vos données en ligne</small></span></button></div>
       <p class="shint">Un compte sans connexion pendant 6 mois est supprimé du serveur. Vous recevez un e-mail par semaine pendant le dernier mois.</p>
     </div>
     </div>
     <div class="spane" data-pane="periode" hidden>
-      <h3 class="sgrp">Période affichée</h3>
-      <p class="shint" style="margin:0 6px 8px">Dans l'accueil, les opérations et les budgets.</p>
+      <h3 class="sgrp">Période affichée <span class="ib" role="button" tabindex="0" data-ib="per" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-per" hidden>La période montrée dans l'accueil, les opérations et les budgets.</span>
     <div class="period" id="period-bar">
       <button id="p-prev" aria-label="Période précédente">‹</button>
       <div class="p-mid"><b id="p-label"></b><small id="p-range"></small><button id="p-now" class="linkbtn" hidden>Revenir à la période en cours</button><button id="p-custom" class="linkbtn" type="button">Choisir des dates libres…</button></div>
       <button id="p-next" aria-label="Période suivante">›</button>
     </div>
       <h3 class="sgrp">Début de la période</h3>
-      <div class="scard"><label class="vrow"><span><b>Jour de début</b></span><input type="number" id="in-period-start" min="1" max="28" inputmode="numeric" class="vin"></label></div>
-      <p class="shint">1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</p>
+      <div class="scard"><label class="vrow"><span><b>Jour de début <span class="ib" role="button" tabindex="0" data-ib="start" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="number" id="in-period-start" min="1" max="28" inputmode="numeric" class="vin"><span class="ibx" id="ib-start" hidden>1 = mois civil. Mettez le jour de votre paie (ex. 27) : la période de décembre ira alors du 27 novembre au 26 décembre.</span></label></div>
     </div>
     <div class="spane" data-pane="affichage" hidden>
       <h3 class="sgrp">Écran</h3>
-      <div class="scard"><label class="vrow"><span><b>Appareil</b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select></label></div>
-      <p class="shint"><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</p>
+      <div class="scard"><label class="vrow"><span><b>Appareil <span class="ib" role="button" tabindex="0" data-ib="dev" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select><span class="ibx" id="ib-dev" hidden><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</span></label></div>
       <h3 class="sgrp">Solde en haut de l'écran</h3>
       <div class="scard">
-        <label class="tgrow"><span><b>Masquer les montants</b><small>Mode discret : aussi avec l'œil, à côté du solde total</small></span><input type="checkbox" class="tg" id="in-discreet"></label>
+        <label class="tgrow"><span><b>Masquer les montants <span class="ib" role="button" tabindex="0" data-ib="disc" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-discreet"><span class="ibx" id="ib-disc" hidden>Mode discret : aussi avec l'œil, à côté du solde total.</span></label>
         <button type="button" class="srow" id="go-total"><span><b>Comptes du solde total</b></span><em class="sval" id="total-val"></em></button>
       </div>
       <h3 class="sgrp">Accueil</h3>
       <div class="scard">
-        <button type="button" class="srow" id="go-hero"><span><b>Carte « Reste à dépenser »</b><small>Comptes pris en compte</small></span><em class="sval" id="hero-val"></em></button>
+        <button type="button" class="srow" id="go-hero"><span><b>Carte « Reste à dépenser » <span class="ib" role="button" tabindex="0" data-ib="hero" aria-expanded="false" aria-label="Explication">i</span></b></span><em class="sval" id="hero-val"></em><span class="ibx" id="ib-hero" hidden>Choisissez les comptes pris en compte dans la carte verte de l'accueil.</span></button>
       </div>
     </div>
     <div class="spane" data-pane="notif" hidden>
-      <p class="muted small" style="margin-top:0">Rat d'Or peut vous prévenir même quand l'appli est fermée.</p>
       <div class="panel" id="nt-msg" style="margin-bottom:12px" hidden></div>
       <div class="scard">
-        <label class="vrow"><span><b>Noter mes dépenses</b><small>Un rappel vers 19 h</small></span><select id="nt-note" class="vsel"><option value="">Jamais</option><option value="day">Chaque jour</option><option value="week">Le dimanche</option></select></label>
-        <label class="tgrow"><span><b>Comptes partagés</b><small>Quand l'autre personne modifie un compte partagé</small></span><input type="checkbox" class="tg" id="nt-shared"></label>
+        <label class="vrow"><span><b>Noter mes dépenses <span class="ib" role="button" tabindex="0" data-ib="note" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="nt-note" class="vsel"><option value="">Jamais</option><option value="day">Chaque jour</option><option value="week">Le dimanche</option></select><span class="ibx" id="ib-note" hidden>Un rappel vers 19 h, même quand l'appli est fermée. « Chaque jour » : pas de rappel si vous avez déjà noté quelque chose dans la journée. Ce choix vaut pour cet appareil.</span></label>
+        <label class="tgrow"><span><b>Comptes partagés <span class="ib" role="button" tabindex="0" data-ib="ntsh" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-shared"><span class="ibx" id="ib-ntsh" hidden>Un message quand l'autre personne modifie un compte partagé : un par heure au plus, entre 8 h et 22 h, avec parfois un peu de retard. Il ne montre ni montant, ni nom de compte : vos données sont chiffrées, le serveur ne peut pas les lire. Ce choix vaut pour cet appareil.</span></label>
       </div>
-      <p class="shint">« Chaque jour » : pas de rappel si vous avez déjà noté quelque chose dans la journée. Comptes partagés : une notification par heure au plus, entre 8 h et 22 h, avec parfois un peu de retard.</p>
-      <p class="shint">Ce choix vaut pour cet appareil. Les messages ne montrent ni montant, ni nom de compte : vos données sont chiffrées, le serveur ne peut pas les lire.</p>
     </div>
     <div class="spane" data-pane="budgets" hidden>
       <h3 class="sgrp">Comparaison</h3>
-      <div class="scard"><label class="vrow"><span><b>Comparer avec</b></span><select id="in-bud-cmp" class="vsel"><option value="prev">Le mois précédent</option><option value="avg">La moyenne des 3 derniers mois</option></select></label></div>
-      <p class="shint">Sous chaque budget, l'écart de dépense (« ▲ +… € ») est calculé à la même date que la période affichée. Il apparaît après un premier mois complet d'utilisation.</p>
-      <h3 class="sgrp">Catégories <span class="state" id="cat-count"></span></h3>
+      <div class="scard"><label class="vrow"><span><b>Comparer avec <span class="ib" role="button" tabindex="0" data-ib="cmp" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-bud-cmp" class="vsel"><option value="prev">Le mois précédent</option><option value="avg">La moyenne des 3 derniers mois</option></select><span class="ibx" id="ib-cmp" hidden>Sous chaque budget, l'écart de dépense (« ▲ +… € ») est calculé à la même date que la période affichée. Il apparaît après un premier mois complet d'utilisation.</span></label></div>
+      <h3 class="sgrp">Catégories <span class="state" id="cat-count"></span> <span class="ib" role="button" tabindex="0" data-ib="cats" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-cats" hidden>Les budgets eux-mêmes se règlent dans Opérations › Budgets.</span>
       <div class="panel" id="cat-menu">
       <div id="cat-manage" class="chips"></div>
       <form id="form-cat" class="inline-form">
@@ -272,15 +263,14 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button class="btn">Ajouter</button>
       </form>
       </div>
-      <p class="shint">Les budgets eux-mêmes se règlent dans Opérations › Budgets.</p>
     </div>
     <div class="spane" data-pane="outils" hidden>
-      <h3 class="sgrp">Mes outils</h3>
-      <p class="muted small">Cochez les outils à afficher dans l'onglet Outils. Pour changer l'ordre, gardez le doigt appuyé sur un outil, dans l'onglet Outils, puis glissez-le : sa place est mémorisée.</p>
+      <h3 class="sgrp">Mes outils <span class="ib" role="button" tabindex="0" data-ib="tools" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-tools" hidden>Cochez les outils à afficher dans l'onglet Outils. Pour changer l'ordre, gardez le doigt appuyé sur un outil, dans l'onglet Outils, puis glissez-le : sa place est mémorisée.</span>
       <div id="tools-pick"></div>
     </div>
     <div class="spane" data-pane="securite" hidden>
       <div class="panel"><p id="lock-status" style="margin:0"></p></div>
+      <h3 class="sgrp">Choisir un verrouillage <span class="ib" role="button" tabindex="0" data-ib="lock" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-lock" hidden>« La sécurité de l'appareil » est celle de votre téléphone ou tablette : visage, empreinte ou code de déverrouillage. Il n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire.<br>Le verrou masque l'appli. Pour protéger aussi vos fichiers de sauvegarde, chiffrez-les dans <a href="#" data-go="stockage">Sauvegardes</a>.</span>
       <div class="stack" style="margin-top:12px">
         <button class="btn" id="lock-set-bio" type="button">Verrouiller avec la sécurité de l'appareil</button>
         <button class="btn" id="lock-set-pin" type="button">Verrouiller avec un code propre à l'appli</button>
@@ -289,21 +279,18 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
           <button class="btn danger" id="lock-off" type="button">Désactiver le verrouillage</button>
         </div>
       </div>
-      <p class="shint">« La sécurité de l'appareil » est celle de votre téléphone ou tablette : visage, empreinte ou code de déverrouillage. Il n'est demandé qu'à l'ouverture de l'appli, quand elle était fermée : en y revenant depuis une autre appli, vous n'avez rien à refaire.</p>
-      <p class="shint">Le verrou masque l'appli. Pour protéger aussi vos fichiers de sauvegarde, chiffrez-les dans <a href="#" data-go="stockage">Sauvegardes</a>.</p>
     </div>
     <div class="spane" data-pane="confid" hidden>
       <div id="confid-body" data-notr></div>
     </div>
     <div class="spane" data-pane="partage" hidden>
       <div class="scard about-sec">
-        <div class="about-item"><b>🔐 Vos données sont privées</b><p>Elles sont chiffrées sur votre appareil avant d'être envoyées : personne d'autre que vous ne peut les lire, pas même le serveur.</p></div>
-        <div class="about-item"><b>📵 Aucun pistage</b><p>Pas de publicité, pas de revente de données.</p></div>
-        <div class="about-item"><b>👥 Vous décidez de ce qui est partagé</b><p>Rien n'est visible par quelqu'un d'autre sans une action de votre part. Vous pouvez arrêter un partage à tout moment.</p></div>
+        <div class="about-item"><b>🔐 Vos données sont privées <span class="ib" role="button" tabindex="0" data-ib="sh1" aria-expanded="false" aria-label="Explication">i</span></b><span class="ibx" id="ib-sh1" hidden>Elles sont chiffrées sur votre appareil avant d'être envoyées : personne d'autre que vous ne peut les lire, pas même le serveur.</span></div>
+        <div class="about-item"><b>📵 Aucun pistage <span class="ib" role="button" tabindex="0" data-ib="sh2" aria-expanded="false" aria-label="Explication">i</span></b><span class="ibx" id="ib-sh2" hidden>Pas de publicité, pas de revente de données.</span></div>
+        <div class="about-item"><b>👥 Vous décidez du partage <span class="ib" role="button" tabindex="0" data-ib="sh3" aria-expanded="false" aria-label="Explication">i</span></b><span class="ibx" id="ib-sh3" hidden>Rien n'est visible par quelqu'un d'autre sans une action de votre part. Vous pouvez arrêter un partage à tout moment.</span></div>
       </div>
-      <h3 class="sgrp">Compte partagé</h3>
+      <h3 class="sgrp">Compte partagé <span class="ib" role="button" tabindex="0" data-ib="shacc" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-shacc" hidden>Partagez un compte commun (avec votre conjoint, par exemple) : vous pouvez tous les deux l'ajouter, le modifier et le supprimer des opérations. Il reste chiffré de bout en bout, et vos autres comptes restent privés.</span>
       <div class="panel">
-        <p class="muted small" style="margin-top:0">Partagez un compte commun (avec votre conjoint, par exemple) : vous pouvez tous les deux l'ajouter, le modifier et le supprimer des opérations. Il reste chiffré de bout en bout, et vos autres comptes restent privés.</p>
         <div id="share-list"></div>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="share-new" type="button">+ Partager un compte</button>
@@ -313,11 +300,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="inviter" hidden>
       <div class="panel">
-        <p class="muted small" style="margin-top:0">Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur un téléphone ou une tablette. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».</p>
-        <label class="field">Lien de l'appli<input id="inv-url" readonly style="max-width:none"></label>
+        <label class="field">Lien de l'appli <span class="ib" role="button" tabindex="0" data-ib="inv" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-inv" hidden>Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur un téléphone ou une tablette. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».<span id="inv-video-hint" hidden><br>Si l'application choisie n'envoie que la vidéo, sans le lien, touchez « Copier le message » et collez-le juste après.</span></span><input id="inv-url" readonly style="max-width:none"></label>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="inv-video" type="button" hidden>Partager</button>
-          <p class="muted small" id="inv-video-hint" style="margin:0 2px 6px" hidden>Si l'application choisie n'envoie que la vidéo, sans le lien, touchez « Copier le message » et collez-le juste après.</p>
           <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-send" type="button">Autre application…</button>
           <button class="btn ghost" id="inv-copy" type="button">Copier le message</button>
@@ -331,13 +316,12 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="bug" hidden>
       <form class="panel" id="form-bug">
-        <p class="muted small" style="margin-top:0">Vous avez vu un bug ou quelque chose qui ne va pas ? Décrivez-le : les problèmes simples sont corrigés rapidement. <b>N'écrivez aucune information personnelle</b> (mot de passe, montants, noms).</p>
+        <p class="muted small" style="margin-top:0"><b>N'écrivez aucune information personnelle</b> (mot de passe, montants, noms).</p>
         <label class="field">Type de problème<select id="bug-type"><option value="affichage">Affichage</option><option value="compte">Compte / connexion</option><option value="sync">Synchronisation</option><option value="partage">Partage de compte</option><option value="autre">Autre</option></select></label>
-        <label class="field">Que s'est-il passé ?<textarea id="bug-text" rows="5" maxlength="1000" required style="max-width:none;width:100%" placeholder="Ex. : sur l'écran Budgets, le bouton … ne répond pas."></textarea></label>
+        <label class="field">Que s'est-il passé ? <span class="ib" role="button" tabindex="0" data-ib="bug" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-bug" hidden>Décrivez le bug ou ce qui ne va pas : les problèmes simples sont corrigés rapidement. Il faut être connecté à votre compte pour envoyer. Sinon, utilisez « Copier » et transmettez le texte.</span><textarea id="bug-text" rows="5" maxlength="1000" required style="max-width:none;width:100%" placeholder="Ex. : sur l'écran Budgets, le bouton … ne répond pas."></textarea></label>
         <label class="chk"><input type="checkbox" id="bug-tech" checked> Joindre la version de l'appli et le type d'appareil (aucune donnée de comptes)</label>
         <p class="small" id="bug-msg" style="min-height:1.4em"></p>
         <div class="stack"><button type="submit" class="btn" id="bug-ok">Envoyer</button></div>
-        <p class="muted small">Il faut être connecté à votre compte pour envoyer. Sinon, utilisez « Copier » et transmettez le texte.</p>
         <div class="stack"><button type="button" class="btn ghost" id="bug-copy">Copier le texte</button></div>
       </form>
     </div>
@@ -351,24 +335,23 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="stockage" hidden>
     <div class="panel" id="backup-info"></div>
-    <p class="shint">Vos données restent d'abord sur cet appareil. Avec un compte, elles sont aussi synchronisées, chiffrées, entre vos appareils.</p>
       <h3 class="sgrp">Copies automatiques</h3>
-      <div class="scard"><label class="vrow"><span><b>Copie</b><small>Une par jour, gardée 7 jours</small></span><select id="auto-snaps" class="vsel"></select></label>
+      <div class="scard"><label class="vrow"><span><b>Copie <span class="ib" role="button" tabindex="0" data-ib="snap" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="auto-snaps" class="vsel"></select><span class="ibx" id="ib-snap" hidden>Une copie est faite chaque jour et gardée 7 jours.</span></label>
         <button type="button" class="srow" id="btn-restore-snap"><span><b>Restaurer cette copie</b></span></button></div>
-      <h3 class="sgrp">Fichier de sauvegarde</h3>
+      <h3 class="sgrp">Fichier de sauvegarde <span class="ib" role="button" tabindex="0" data-ib="file" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-file" hidden>« Enregistrer » crée un fichier <code>rat-dor-….json</code>, à garder à l'abri. « Restaurer » vous demande ce fichier.</span>
       <div class="scard">
-        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b><small>Un fichier à garder à l'abri</small></span></button>
-        <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Restaurer une sauvegarde</b><small>Fichier rat-dor-….json</small></span><input type="file" id="in-json" accept=".json" hidden></label>
+        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b></span></button>
+        <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Restaurer une sauvegarde</b></span><input type="file" id="in-json" accept=".json" hidden></label>
       </div>
-      <h3 class="sgrp">Chiffrement des fichiers</h3>
+      <h3 class="sgrp">Chiffrement des fichiers <span class="ib" role="button" tabindex="0" data-ib="enc" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-enc" hidden>Les fichiers de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</span>
       <div class="panel"><p id="enc-status" style="margin:0"></p>
         <div class="stack" style="margin-top:10px">
           <button class="btn" id="enc-on" type="button">Activer le chiffrement</button>
           <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
         </div></div>
-      <p class="shint">Les fichiers de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</p>
     <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
+      <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Avec un compte, elles sont aussi synchronisées, chiffrées, entre vos appareils.</p>
+      <p class="muted small">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
       <ol class="steps">
         <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (voir « Installer l'appli » dans le Tutoriel).</li>
         <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde »</b>, puis choisissez où la garder (un dossier de l'appareil ou votre espace en ligne).</li>
@@ -380,14 +363,13 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="scard"><button type="button" class="srow red" id="btn-reset"><span><b>Effacer toutes les données</b><small>Une confirmation est demandée</small></span></button></div>
     </div>
     <div class="spane" data-pane="import" hidden>
-      <h3 class="sgrp">Relevé de la banque</h3>
+      <h3 class="sgrp">Relevé de la banque <span class="ib" role="button" tabindex="0" data-ib="csv" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-csv" hidden>Ajoute les opérations du fichier à vos comptes. Format attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</span>
       <div class="scard">
-        <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Importer un CSV bancaire</b><small>Ajoute les opérations du fichier</small></span><input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
+        <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Importer un CSV bancaire</b></span><input type="file" id="in-csv" accept=".csv,text/csv" hidden></label>
         <button type="button" class="srow" id="btn-undo-import" hidden><span><b>Annuler le dernier import</b></span></button>
       </div>
-      <p class="shint">Format attendu : date;libellé;montant (séparateur ; ou ,). Dates JJ/MM/AAAA ou AAAA-MM-JJ, montant négatif pour une dépense.</p>
-      <h3 class="sgrp">Export</h3>
-      <div class="scard"><button type="button" class="srow" id="btn-export-csv"><i class="sic" style="background:#4b6f64">📊</i><span><b>Exporter les opérations (CSV)</b><small>Pour un tableur (Excel, Numbers…)</small></span></button></div>
+      <h3 class="sgrp">Export <span class="ib" role="button" tabindex="0" data-ib="exp" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-exp" hidden>Un fichier à ouvrir dans un tableur (Excel, Numbers…).</span>
+      <div class="scard"><button type="button" class="srow" id="btn-export-csv"><i class="sic" style="background:#4b6f64">📊</i><span><b>Exporter les opérations (CSV)</b></span></button></div>
     </div>
     <div class="spane" data-pane="tuto" hidden>
       <button class="btn ghost" id="guide-restart" type="button" style="width:100%;margin-bottom:12px">🚀 Relancer le guide de prise en main</button>
@@ -407,8 +389,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 <div class="modal" id="dlg-bulk" hidden>
   <form class="sheet" onsubmit="return false">
-    <h3>Changer de catégorie</h3>
-    <p class="muted small">Toutes les opérations sélectionnées passeront dans la catégorie choisie.</p>
+    <h3>Changer de catégorie <span class="ib" role="button" tabindex="0" data-ib="bulk" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-bulk" hidden>Toutes les opérations sélectionnées passeront dans la catégorie choisie.</span>
     <label class="field">Catégorie <select id="bulk-cat"></select></label>
     <p class="muted small" id="bulk-info"></p>
     <div class="actions"><button type="button" class="btn ghost" id="bulk-cancel">Annuler</button><button type="button" class="btn" id="bulk-ok">Appliquer</button></div>
@@ -458,12 +439,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Modale virement -->
 <div class="modal" id="dlg-vir" hidden>
   <form class="sheet" id="form-vir">
-    <h3 id="vir-title">Virement</h3>
+    <h3><span id="vir-title">Virement</span> <span class="ib" role="button" tabindex="0" data-ib="vir" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-vir" hidden><span id="vir-hint">Entre vos propres comptes : l'argent reste chez vous.</span></span>
     <div class="seg" id="vir-seg">
       <label><input type="radio" name="vtype" value="int" checked><span>⇄ Interne</span></label>
       <label><input type="radio" name="vtype" value="ext"><span>➜ Externe</span></label>
     </div>
-    <p class="muted small vir-hint" id="vir-hint">Entre vos propres comptes : l'argent reste chez vous.</p>
     <label>Montant (<span class="cur">€</span>)<input name="amount" type="text" required inputmode="decimal" autocomplete="off" data-calc="vir-amtcalc"></label>
     <div id="vir-amtcalc" class="amt-calc" hidden></div>
     <label>Libellé<input name="label" required></label>
@@ -521,8 +501,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 <div class="modal" id="dlg-total" hidden>
   <form class="sheet" id="form-total" onsubmit="return false">
-    <h3>Solde total</h3>
-    <p class="muted small">Cochez les comptes à additionner dans le solde affiché en haut de l'écran.</p>
+    <h3>Solde total <span class="ib" role="button" tabindex="0" data-ib="total" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-total" hidden>Cochez les comptes à additionner dans le solde affiché en haut de l'écran.</span>
     <div id="total-list"></div>
     <p style="margin:10px 0 0">Solde total : <b id="total-now"></b></p>
     <div class="actions"><button type="button" class="btn" id="total-close">Terminé</button></div>
@@ -531,8 +510,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 
 <div class="modal" id="dlg-hero" hidden>
   <form class="sheet" onsubmit="return false">
-    <h3>Reste à dépenser</h3>
-    <p class="muted small">Choisissez les comptes pris en compte dans la carte verte de l'accueil : un seul compte (courant, commun…) ou plusieurs.</p>
+    <h3>Reste à dépenser <span class="ib" role="button" tabindex="0" data-ib="rad" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-rad" hidden>Choisissez les comptes pris en compte dans la carte verte de l'accueil : un seul compte (courant, commun…) ou plusieurs.</span>
     <div id="hero-list"></div>
     <div class="actions"><button type="button" class="btn" id="hero-close">Terminé</button></div>
   </form>
@@ -540,8 +518,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 
 <div class="modal" id="dlg-range" hidden>
   <form class="sheet" onsubmit="return false">
-    <h3>Période personnalisée</h3>
-    <p class="muted small">Choisissez la première et la dernière date de la période à afficher.</p>
+    <h3>Période personnalisée <span class="ib" role="button" tabindex="0" data-ib="range" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-range" hidden>Choisissez la première et la dernière date de la période à afficher.</span>
     <label class="field">Du <input type="date" id="rg-from"></label>
     <label class="field">Au <input type="date" id="rg-to"></label>
     <p class="neg small" id="rg-msg"></p>
@@ -578,9 +555,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </select>
     </label>
     <label id="row-rec-day">Jour du mois<input name="day" type="number" min="1" max="31" inputmode="numeric"></label>
-    <label>À partir du<input name="start" type="date" required></label>
+    <label>À partir du <span class="ib" role="button" tabindex="0" data-ib="from" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-from" hidden>Les échéances déjà passées depuis la date de début sont créées tout de suite (par défaut : le 1er du mois, pour compter le salaire déjà reçu). Choisissez une date plus tardive pour ne rien ajouter au passé. Le jour 31 devient le dernier jour des mois plus courts.</span><input name="start" type="date" required></label>
     <label>Jusqu'au (facultatif)<input name="end" type="date"></label>
-    <p class="muted small">Les échéances déjà passées depuis la date de début sont créées tout de suite (par défaut : le 1er du mois, pour compter le salaire déjà reçu). Choisissez une date plus tardive pour ne rien ajouter au passé. Le jour 31 devient le dernier jour des mois plus courts.</p>
     <div class="actions">
       <button type="button" class="btn ghost" id="rec-cancel">Annuler</button>
       <button type="button" class="btn danger" id="rec-delete" hidden>Supprimer</button>
@@ -603,8 +579,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Première ouverture : protéger l'appli ? -->
 <div class="modal" id="dlg-welcome" hidden>
   <div class="sheet">
-    <h3>🔒 Protéger l'ouverture de l'appli ?</h3>
-    <p class="muted small">Vos comptes sont personnels. Vous pouvez demander votre visage, votre empreinte ou le code de votre téléphone ou tablette à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</p>
+    <h3>🔒 Protéger l'ouverture de l'appli ? <span class="ib" role="button" tabindex="0" data-ib="wel" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-wel" hidden>Vos comptes sont personnels. Vous pouvez demander votre visage, votre empreinte ou le code de votre téléphone ou tablette à chaque ouverture. Vous pourrez changer ce choix à tout moment dans Réglages (touchez le logo).</span>
     <div class="stack">
       <button class="btn" id="wl-bio" type="button">Visage, empreinte ou code de l'appareil</button>
       <button class="btn ghost" id="wl-pin" type="button">Un code propre à l'appli</button>
@@ -639,10 +614,10 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <h3 id="proj-title">Nouveau projet</h3>
     <label>Nom du projet<input name="pname" maxlength="40" required placeholder="Ex. Vacances, voiture…"></label>
     <label>Montant à atteindre (<span class="cur">€</span>)<input name="target" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="Ex. 5000"></label>
-    <label>Date à laquelle l'atteindre<input name="pdate" type="date"><small class="muted">Facultatif : sans date, c'est le 31 décembre de cette année.</small></label>
+    <label>Date à laquelle l'atteindre (facultatif) <span class="ib" role="button" tabindex="0" data-ib="pdate" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-pdate" hidden>Sans date, c'est le 31 décembre de cette année.</span><input name="pdate" type="date"></label>
     <label>Déjà mis de côté pour ce projet (<span class="cur">€</span>)<input name="saved" type="number" min="0" step="0.01" inputmode="decimal"></label>
     <p class="muted small" style="margin:0">Solde du compte : <b id="proj-bal"></b> <button type="button" class="linkbtn" id="proj-bal-btn">Utiliser le solde</button></p>
-    <label class="chk" style="margin-top:6px"><input type="checkbox" name="follow"> <span>Suivre le solde du compte<br><small class="muted">Le montant de côté sera toujours le solde du compte, mis à jour à chaque opération. À laisser décoché pour un achat précis (ex. un téléphone à 500 €).</small></span></label>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" name="follow"> <span>Suivre le solde du compte <span class="ib" role="button" tabindex="0" data-ib="follow" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-follow" hidden>Le montant de côté sera toujours le solde du compte, mis à jour à chaque opération. À laisser décoché pour un achat précis (ex. un téléphone à 500 €).</span></span></label>
     <div class="actions"><button type="button" class="btn ghost" id="proj-del" hidden>Supprimer</button><button type="button" class="btn ghost" id="proj-cancel">Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
   </form>
 </div>
@@ -733,9 +708,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
   <form class="sheet" id="form-share-new">
     <h3>Partager un compte</h3>
     <label>Compte à partager<select id="sn-acc"></select></label>
-    <label>Adresse e-mail de l'autre personne<input id="sn-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+    <label>Adresse e-mail de l'autre personne <span class="ib" role="button" tabindex="0" data-ib="mail" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-mail" hidden>Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.</span><input id="sn-email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
     <div id="sn-contacts-box" hidden><p class="muted small" style="margin-bottom:6px">Déjà partagé avec :</p><div id="sn-contacts" class="chips-row"></div></div>
-    <p class="muted small">Cette personne doit avoir son propre compte Rat d'Or, créé avec cette adresse e-mail. Vous recevrez ensuite un code d'invitation à lui transmettre.</p>
     <p class="neg small" id="sn-msg"></p>
     <div class="actions"><button type="button" class="btn ghost" id="sn-cancel">Annuler</button><button type="submit" class="btn" id="sn-ok">Créer l'invitation</button></div>
   </form>
@@ -744,9 +718,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Invitation -->
 <div class="modal" id="dlg-share-invite" hidden>
   <div class="sheet">
-    <h3>Invitation</h3>
+    <h3>Invitation <span class="ib" role="button" tabindex="0" data-ib="invit" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-invit" hidden>Le message contient un lien qui ouvre directement l'appli, et le code en secours. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.</span>
     <p class="muted small">Compte « <span id="si-acc" data-notr></span> » · invité : <b id="si-who" data-notr></b></p>
-    <p class="muted small">Envoyez-lui le message ci-dessous par SMS ou WhatsApp (jamais par e-mail) : il contient un lien qui ouvre directement l'appli, et le code en secours. Il lui faut ce code <b>et</b> son compte pour ouvrir le partage.</p>
+    <p class="muted small">Envoyez ce message par SMS ou WhatsApp, jamais par e-mail.</p>
     <div class="codebox" id="si-code" data-notr></div>
     <div class="stack" style="margin-top:12px">
       <button class="btn" id="si-sms" type="button">💬 Envoyer par SMS</button>
@@ -761,10 +735,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Espace développeur : retours des utilisateurs -->
 <div class="modal" id="dlg-ba-send" hidden>
   <div class="sheet">
-    <h3>Transmettre à Claude</h3>
+    <h3>Transmettre à Claude <span class="ib" role="button" tabindex="0" data-ib="bas" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-bas" hidden>Le projet s'ouvre dans Claude : collez le message dans la discussion et envoyez.</span>
     <p class="muted small">Relisez et retirez toute information personnelle (nom, montant, mot de passe). Les e-mails, téléphones et IBAN reconnus sont déjà masqués.</p>
     <label class="field">Message<textarea id="bs-text" class="ba-ta" rows="10" data-notr></textarea></label>
-    <p class="muted small">Le projet s'ouvre dans Claude : collez le message dans la discussion et envoyez.</p>
     <div class="stack" style="margin-top:12px">
       <a class="btn" id="bs-go" style="text-decoration:none" target="_blank" rel="noopener">Copier et ouvrir Claude</a>
       <button class="btn ghost" id="bs-close" type="button">Annuler</button>
@@ -773,8 +746,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 </div>
 <div class="modal" id="dlg-ba-add" hidden>
   <form class="sheet" id="form-ba-add">
-    <h3>Ajouter un retour reçu</h3>
-    <p class="muted small">Pour une remarque reçue de vive voix, par SMS ou autrement. Elle reste sur cet appareil jusqu'à ce que vous la supprimiez.</p>
+    <h3>Ajouter un retour reçu <span class="ib" role="button" tabindex="0" data-ib="bad" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-bad" hidden>Pour une remarque reçue de vive voix, par SMS ou autrement. Elle reste sur cet appareil jusqu'à ce que vous la supprimiez.</span>
     <label class="field">Type<select id="bd-type"><option value="problème">Problème</option><option value="idée">Idée</option><option value="question">Question</option></select></label>
     <label class="field">Ce que l'utilisateur a dit<textarea id="bd-text" class="ba-ta" rows="5" maxlength="1000" required></textarea></label>
     <div class="stack" style="margin-top:12px">
@@ -799,8 +771,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
   <form class="sheet" id="form-share-join">
     <h3>Rejoindre un partage</h3>
     <p class="muted small" id="sj-info" hidden></p>
-    <label>Code d'invitation<input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
-    <p class="muted small">Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.</p>
+    <label>Code d'invitation <span class="ib" role="button" tabindex="0" data-ib="code" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-code" hidden>Vous avez reçu ce code de la personne qui partage le compte. Il ne fonctionne que si elle a invité l'adresse e-mail de votre compte.</span><input id="sj-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"></label>
     <p class="neg small" id="sj-msg"></p>
     <div class="actions"><button type="button" class="btn ghost" id="sj-cancel">Annuler</button><button type="submit" class="btn" id="sj-ok">Rejoindre</button></div>
   </form>

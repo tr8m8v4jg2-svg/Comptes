@@ -1,9 +1,10 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122311",
+  id: "0.26122312",
   title: "Rat d'Or a été mis à jour",
   items: [
+    "Les écrans sont plus légers : les explications sont cachées derrière un petit rond « i ». Touchez-le pour lire l'explication, touchez-le encore pour la refermer.",
     "Rat d'Or peut vous prévenir quand l'appli est fermée : touchez le rat, puis Notifications. Au choix, un rappel pour noter vos dépenses, ou un message quand un compte partagé est modifié.",
     "Photographiez votre ticket : touchez l'appareil photo à droite du montant, dans une opération ou dans le Partage de dépenses. L'appli remplit le magasin, la date, le total et les articles ; vérifiez, puis enregistrez.",
     "La photo est lue sur votre téléphone ou votre tablette, n'est envoyée à personne et est effacée aussitôt. D'un reçu de carte, seuls le magasin, la date et le total sont repris. La première photo demande internet (environ 25 Mo à télécharger).",
