@@ -169,6 +169,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="scard">
         <button type="button" class="srow" data-go="periode"><i class="sic" style="background:#2f8fd8">📅</i><span><b>Période</b><small id="home-per-sub">Début de la période, dates</small></span></button>
         <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small id="home-aff-sub">Appareil, montants, solde total</small></span></button>
+        <button type="button" class="srow" data-go="notif"><i class="sic" style="background:#2f8fd8">💬</i><span><b>Notifications</b><small id="home-notif-sub">Désactivées</small></span></button>
         <button type="button" class="srow" data-go="budgets"><i class="sic" style="background:#2f8fd8">🎯</i><span><b>Budgets &amp; catégories</b><small id="home-bud-sub">Comparaison, catégories</small></span></button>
         <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small id="home-tools-sub">Choisir mes outils</small></span></button>
       </div>
@@ -248,6 +249,16 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="scard">
         <button type="button" class="srow" id="go-hero"><span><b>Carte « Reste à dépenser »</b><small>Comptes pris en compte</small></span><em class="sval" id="hero-val"></em></button>
       </div>
+    </div>
+    <div class="spane" data-pane="notif" hidden>
+      <p class="muted small" style="margin-top:0">Rat d'Or peut vous prévenir même quand l'appli est fermée.</p>
+      <div class="panel" id="nt-msg" style="margin-bottom:12px" hidden></div>
+      <div class="scard">
+        <label class="vrow"><span><b>Noter mes dépenses</b><small>Un rappel vers 19 h</small></span><select id="nt-note" class="vsel"><option value="">Jamais</option><option value="day">Chaque jour</option><option value="week">Le dimanche</option></select></label>
+        <label class="tgrow"><span><b>Comptes partagés</b><small>Quand l'autre personne modifie un compte partagé</small></span><input type="checkbox" class="tg" id="nt-shared"></label>
+      </div>
+      <p class="shint">« Chaque jour » : pas de rappel si vous avez déjà noté quelque chose dans la journée. Comptes partagés : une notification par heure au plus, entre 8 h et 22 h, avec parfois un peu de retard.</p>
+      <p class="shint">Ce choix vaut pour cet appareil. Les messages ne montrent ni montant, ni nom de compte : vos données sont chiffrées, le serveur ne peut pas les lire.</p>
     </div>
     <div class="spane" data-pane="budgets" hidden>
       <h3 class="sgrp">Comparaison</h3>
