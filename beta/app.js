@@ -722,7 +722,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122309";
+const APP_VERSION = "0.26122310";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -2179,42 +2179,56 @@ function maybeBilan() {
   lsSet("rat-bilan-seen", String(y)); openBilan(y);
 }
 setTimeout(maybeBilan, 2500); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(maybeBilan, 1500); });
-function remindersCompute() {
+// `seen` : clés des rappels déjà montrés aujourd'hui, à laisser de côté. Chaque rappel renvoyé porte ses clés (compte, budget, date…).
+function remindersCompute(seen = []) {
   const t0 = today(), key = periodKey(state, t0), [ps, pe] = periodRange(state, key), out = [];
   const daysLeft = Math.round((new Date(pe + "T12:00:00") - new Date(t0 + "T12:00:00")) / 864e5);
   const sinceStart = Math.round((new Date(t0 + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
   if (daysLeft <= 2 || sinceStart <= 2) {
     const rk = daysLeft <= 2 ? key : shiftPeriod(key, -1), [a, b] = periodRange(state, rk), per = {};
     state.transactions.filter(t => !t.cleared && !t.hidden && t.date >= a && t.date <= b && t.date <= t0).forEach(t => { per[t.account] = (per[t.account] || 0) + 1; });
-    const lines = Object.entries(per).filter(([id]) => state.accounts.some(x => x.id === id));
-    if (lines.length) out.push({ k: "clear", html: `<b>${daysLeft <= 2 ? "Fin de période proche" : "Période terminée"}</b><br>Opérations à pointer avec votre banque.<br>` + lines.map(([id, n]) => `<span data-notr>${esc(accName(id))}</span> : ${n}`).join(" · "), act: "transactions", label: "Voir" });
+    const lines = Object.entries(per).filter(([id]) => state.accounts.some(x => x.id === id) && !seen.includes(`clear|${rk}|${id}`));
+    if (lines.length) out.push({ keys: lines.map(([id]) => `clear|${rk}|${id}`), html: `<b>${daysLeft <= 2 ? "Fin de période proche" : "Période terminée"}</b><br>Opérations à pointer avec votre banque.<br>` + lines.map(([id, n]) => `<span data-notr>${esc(accName(id))}</span> : ${n}`).join(" · "), act: "transactions", label: "Voir" });
   }
   const over = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
     const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, key);
-    for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c]) over.push({ acc: acc.name, c, s: spent[c], l: bud[c] });
+    for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c] && !seen.includes(`bud|${key}|${acc.id}|${c}`)) over.push({ k: `bud|${key}|${acc.id}|${c}`, acc: acc.name, c, s: spent[c], l: bud[c] });
   }
   const hasSav = state.accounts.some(a => a.kind === "epargne");
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
-    const lp = lowPoint(state, acc.id, t0); if (!lp) continue;
-    out.push({ k: "low", html: `<b>⚠️ <span data-notr>${esc(acc.name)}</span> dans le rouge le ${fmtDate(lp.d).slice(0, 5)}</b><br>Après « <span data-notr>${esc(lp.l)}</span> » (${eur(Math.abs(lp.v))}), le solde descend à <b class="neg">${eur(lp.bal)}</b>.`,
+    const lp = lowPoint(state, acc.id, t0); if (!lp || seen.includes(`low|${acc.id}|${lp.d}`)) continue;
+    out.push({ keys: [`low|${acc.id}|${lp.d}`], html: `<b>⚠️ <span data-notr>${esc(acc.name)}</span> dans le rouge le ${fmtDate(lp.d).slice(0, 5)}</b><br>Après « <span data-notr>${esc(lp.l)}</span> » (${eur(Math.abs(lp.v))}), le solde descend à <b class="neg">${eur(lp.bal)}</b>.`,
       act: hasSav ? "vir" : "ops", label: hasSav ? "Virement" : "Voir" });
   }
-  if (over.length) out.push({ k: "bud", html: `<b>${over.length > 1 ? "Budgets dépassés" : "Budget dépassé"}</b><br>` + over.slice(0, 3).map(o => `${esc(o.c)} <span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} / ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
+  if (over.length) out.push({ keys: over.map(o => o.k), html: `<b>${over.length > 1 ? "Budgets dépassés" : "Budget dépassé"}</b><br>` + over.slice(0, 3).map(o => `${esc(o.c)} <span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} / ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
   return out;
 }
+// Montrés une fois par jour, à la première ouverture ; aux ouvertures suivantes, seulement ce qui est nouveau.
+let remindKeys = [];
+const remindSeen = () => { try { const o = JSON.parse(lsGet("rat-remind")); return o && o.d === today() && Array.isArray(o.k) ? o.k : []; } catch (e) { return []; } };
 function renderReminders() {
   const box = $("#reminders"); if (!box) return;
-  if (lsGet("rat-remind") === today() || !state.transactions.length) { box.hidden = true; return; }
-  const list = remindersCompute();
+  const list = state.transactions.length ? remindersCompute(remindSeen()) : [];
+  remindKeys = list.flatMap(r => r.keys);
   box.hidden = !list.length;
   box.innerHTML = list.map(r => `<div class="rm"><div class="rm-t">${r.html}</div><button type="button" class="linkbtn" data-rgo="${r.act}">${r.label}</button></div>`).join("") + `<button type="button" class="linkbtn rm-ok" data-rok>OK</button>`;
+  remindersMark();
 }
+// Un rappel ne compte comme vu que s'il est vraiment à l'écran : Accueil affiché, appli déverrouillée
+function remindersMark() {
+  const R = document.documentElement;
+  if (!remindKeys.length || $("#reminders").hidden || !$("#view-dashboard").classList.contains("active") || document.visibilityState !== "visible" || R.classList.contains("locked") || R.classList.contains("gated")) return;
+  lsSet("rat-remind", JSON.stringify({ d: today(), k: [...new Set([...remindSeen(), ...remindKeys])] }));
+  remindKeys = [];
+}
+new MutationObserver(remindersMark).observe($("#view-dashboard"), { attributes: true, attributeFilter: ["class"] });
+new MutationObserver(remindersMark).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 $("#reminders").addEventListener("click", e => {
   const g = e.target.closest("[data-rgo]"), ok = e.target.closest("[data-rok]");
-  if (ok) { lsSet("rat-remind", today()); $("#reminders").hidden = true; }
+  if (ok) $("#reminders").hidden = true;
   else if (g && g.dataset.rgo === "vir") $("#btn-transfer").click();
   else if (g) { if (g.dataset.rgo === "transactions") { onlyOpen = true; } goTab(g.dataset.rgo === "ops" ? "transactions" : g.dataset.rgo); renderTransactions(); }
 });
@@ -3995,7 +4009,7 @@ if (!hadStored && window.indexedDB) {
 }
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } }
+  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } renderReminders(); }
 });
 
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
