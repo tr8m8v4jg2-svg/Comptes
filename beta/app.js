@@ -138,6 +138,18 @@ function nextOccurrence(rec, today) {
   return o[0] || null;
 }
 
+/* Jours où une dépense récurrente est prévue, de demain à `days` jours : échéances déjà créées (elles ont pu être déplacées ou supprimées), puis suivantes.
+   Un virement entre ses comptes ne compte que s'il est rattaché à un budget, comme dans recurringTotal. */
+function recurringDays(state, today, days) {
+  const from = addDays(today, 1), to = addDays(today, days), res = new Set();
+  for (const t of state.transactions) if (t.recurId && t.amount < 0 && t.date >= from && t.date <= to && (!isTransfer(t) || realCat(t.category))) res.add(t.date);
+  for (const r of state.recurring) {
+    if (r.to ? !realCat(r.category) : r.amount >= 0) continue;
+    for (const d of occurrences(r, r.lastDone && r.lastDone >= from ? addDays(r.lastDone, 1) : from, to)) res.add(d);
+  }
+  return [...res].sort();
+}
+
 // Total des dépenses récurrentes prévues sur la période (échéances déjà passées + à venir)
 function recurringTotal(state, accId, key) {
   const [ps, pe] = periodRange(state, key);
@@ -417,9 +429,11 @@ function shareApply(st, meta, acc, remote, now) {
   const ents = {};
   for (const [k, v] of Object.entries(all)) {
     if (!(k in sub)) { ents[k] = v; continue; }
-    if (k in r.ordered) ents[k] = k[0] === "a" ? { ...r.ordered[k], inTotal: v.inTotal !== false } : r.ordered[k];
+    // inchangé : même objet, et sinon inTotal en premier comme dans normalize. L'empreinte dépend de l'ordre des champs : autrement le compte
+    // passerait pour modifié à chaque synchronisation, et l'autre personne serait prévenue pour rien.
+    if (k in r.ordered) ents[k] = k[0] !== "a" ? r.ordered[k] : entHash(r.ordered[k]) === entHash(sub[k]) ? v : { inTotal: v.inTotal !== false, ...r.ordered[k] };
   }
-  for (const [k, v] of Object.entries(r.ordered)) if (!(k in ents)) ents[k] = k[0] === "a" ? { ...v, inTotal: true } : v;
+  for (const [k, v] of Object.entries(r.ordered)) if (!(k in ents)) ents[k] = k[0] === "a" ? { inTotal: true, ...v } : v;
   const state = buildFromEntities(ents, st);
   let catAdded = false;
   for (const t of state.transactions) if (entAcc("t:" + t.id, t) === acc && t.category && t.category !== TRANSFER && !state.categories.includes(t.category)) { state.categories.push(t.category); catAdded = true; }
@@ -722,7 +736,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122314";
+const APP_VERSION = "0.26122315";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -4084,7 +4098,8 @@ setTimeout(visitPing, 6000);
 /* ===================== Notifications =====================
    Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
    L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
-   seulement la date de la dernière synchronisation et celle de la dernière modification d'un partage. */
+   seulement la date de la dernière synchronisation, celle de la dernière modification d'un partage et, si la personne
+   demande ce rappel, les jours de ses prochaines dépenses récurrentes (ni nom, ni montant, ni nombre). */
 const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
 const PUSH_ASK = PUSH_LS + "-ask";                                         // proposition de la première ouverture : déjà répondue
 const pushGet = () => { try { return JSON.parse(lsGet(PUSH_LS)) || null; } catch (e) { return null; } };
@@ -4092,10 +4107,12 @@ const pushSet = o => { try { o ? localStorage.setItem(PUSH_LS, JSON.stringify(o)
 const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const pushDoc = (m, id) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/push/" + id;
 const pushVu = () => shGet().filter(r => r.vu).map(r => r.sid + "=" + r.vu).sort().join(",");
+const REC_DAYS = 90;                                                         // l'appli ouverte une fois tous les 3 mois suffit à garder les rappels à jour
+const pushRec = p => p.rec ? recurringDays(state, today(), REC_DAYS).join(",") : "";
 let pushKey = null;                                                          // clé publique d'envoi, publiée par le programme d'envoi
 function pushLabel() {
   const p = pushGet(); if (!p || !pushOk() || Notification.permission !== "granted") return "Désactivées";
-  return [p.note === "day" ? "Rappel le soir" : p.note === "week" ? "Rappel le dimanche" : "", p.shared ? "comptes partagés" : ""].filter(Boolean).join(" · ") || "Désactivées";
+  return [p.note === "day" ? "Rappel le soir" : p.note === "week" ? "Rappel le dimanche" : "", p.shared ? "comptes partagés" : "", p.rec ? "dépenses récurrentes" : ""].filter(Boolean).join(" · ") || "Désactivées";
 }
 async function pushKeyLoad() {
   if (pushKey) return pushKey;
@@ -4107,10 +4124,10 @@ async function pushKeyLoad() {
 async function pushSub() { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
 async function pushSave(p) {                                                 // appareil + choix : seuls ces champs sont écrits, ceux du programme d'envoi restent
   const m = await fbToken(syncMetaLoad()), sub = await pushSub(); if (!sub) throw new Error("Notifications refusées par l'appareil.");
-  const j = sub.toJSON(), vu = pushVu(), sv = v => ({ stringValue: String(v || "") });
-  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu) };
+  const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), sv = v => ({ stringValue: String(v || "") });
+  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec) };
   await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) } }]);
-  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu });
+  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec });
 }
 async function pushDrop() {                                                  // oublie l'abonnement de cet appareil ; le serveur efface les adresses mortes
   pushSet(null); try { const s = pushOk() && await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
@@ -4124,10 +4141,10 @@ async function pushWipe(m) {                                                 // 
   const r = await fsFetch(m, "/users/" + m.uid + "/push?pageSize=100"); if (!r.ok) { if (r.status === 404) return; throw new Error("Suppression impossible (" + r.status + ")."); }
   const w = ((await r.json()).documents || []).map(d => ({ delete: d.name })); if (w.length) await shCommit(m, w);
 }
-async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié
-  const p = pushGet(); if (!p || !p.shared || p.uid !== m.uid) return;
-  const vu = pushVu(); if (vu === p.vu) return;
-  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu } } }, updateMask: { fieldPaths: ["vu"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu }); } catch (e) {}
+async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié, et les échéances ont pu changer
+  const p = pushGet(); if (!p || !(p.shared || p.rec) || p.uid !== m.uid) return;
+  const vu = pushVu(), rec = pushRec(p); if (vu === p.vu && rec === (p.recSent || "")) return;
+  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu }, rec: { stringValue: rec } } }, updateMask: { fieldPaths: ["vu", "rec"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec }); } catch (e) {}
 }
 // À l'ouverture : l'adresse d'envoi peut avoir changé, ou l'autorisation avoir été retirée dans les réglages du téléphone
 async function pushCheck() {
@@ -4149,36 +4166,36 @@ function pushWhyNot() {
 }
 function renderPush(err) {
   const p = pushGet(), on = !!(p && pushOk() && Notification.permission === "granted"), why = err || pushWhyNot() || (pushKey ? "" : "Les notifications ne sont pas encore ouvertes : revenez un peu plus tard.");
-  $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared);
-  $("#nt-note").disabled = $("#nt-shared").disabled = !!why && !on;
+  $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared); $("#nt-rec").checked = !!(on && p.rec);
+  $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = !!why && !on;
   $("#nt-msg").textContent = why; $("#nt-msg").hidden = !why;
 }
 async function pushOpen() {
-  $("#nt-msg").hidden = true; $("#nt-note").disabled = $("#nt-shared").disabled = true;
+  $("#nt-msg").hidden = true; $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = true;
   let err = ""; if (!pushWhyNot()) try { await pushKeyLoad(); } catch (e) { err = e.message; }
   renderPush(err);
 }
 let pushBusy = false;
-async function pushEnable(note, shared) {
+async function pushEnable(note, shared, rec) {
   if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(pushWhyNot() || "Autorisation non donnée. Vous pourrez la donner dans Réglages › Notifications.");
   if (!await pushSub()) await pushSubscribe(await pushKeyLoad());
-  await pushSave({ id: (pushGet() || {}).id || shGenChars(12), note, shared });
+  await pushSave({ id: (pushGet() || {}).id || shGenChars(12), note, shared, rec });
 }
 async function pushChange() {
   if (pushBusy) return; pushBusy = true;
-  const note = $("#nt-note").value, shared = $("#nt-shared").checked; let err = ""; lsSet(PUSH_ASK, "1");
-  $("#nt-note").disabled = $("#nt-shared").disabled = true;
+  const note = $("#nt-note").value, shared = $("#nt-shared").checked, rec = $("#nt-rec").checked; let err = ""; lsSet(PUSH_ASK, "1");
+  $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = true;
   try {
-    if (!note && !shared) { await pushOff(); toast("Notifications désactivées"); }
+    if (!note && !shared && !rec) { await pushOff(); toast("Notifications désactivées"); }
     else {
-      await pushEnable(note, shared); toast("C'est enregistré");
+      await pushEnable(note, shared, rec); toast("C'est enregistré");
     }
   } catch (e) { err = e.message; }
   pushBusy = false; renderPush(err); renderHome();
 }
-$("#nt-note").onchange = $("#nt-shared").onchange = pushChange;
+$("#nt-note").onchange = $("#nt-shared").onchange = $("#nt-rec").onchange = pushChange;
 setTimeout(pushCheck, 5000);
-/* Première ouverture : les deux notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :
+/* Première ouverture : les trois notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :
    rien ne peut être activé sans toucher « Activer ». Une seule fois par appareil, jamais après un choix fait dans les Réglages. */
 const dlgNt = $("#dlg-notif"), ntClose = dlgNt.close;
 dlgNt.close = () => { lsSet(PUSH_ASK, "1"); ntClose(); };
@@ -4195,7 +4212,7 @@ async function pushAsk() {
 $("#nt-later").onclick = () => { dlgNt.close(); toast("Vous pourrez les activer dans Réglages › Notifications"); };
 $("#nt-go").onclick = async () => {
   const ok = $("#nt-go"); if (pushBusy) return; pushBusy = ok.disabled = true;
-  try { await pushEnable("day", true); dlgNt.close(); toast("Notifications activées"); }
+  try { await pushEnable("day", true, true); dlgNt.close(); toast("Notifications activées"); }
   catch (e) { dlgNt.close(); toast(e.message); }
   pushBusy = ok.disabled = false; renderHome();
 };
@@ -4203,6 +4220,6 @@ setTimeout(pushAsk, 6000);
 
 }
 
-if (typeof module !== "undefined") module.exports = { recurringTotal, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
 

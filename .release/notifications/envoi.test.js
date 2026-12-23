@@ -33,6 +33,15 @@ test("compte partagé : seulement ce que l'autre a changé et qu'on n'a pas vu",
   assert.deepEqual(K({ ...d, ...r.patch }, { now: now + 600e3, shares: s3 }), []);                         // une par heure au plus, sans la perdre
   assert.deepEqual(K({ ...d, ...r.patch }, { now: now + 3600e3, shares: s3 }), ["shared"]);
 });
+test("dépense récurrente : la veille, une fois, entre 10 h et 22 h", () => {
+  const d = { rec: "2026-12-24,2027-01-01" }, k = (now, x) => K({ ...d, ...x }, { now: at(now) });
+  assert.deepEqual(k("2026-12-23T08:55:00Z"), []); assert.deepEqual(k("2026-12-23T09:05:00Z"), ["rec"]); assert.deepEqual(k("2026-12-23T21:05:00Z"), []);
+  assert.deepEqual(k("2026-12-23T10:00:00Z", { lastRec: "2026-12-23" }), []); assert.deepEqual(k("2026-12-24T10:00:00Z"), []);
+  assert.deepEqual(k("2026-12-31T10:00:00Z", { lastRec: "2026-12-23" }), ["rec"]);                      // changement d'année
+  assert.deepEqual(K({ rec: "2027-03-29" }, { now: at("2027-03-28T10:00:00Z") }), ["rec"]);              // jour du passage à l'heure d'été
+  assert.deepEqual(k("2026-12-23T10:00:00Z", { rec: "" }), []); assert.deepEqual(k("2026-12-23T18:05:00Z", { note: "day" }), ["note", "rec"]);
+  assert.equal(decide(D(d), { ...base, now: at("2026-12-23T10:00:00Z") }).patch.lastRec, "2026-12-23");
+});
 test("seuls les services de notifications sont appelés", () => {
   for (const u of ["https://fcm.googleapis.com/fcm/send/x", "https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://db5p.notify.windows.com/w/?token=x"]) assert.ok(hostOk(u), u);
   for (const u of ["http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.io/x", "https://evilpush.apple.com/x", "https://127.0.0.1/x", "https://fcm.googleapis.com:8443/x", "", undefined]) assert.ok(!hostOk(u), String(u));
@@ -61,6 +70,6 @@ test("essai : une seule personne, sinon refusé", async () => {
   assert.ok(!/u1|https/.test(logs.join(" ")));
 });
 test("topic en base64url valide ; raison d'un échec sans adresse", () => {
-  for (const k of ["note", "shared", "essai"]) assert.match(sujet(k), /^([\w-]{4}){1,8}$/);
+  for (const k of ["note", "shared", "rec", "essai"]) assert.match(sujet(k), /^([\w-]{4}){1,8}$/);
   assert.equal(cause({ statusCode: 400, body: "<b>bad</b> https://fcm.googleapis.com/x " + "a".repeat(80) }).trim(), "400 bad … …");
 });
