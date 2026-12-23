@@ -75,7 +75,7 @@ async function vapid(db, webpush) {
 // topic : du base64url. Une longueur de 5 (« essai ») n'en est pas et le service d'Android répond 400 : on complète à un multiple de 4.
 const sujet = k => k.padEnd(Math.ceil(k.length / 4) * 4, "0");
 // Raison donnée par le service, sans adresse ni identifiant (journal public)
-const cause = e => (e.statusCode || "réseau") + " " + String(e.body || "").replace(/<[^>]*>/g, " ").replace(/\S{25,}|https?:\S+/g, "…").replace(/\s+/g, " ").slice(0, 160);
+const cause = e => (e.statusCode || "réseau") + " " + String(e.body || "").replace(/<[^>]*>/g, " ").replace(/\S{25,}|https?:\S+/g, "…").replace(/\s+/g, " ").trim().slice(0, 160);
 const options = (k, keys) => ({ TTL: 3 * 3600, topic: sujet(k), urgency: "normal", timeout: 15000, vapidDetails: { subject: "https://tr8m8v4jg2-svg.github.io/Comptes/", publicKey: keys.pub, privateKey: keys.priv } });
 const envoyer = (webpush, d, k, keys) => webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(MSG[k]), options(k, keys));
 
