@@ -1,0 +1,26 @@
+# Comptes sans connexion depuis 6 mois : voir .github/inactifs/inactifs.py
+# À blanc tant que la variable INACTIFS_MODE du dépôt ne vaut pas « actif » (accord de Joris requis).
+name: Comptes inactifs
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: comptes-inactifs
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 .github/inactifs/inactifs.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_ADRESSE: contact@rat-dor.fr
+          SMTP_MOTDEPASSE: ${{ secrets.SMTP_MOTDEPASSE }}
+          MODE: ${{ vars.INACTIFS_MODE }}
+          RAPPORT: ${{ github.event_name == 'workflow_dispatch' && 'oui' || '' }}
