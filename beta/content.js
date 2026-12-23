@@ -22,7 +22,7 @@ window.RAT_CONTENT.fr = {
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
       ["🔒 Verrouillage de l'appli", "Visage, empreinte, code de l'appareil ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
-      ["💬 Notifications", "Elles sont désactivées au départ. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire et vos choix, effacés quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
+      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire et vos choix, effacés quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
@@ -34,6 +34,7 @@ window.RAT_CONTENT.fr = {
     { i: "🚀", v: "premiers-pas", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
+      "<b>Un rappel le soir ?</b> L'appli vous propose de vous rappeler vers 19 h de noter vos dépenses : touchez <b>« Activer »</b>, puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.",
       "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…) : donnez-lui un nom et indiquez son <b>solde actuel</b> comme solde initial.",
       "<b>4.</b> <b>Fixez vos budgets d'abord</b> : dans Opérations › Budgets, créez un plafond par catégorie (courses, loisirs…) pour chaque compte. Ainsi, chaque opération pourra être associée à son budget.",
       "<b>5.</b> Ajoutez ensuite vos opérations et vos récurrentes avec le bouton rond <b>+</b> : <b>choisissez à chaque fois leur budget</b>. <b>Inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",

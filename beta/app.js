@@ -722,7 +722,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122312";
+const APP_VERSION = "0.26122313";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -3055,7 +3055,7 @@ async function doLogout() {
 function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -4086,6 +4086,7 @@ setTimeout(visitPing, 6000);
    L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
    seulement la date de la dernière synchronisation et celle de la dernière modification d'un partage. */
 const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
+const PUSH_ASK = PUSH_LS + "-ask";                                         // proposition de la première ouverture : déjà répondue
 const pushGet = () => { try { return JSON.parse(lsGet(PUSH_LS)) || null; } catch (e) { return null; } };
 const pushSet = o => { try { o ? localStorage.setItem(PUSH_LS, JSON.stringify(o)) : localStorage.removeItem(PUSH_LS); } catch (e) {} };
 const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -4158,22 +4159,47 @@ async function pushOpen() {
   renderPush(err);
 }
 let pushBusy = false;
+async function pushEnable(note, shared) {
+  if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(pushWhyNot() || "Autorisation non donnée. Vous pourrez la donner dans Réglages › Notifications.");
+  if (!await pushSub()) await pushSubscribe(await pushKeyLoad());
+  await pushSave({ id: (pushGet() || {}).id || shGenChars(12), note, shared });
+}
 async function pushChange() {
   if (pushBusy) return; pushBusy = true;
-  const note = $("#nt-note").value, shared = $("#nt-shared").checked, p = pushGet() || {}; let err = "";
+  const note = $("#nt-note").value, shared = $("#nt-shared").checked; let err = ""; lsSet(PUSH_ASK, "1");
   $("#nt-note").disabled = $("#nt-shared").disabled = true;
   try {
     if (!note && !shared) { await pushOff(); toast("Notifications désactivées"); }
     else {
-      if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(pushWhyNot() || "Autorisation non donnée : touchez à nouveau pour choisir.");
-      if (!await pushSub()) await pushSubscribe(await pushKeyLoad());
-      await pushSave({ id: p.id || shGenChars(12), note, shared }); toast("C'est enregistré");
+      await pushEnable(note, shared); toast("C'est enregistré");
     }
   } catch (e) { err = e.message; }
   pushBusy = false; renderPush(err); renderHome();
 }
 $("#nt-note").onchange = $("#nt-shared").onchange = pushChange;
 setTimeout(pushCheck, 5000);
+/* Première ouverture : les deux notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :
+   rien ne peut être activé sans toucher « Activer ». Une seule fois par appareil, jamais après un choix fait dans les Réglages. */
+const dlgNt = $("#dlg-notif"), ntClose = dlgNt.close;
+dlgNt.close = () => { lsSet(PUSH_ASK, "1"); ntClose(); };
+let ntTries = 0;
+async function pushAsk() {
+  const m = syncMetaLoad(), later = () => { if (++ntTries < 150) setTimeout(pushAsk, 4000); };
+  if (lsGet(PUSH_ASK) || pushGet() || !pushOk() || Notification.permission === "denied") return;
+  const R = document.documentElement, busy = () => R.classList.contains("locked") || document.visibilityState !== "visible" || document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden]),#xt-news:not([hidden])") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+  if (!m || !m.uid || gated || busy()) return later();
+  try { if (!await pushKeyLoad()) return; } catch (e) { return later(); }
+  if (busy() || gated) return later();
+  openDlg(dlgNt);
+}
+$("#nt-later").onclick = () => { dlgNt.close(); toast("Vous pourrez les activer dans Réglages › Notifications"); };
+$("#nt-go").onclick = async () => {
+  const ok = $("#nt-go"); if (pushBusy) return; pushBusy = ok.disabled = true;
+  try { await pushEnable("day", true); dlgNt.close(); toast("Notifications activées"); }
+  catch (e) { dlgNt.close(); toast(e.message); }
+  pushBusy = ok.disabled = false; renderHome();
+};
+setTimeout(pushAsk, 6000);
 
 }
 
