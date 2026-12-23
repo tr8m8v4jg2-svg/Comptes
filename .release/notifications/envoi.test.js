@@ -1,5 +1,5 @@
 const test = require("node:test"), assert = require("node:assert"), webpush = require("web-push"), crypto = require("crypto");
-const { decide, essai, hostOk, run } = require("./envoi.js");
+const { sujet, cause, decide, essai, hostOk, run } = require("./envoi.js");
 const at = s => Date.parse(s), base = { uid: "u1", lastSync: 0, shares: [], vu: new Set() };
 const D = x => ({ note: "", shared: false, tz: "Europe/Paris", ...x }), K = (d, o) => decide(D(d), { ...base, ...o }).kinds;
 
@@ -59,4 +59,8 @@ test("essai : une seule personne, sinon refusé", async () => {
   assert.equal(await go([]), 0); assert.equal(await go([D1("u1", "a"), D1("u1", "b")]), 2);
   await assert.rejects(go([D1("u1", "a"), D1("u2", "b")]), /refusé/); assert.equal(out.length, 2);
   assert.ok(!/u1|https/.test(logs.join(" ")));
+});
+test("topic en base64url valide ; raison d'un échec sans adresse", () => {
+  for (const k of ["note", "shared", "essai"]) assert.match(sujet(k), /^([\w-]{4}){1,8}$/);
+  assert.equal(cause({ statusCode: 400, body: "<b>bad</b> https://fcm.googleapis.com/x " + "a".repeat(80) }).trim(), "400 bad … …");
 });
