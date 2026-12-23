@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122309",
+  id: "0.26122310",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Photographiez votre ticket : touchez l'appareil photo à droite du montant, dans une opération ou dans le Partage de dépenses. L'appli remplit le magasin, la date, le total et les articles ; vérifiez, puis enregistrez.",
@@ -12,6 +12,7 @@ window.RAT_NEWS = {
     "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder."
   ],
   fixes: [
+    "Les rappels en haut de l'Accueil (budget dépassé, opérations à pointer…) s'affichent une fois par jour, à la première ouverture. Ils ne reviennent ensuite que s'il y a du nouveau.",
     "Le champ du code d'invitation ne fait plus zoomer l'écran pendant la saisie.",
     "Après une suppression, le bouton « Annuler » est plus facile à toucher.",
     "La synchronisation ne s'arrête plus quand deux comptes portent le même nom et que l'un d'eux est vide."
