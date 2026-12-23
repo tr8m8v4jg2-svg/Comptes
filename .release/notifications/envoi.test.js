@@ -1,5 +1,5 @@
 const test = require("node:test"), assert = require("node:assert"), webpush = require("web-push"), crypto = require("crypto");
-const { decide, hostOk, run } = require("./envoi.js");
+const { decide, essai, hostOk, run } = require("./envoi.js");
 const at = s => Date.parse(s), base = { uid: "u1", lastSync: 0, shares: [], vu: new Set() };
 const D = x => ({ note: "", shared: false, tz: "Europe/Paris", ...x }), K = (d, o) => decide(D(d), { ...base, ...o }).kinds;
 
@@ -52,4 +52,11 @@ test("un passage complet : clés créées, envoi, adresse morte effacée, une pa
   assert.equal(docs["stats/push"].k, docs["server/push"].pub); assert.ok(!docs["users/mort/push/a"] && !docs["users/pirate/push/a"] && docs["users/u1/push/a"]);
   const k = docs["server/push"].pub; out.length = 0; await go(now + 900e3); assert.deepEqual(out, []); assert.equal(docs["server/push"].pub, k);
   assert.ok(!/u1|casse|mort|https/.test(logs.join(" ")), "journal sans identifiant");
+});
+test("essai : une seule personne, sinon refusé", async () => {
+  const D1 = (u, i) => ({ name: `projects/p/databases/(default)/documents/users/${u}/push/${i}`, endpoint: "https://fcm.googleapis.com/" + i }), out = [], logs = [];
+  const go = devs => essai({ db: { get: async () => ({ pub: "P", priv: "p", k: "P" }), devices: async () => devs }, webpush: { sendNotification: async s => out.push(s.endpoint) }, log: x => logs.push(x) });
+  assert.equal(await go([]), 0); assert.equal(await go([D1("u1", "a"), D1("u1", "b")]), 2);
+  await assert.rejects(go([D1("u1", "a"), D1("u2", "b")]), /refusé/); assert.equal(out.length, 2);
+  assert.ok(!/u1|https/.test(logs.join(" ")));
 });
