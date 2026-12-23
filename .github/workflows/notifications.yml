@@ -1,0 +1,35 @@
+# Envoie les notifications de Rat d'Or (rappel du soir, compte partagé modifié).
+# Ne fait rien tant que le secret FIREBASE_SERVICE_ACCOUNT n'existe pas.
+name: Notifications
+on:
+  schedule:
+    - cron: "8,23,38,53 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: notifications
+jobs:
+  envoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.PRET == 'true'
+        with:
+          sparse-checkout: .release/notifications
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: env.PRET == 'true'
+        with:
+          node-version: 22
+      - if: env.PRET == 'true'
+        working-directory: .release/notifications
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - if: env.PRET == 'true'
+        working-directory: .release/notifications
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node envoi.js

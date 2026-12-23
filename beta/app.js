@@ -722,7 +722,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122310";
+const APP_VERSION = "0.26122311";
 let viewKey;           // période affichée
 let toastT;
 function toast(msg) {
@@ -1336,7 +1336,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Inviter un proche", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Inviter un proche", apropos: "À propos", bugadmin: "Espace développeur" };
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
@@ -1347,6 +1347,7 @@ function renderHome() {
   set("home-per-sub", sd === 1 ? "Début le 1er du mois (mois civil)" : "Début le " + sd + " de chaque mois");
   const dev = devicePref();
   set("home-aff-sub", (DEVICES[dev] || DEVICES.auto) + (dev === "auto" ? " (" + DEVICES[detectDevice()] + ")" : "") + " · montants " + (discreet ? "masqués" : "visibles"));
+  set("home-notif-sub", pushLabel());
   const nCat = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
   set("home-bud-sub", "Comparer " + (state.settings.budCmp === "avg" ? "à la moyenne de 3 mois" : "au mois précédent") + " · " + nCat + " catégorie" + (nCat > 1 ? "s" : ""));
   let nT = 0; try { const tp = JSON.parse(localStorage.getItem("rat-tools") || "null"); nT = tp && Array.isArray(tp.on) ? tp.on.length : 3; } catch (_) { nT = 3; }
@@ -1459,7 +1460,7 @@ function showPane(p) {
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   window.scrollTo(0, 0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
@@ -2776,7 +2777,7 @@ async function fsWrite(m, payload, prev, root, key) {
   for (let i = 0; i < c.length; i += CHUNK) parts.push(c.slice(i, i + CHUNK));
   const writes = parts.map((s, i) => ({ update: { name: fsNameAt(root, "part" + i), fields: { d: { stringValue: s } } } }));
   for (let i = parts.length; i < (prev.parts || 0); i++) writes.push({ delete: fsNameAt(root, "part" + i) });
-  writes.push({ update: { name: fsNameAt(root, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) } } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
+  writes.push({ update: { name: fsNameAt(root, "meta"), fields: { n: { integerValue: String(parts.length) }, gz: { booleanValue: !!zb }, enc: { booleanValue: true }, at: { integerValue: String(Date.now()) }, ...(root.startsWith("shares/") ? { by: { stringValue: m.uid } } : {}) } }, currentDocument: prev.updateTime ? { updateTime: prev.updateTime } : { exists: false } });
   const r = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes }) });
   if (r.status === 409 || r.status === 400 && /precondition|FAILED_PRECONDITION|ALREADY_EXISTS/i.test(await r.clone().text())) { const e = new Error("conflit"); e.conflict = true; throw e; }
   if (!r.ok) throw new Error("Envoi impossible (" + r.status + ").");
@@ -2813,7 +2814,7 @@ const GONE_LS = "rat-gone";
 const goneGet = () => { try { return JSON.parse(localStorage.getItem(GONE_LS)) || null; } catch (e) { return null; } };
 const sameMail = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
 function acctDetach(m) {
-  clearTimeout(syncTimer); syncMsg = "";
+  clearTimeout(syncTimer); syncMsg = ""; pushDrop();
   try { localStorage.setItem(GONE_LS, JSON.stringify({ uid: m.uid, email: m.email || "" })); } catch (e) {}
   [SYNC_LS, "rat-dek", "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   dek = dekRaw = null; invites = []; renderInvites(); renderShares(); renderAcct(); gateInit();
@@ -2851,6 +2852,7 @@ async function syncNow(first) {
       break;
     }
     const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
+    pushSeen(m);
     m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
@@ -3045,9 +3047,11 @@ async function doLogout() {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;
   const m0 = syncMetaLoad();
   if (m0 && m0.uid) { await Promise.race([syncNow(false), new Promise(r => setTimeout(r, 8000))]); const m1 = syncMetaLoad(); if (m1 && (m1.error || m1.dirty) && !confirm("La dernière synchronisation n'a pas abouti : des modifications récentes risquent d'être perdues.\n\nSe déconnecter quand même ?")) return; }
+  await Promise.race([pushOff(), new Promise(r => setTimeout(r, 4000))]);
   wipeDevice();
 }
 function wipeDevice() {
+  pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
   ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
@@ -3068,6 +3072,7 @@ async function acctDelete(m) {
   const list = new Map(shGet().map(r => [r.sid, r]));
   for (const r of await shMemList(m)) if (!list.has(r.sid)) list.set(r.sid, r);      // partages faits depuis un autre appareil
   for (const r of list.values()) { if (r.role === "owner") await shareStop(r); else await shareLeave(r); }
+  await pushWipe(m);
   await fsWipe(m);
   await idt("delete", { idToken: m.idToken });
 }
@@ -3549,6 +3554,7 @@ async function shareSyncOne(m, rec) {
     const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
     if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
     syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    rec.vu = rem.updateTime || "";                                              // dernière version du partage vue ici : inutile de la notifier
     if (r.remoteChanged || !rem.payload) { try { await fsWrite(m, r.payload, rem, root, key); } catch (e) { if (e.conflict) continue; throw e; } }
     break;
   }
@@ -3582,7 +3588,7 @@ async function shareSyncAll(m) {
       if (res === "gone") {
         await shareDrop(m, rec);
         notes.push(rec.role === "owner" ? "Partage « " + rec.label + " » supprimé." : "Le partage « " + rec.label + " » a été arrêté. Une copie du compte reste sur cet appareil.");
-      } else shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, joined: rec.joined, lastSync: rec.lastSync, error: "" } : x));
+      } else shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, joined: rec.joined, lastSync: rec.lastSync, vu: rec.vu, error: "" } : x));
     } catch (e) { shPersist(shGet().map(x => x.sid === rec.sid ? { ...x, error: e.message } : x)); }
   }
   return notes;
@@ -4056,6 +4062,100 @@ async function visitPing() {
   } catch (e) {}
 }
 setTimeout(visitPing, 6000);
+
+/* ===================== Notifications =====================
+   Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
+   L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
+   seulement la date de la dernière synchronisation et celle de la dernière modification d'un partage. */
+const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
+const pushGet = () => { try { return JSON.parse(lsGet(PUSH_LS)) || null; } catch (e) { return null; } };
+const pushSet = o => { try { o ? localStorage.setItem(PUSH_LS, JSON.stringify(o)) : localStorage.removeItem(PUSH_LS); } catch (e) {} };
+const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushDoc = (m, id) => "projects/" + fbCfg().projectId + "/databases/(default)/documents/users/" + m.uid + "/push/" + id;
+const pushVu = () => shGet().filter(r => r.vu).map(r => r.sid + "=" + r.vu).sort().join(",");
+let pushKey = null;                                                          // clé publique d'envoi, publiée par le programme d'envoi
+function pushLabel() {
+  const p = pushGet(); if (!p || !pushOk() || Notification.permission !== "granted") return "Désactivées";
+  return [p.note === "day" ? "Rappel le soir" : p.note === "week" ? "Rappel le dimanche" : "", p.shared ? "comptes partagés" : ""].filter(Boolean).join(" · ") || "Désactivées";
+}
+async function pushKeyLoad() {
+  if (pushKey) return pushKey;
+  const r = await fetch(fsBase() + "/stats/push").catch(() => null); if (!r) throw new Error("Pas de connexion internet.");
+  if (r.status !== 404 && !r.ok) throw new Error("Lecture impossible (" + r.status + ").");
+  pushKey = r.ok ? (((await r.json()).fields || {}).k || {}).stringValue || null : null;
+  return pushKey;
+}
+async function pushSub() { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function pushSave(p) {                                                 // appareil + choix : seuls ces champs sont écrits, ceux du programme d'envoi restent
+  const m = await fbToken(syncMetaLoad()), sub = await pushSub(); if (!sub) throw new Error("Notifications refusées par l'appareil.");
+  const j = sub.toJSON(), vu = pushVu(), sv = v => ({ stringValue: String(v || "") });
+  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu) };
+  await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) } }]);
+  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu });
+}
+async function pushDrop() {                                                  // oublie l'abonnement de cet appareil ; le serveur efface les adresses mortes
+  pushSet(null); try { const s = pushOk() && await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
+}
+async function pushOff() {
+  const p = pushGet(), m0 = syncMetaLoad();
+  try { if (p && p.id && m0 && m0.uid) { const m = await fbToken(m0); await shCommit(m, [{ delete: pushDoc(m, p.id) }]); } } catch (e) {}
+  await pushDrop();
+}
+async function pushWipe(m) {                                                 // suppression du compte : tous les appareils
+  const r = await fsFetch(m, "/users/" + m.uid + "/push?pageSize=100"); if (!r.ok) { if (r.status === 404) return; throw new Error("Suppression impossible (" + r.status + ")."); }
+  const w = ((await r.json()).documents || []).map(d => ({ delete: d.name })); if (w.length) await shCommit(m, w);
+}
+async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié
+  const p = pushGet(); if (!p || !p.shared || p.uid !== m.uid) return;
+  const vu = pushVu(); if (vu === p.vu) return;
+  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu } } }, updateMask: { fieldPaths: ["vu"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu }); } catch (e) {}
+}
+// À l'ouverture : l'adresse d'envoi peut avoir changé, ou l'autorisation avoir été retirée dans les réglages du téléphone
+async function pushCheck() {
+  const p = pushGet(), m = syncMetaLoad(); if (!p || !m || !m.uid || gated || !pushOk() || navigator.onLine === false) return;
+  if (Notification.permission !== "granted" || p.uid !== m.uid) return pushOff();
+  try { const s = await pushSub(); if (!s) await pushSubscribe(await pushKeyLoad()); if (!s || s.endpoint !== p.ep) await pushSave(p); } catch (e) {}
+}
+async function pushSubscribe(key) {
+  const reg = await navigator.serviceWorker.ready, raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  try { return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); }
+  catch (e) { const old = await reg.pushManager.getSubscription(); if (!old) throw e; await old.unsubscribe(); return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }); }   // ancienne clé d'envoi
+}
+function pushWhyNot() {
+  const m = syncMetaLoad();
+  if (!m || !m.uid) return "Connectez-vous d'abord à votre compte (Réglages › Mon compte).";
+  if (!pushOk()) return inBrowserTab() ? "Installez d'abord l'appli sur l'écran d'accueil (Tutoriel › Installer l'appli), puis ouvrez-la par son icône." : "Cet appareil ne permet pas les notifications. Vérifiez que son système est à jour.";
+  if (Notification.permission === "denied") return "Les notifications de Rat d'Or sont bloquées : autorisez-les dans les réglages de votre téléphone ou de votre tablette, puis revenez ici.";
+  return "";
+}
+function renderPush(err) {
+  const p = pushGet(), on = !!(p && pushOk() && Notification.permission === "granted"), why = err || pushWhyNot() || (pushKey ? "" : "Les notifications ne sont pas encore ouvertes : revenez un peu plus tard.");
+  $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared);
+  $("#nt-note").disabled = $("#nt-shared").disabled = !!why && !on;
+  $("#nt-msg").textContent = why; $("#nt-msg").hidden = !why;
+}
+async function pushOpen() {
+  $("#nt-msg").hidden = true; $("#nt-note").disabled = $("#nt-shared").disabled = true;
+  let err = ""; if (!pushWhyNot()) try { await pushKeyLoad(); } catch (e) { err = e.message; }
+  renderPush(err);
+}
+let pushBusy = false;
+async function pushChange() {
+  if (pushBusy) return; pushBusy = true;
+  const note = $("#nt-note").value, shared = $("#nt-shared").checked, p = pushGet() || {}; let err = "";
+  $("#nt-note").disabled = $("#nt-shared").disabled = true;
+  try {
+    if (!note && !shared) { await pushOff(); toast("Notifications désactivées"); }
+    else {
+      if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(pushWhyNot() || "Autorisation non donnée : touchez à nouveau pour choisir.");
+      if (!await pushSub()) await pushSubscribe(await pushKeyLoad());
+      await pushSave({ id: p.id || shGenChars(12), note, shared }); toast("C'est enregistré");
+    }
+  } catch (e) { err = e.message; }
+  pushBusy = false; renderPush(err); renderHome();
+}
+$("#nt-note").onchange = $("#nt-shared").onchange = pushChange;
+setTimeout(pushCheck, 5000);
 
 }
 
