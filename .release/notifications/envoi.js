@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const MSG = {
   note: { t: "Rat d'Or", b: "Pense à noter tes dépenses", tag: "note" },
   shared: { t: "Rat d'Or", b: "Ton compte partagé a été modifié", tag: "shared" },
+  essai: { t: "Rat d'Or", b: "Notification de test : tout fonctionne !", tag: "essai" },
 };
 const H = 3600e3, NOTE_H = 19, NOTE_END = 23, DAY_START = 8, DAY_END = 22;
 // Services d'envoi des navigateurs. L'adresse vient de l'appareil : on n'appelle rien d'autre.
@@ -71,6 +72,23 @@ async function vapid(db, webpush) {
   return k;
 }
 
+// topic : du base64url. Une longueur de 5 (« essai ») n'en est pas et le service d'Android répond 400 : on complète à un multiple de 4.
+const sujet = k => k.padEnd(Math.ceil(k.length / 4) * 4, "0");
+// Raison donnée par le service, sans adresse ni identifiant (journal public)
+const cause = e => (e.statusCode || "réseau") + " " + String(e.body || "").replace(/<[^>]*>/g, " ").replace(/\S{25,}|https?:\S+/g, "…").replace(/\s+/g, " ").trim().slice(0, 160);
+const options = (k, keys) => ({ TTL: 3 * 3600, topic: sujet(k), urgency: "normal", timeout: 15000, vapidDetails: { subject: "https://tr8m8v4jg2-svg.github.io/Comptes/", publicKey: keys.pub, privateKey: keys.priv } });
+const envoyer = (webpush, d, k, keys) => webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(MSG[k]), options(k, keys));
+
+/* Essai demandé à la main (case « essai » de l'action). Refusé dès que plusieurs personnes ont un appareil inscrit :
+   il ne doit partir que chez le développeur, seul à avoir la bêta. */
+async function essai({ db, webpush, log }) {
+  const keys = await vapid(db, webpush), devs = (await db.devices()).filter(d => hostOk(d.endpoint)), qui = new Set(devs.map(d => d.name.split("/push/")[0]));
+  if (!devs.length) { log("essai : aucun appareil inscrit"); return 0; }
+  if (qui.size > 1) throw new Error("Essai refusé : plusieurs personnes ont un appareil inscrit");
+  let n = 0; for (const d of devs) try { await envoyer(webpush, d, "essai", keys); n++; } catch (e) { log("échec d'envoi : " + cause(e)); }
+  log("essai : appareils " + devs.length + ", envoyes " + n); return n;
+}
+
 async function run({ db, webpush, now, log }) {
   const keys = await vapid(db, webpush), users = new Map(), n = { appareils: 0, envoyes: 0, effaces: 0, echecs: 0 };
   for (const d of await db.devices()) { const m = /\/users\/([^/]+)\/push\/[^/]+$/.exec(d.name); if (m) { if (!users.has(m[1])) users.set(m[1], []); users.get(m[1]).push(d); } }
@@ -87,18 +105,20 @@ async function run({ db, webpush, now, log }) {
       if (!kinds.length) continue;
       await db.patch(d.name, patch);                                       // noté AVANT l'envoi : en cas de panne, un message manque plutôt que de se répéter
       for (const k of kinds) try {
-        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(MSG[k]), { TTL: 3 * 3600, topic: k, urgency: "normal", timeout: 15000, vapidDetails: { subject: "https://tr8m8v4jg2-svg.github.io/Comptes/", publicKey: keys.pub, privateKey: keys.priv } });
+        await envoyer(webpush, d, k, keys);
         n.envoyes++;
-      } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { await db.del(d.name); n.effaces++; break; } n.echecs++; log("échec d'envoi : " + (e.statusCode || "réseau")); }
+      } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { await db.del(d.name); n.effaces++; break; } n.echecs++; log("échec d'envoi : " + cause(e)); }
     }
   } catch (e) { n.echecs++; log("échec pour une personne : " + (/^Firestore \d+$/.test(e.message) ? e.message : "erreur")); }
   log(Object.entries(n).map(([k, v]) => k + " " + v).join(", ")); return n;
 }
-module.exports = { decide, hostOk, local, run, store, vapid };
+module.exports = { sujet, cause, decide, essai, hostOk, local, run, store, vapid };
 
 if (require.main === module) (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log("Clé Firebase absente : rien à faire.");
   let sa; try { sa = JSON.parse(raw); } catch (e) { throw new Error("FIREBASE_SERVICE_ACCOUNT n'est pas un fichier JSON complet"); }
-  const db = store(sa.project_id, await token(sa, fetch), fetch), n = await run({ db, webpush: require("web-push"), now: Date.now(), log: console.log });
+  const db = store(sa.project_id, await token(sa, fetch), fetch);
+  if (process.env.ESSAI === "true") { if (!await essai({ db, webpush: require("web-push"), log: console.log })) process.exitCode = 1; return; }
+  const n = await run({ db, webpush: require("web-push"), now: Date.now(), log: console.log });
   if (n.echecs && !n.envoyes) process.exitCode = 1;
 })().catch(e => { console.error(e.message); process.exit(1); });

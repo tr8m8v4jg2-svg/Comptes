@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
+    inputs:
+      essai:
+        description: "Envoyer seulement une notification de test au développeur"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -32,4 +37,5 @@ jobs:
         working-directory: .release/notifications
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ESSAI: ${{ inputs.essai }}
         run: node envoi.js
