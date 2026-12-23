@@ -1,5 +1,5 @@
 const test = require("node:test"), assert = require("node:assert"), webpush = require("web-push"), crypto = require("crypto");
-const { sujet, cause, decide, essai, hostOk, run } = require("./envoi.js");
+const { attente, sujet, cause, decide, essai, hostOk, run } = require("./envoi.js");
 const at = s => Date.parse(s), base = { uid: "u1", lastSync: 0, shares: [], vu: new Set() };
 const D = x => ({ note: "", shared: false, tz: "Europe/Paris", ...x }), K = (d, o) => decide(D(d), { ...base, ...o }).kinds;
 
@@ -41,6 +41,12 @@ test("dépense récurrente : la veille, une fois, entre 10 h et 22 h", () => {
   assert.deepEqual(K({ rec: "2027-03-29" }, { now: at("2027-03-28T10:00:00Z") }), ["rec"]);              // jour du passage à l'heure d'été
   assert.deepEqual(k("2026-12-23T10:00:00Z", { rec: "" }), []); assert.deepEqual(k("2026-12-23T18:05:00Z", { note: "day" }), ["note", "rec"]);
   assert.equal(decide(D(d), { ...base, now: at("2026-12-23T10:00:00Z") }).patch.lastRec, "2026-12-23");
+});
+test("attente de 19 h à Paris, seulement dans les 75 minutes qui précèdent", () => {
+  const m = s => attente(at(s)) / 1000;
+  assert.equal(m("2026-12-23T16:44:59Z"), 0); assert.equal(m("2026-12-23T16:45:00Z"), 75 * 60 + 20); assert.equal(m("2026-12-23T17:30:00Z"), 30 * 60 + 20);
+  assert.equal(m("2026-12-23T18:00:00Z"), 0); assert.equal(m("2026-12-23T23:30:00Z"), 0); assert.equal(m("2026-07-23T16:59:00Z"), 80);   // heure d'été
+  assert.deepEqual(K({ note: "day" }, { now: at("2026-12-23T17:59:50Z") + attente(at("2026-12-23T17:59:50Z")) }), ["note"]);
 });
 test("seuls les services de notifications sont appelés", () => {
   for (const u of ["https://fcm.googleapis.com/fcm/send/x", "https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://db5p.notify.windows.com/w/?token=x"]) assert.ok(hostOk(u), u);

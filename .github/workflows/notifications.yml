@@ -17,7 +17,7 @@ concurrency:
 jobs:
   envoi:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 90        # un passage du soir attend 19 h (voir attente() dans envoi.js)
     env:
       PRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
     steps:

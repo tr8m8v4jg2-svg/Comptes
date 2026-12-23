@@ -1,4 +1,4 @@
-/* Envoi des notifications de Rat d'Or, lancé toutes les 15 minutes par .github/workflows/notifications.yml.
+/* Envoi des notifications de Rat d'Or, lancé par .github/workflows/notifications.yml.
    Trois messages seulement : le rappel « noter ses dépenses », « compte partagé modifié » et « dépense récurrente demain ».
    Le journal des actions GitHub est public : n'y écrire que des nombres, jamais d'identifiant ni d'adresse. */
 const crypto = require("crypto");
@@ -19,6 +19,13 @@ function local(ms, tz) {                       // jour, heure et jour de la sema
   return { day: `${p.year}-${p.month}-${p.day}`, h: +p.hour, wd: p.weekday };
 }
 const lendemain = day => new Date(Date.parse(day + "T12:00:00Z") + 24 * H).toISOString().slice(0, 10);
+/* GitHub lance l'action environ une fois par heure, pas toutes les 15 minutes. Un passage commencé entre 17 h 45 et 19 h (heure de Paris)
+   attend donc 19 h pour envoyer le rappel à l'heure. Renvoie l'attente en ms, 0 sinon. */
+function attente(ms) {
+  const [h, m, s] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(ms).split(":").map(Number);
+  const reste = NOTE_H * 3600 - (h * 3600 + m * 60 + s);
+  return reste > 0 && reste <= 75 * 60 ? (reste + 20) * 1000 : 0;
+}
 const pairs = s => Object.fromEntries(String(s || "").split(",").filter(Boolean).map(x => { const i = x.indexOf("="); return [x.slice(0, i), x.slice(i + 1)]; }));
 
 /* Décide quoi envoyer à un appareil. d : son document ; lastSync : dernière écriture des données de la personne (ms) ;
@@ -116,13 +123,16 @@ async function run({ db, webpush, now, log }) {
   } catch (e) { n.echecs++; log("échec pour une personne : " + (/^Firestore \d+$/.test(e.message) ? e.message : "erreur")); }
   log(Object.entries(n).map(([k, v]) => k + " " + v).join(", ")); return n;
 }
-module.exports = { sujet, cause, decide, essai, hostOk, local, run, store, vapid };
+module.exports = { attente, sujet, cause, decide, essai, hostOk, local, run, store, vapid };
 
 if (require.main === module) (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log("Clé Firebase absente : rien à faire.");
   let sa; try { sa = JSON.parse(raw); } catch (e) { throw new Error("FIREBASE_SERVICE_ACCOUNT n'est pas un fichier JSON complet"); }
-  const db = store(sa.project_id, await token(sa, fetch), fetch);
+  const ouvrir = async () => store(sa.project_id, await token(sa, fetch), fetch), db = await ouvrir();
   if (process.env.ESSAI === "true") { if (!await essai({ db, webpush: require("web-push"), log: console.log })) process.exitCode = 1; return; }
-  const n = await run({ db, webpush: require("web-push"), now: Date.now(), log: console.log });
-  if (n.echecs && !n.envoyes) process.exitCode = 1;
+  const passage = async b => { const n = await run({ db: b, webpush: require("web-push"), now: Date.now(), log: console.log }); if (n.echecs && !n.envoyes) process.exitCode = 1; };
+  await passage(db);
+  const w = attente(Date.now()); if (!w) return;
+  console.log("attente de 19 h : " + Math.round(w / 60000) + " min"); await new Promise(r => setTimeout(r, w));
+  await passage(await ouvrir());                                             // nouveau jeton : celui du début expire au bout d'une heure
 })().catch(e => { console.error(e.message); process.exit(1); });
