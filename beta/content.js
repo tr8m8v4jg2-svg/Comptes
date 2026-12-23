@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   promo: 39.2, presentation: 75.5,
   "premiers-pas": 25.8, comptes: 26.7, operations: 26.4, virements: 26.3, recurrentes: 24.2, budgets: 26.4,
-  suivi: 24.2, "import-export": 26.6, synchronisation: 28, securite: 23.5, partage: 28, preferences: 23.8, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, questions: 29.2,
+  suivi: 24.2, "import-export": 26.6, "synchronisation-2": 42.8, securite: 23.5, partage: 28, preferences: 23.8, "outils-2": 24.6, "partage-depenses": 46.2, installer: 21.7, "questions-2": 31.5,
 };
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
@@ -84,7 +84,7 @@ window.RAT_CONTENT.fr = {
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes)."] },
-    { i: "☁️", v: "synchronisation", t: "Compte et synchronisation", p: [
+    { i: "☁️", v: "synchronisation-2", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
@@ -133,7 +133,7 @@ window.RAT_CONTENT.fr = {
       "<b>Avec Safari :</b> ouvrez le site, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Avec Chrome (Android) :</b> ouvrez le site, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Ouvrez ensuite toujours l'appli depuis son icône. Supprimer l'icône ou vider les données du navigateur efface les données de l'appareil : elles restent toutefois dans votre compte, tant que vous vous connectez au moins une fois tous les 6 mois."] },
-    { i: "❓", v: "questions", t: "Questions fréquentes", p: [
+    { i: "❓", v: "questions-2", t: "Questions fréquentes", p: [
       "<b>L'appli n'affiche pas la dernière version.</b> Attendez une ou deux minutes, fermez-la complètement et rouvrez-la deux fois.",
       "<b>Mes données ont disparu de l'appareil.</b> Reconnectez-vous : elles reviennent depuis votre compte, sauf s'il a été supprimé après 6 mois sans connexion.",
       "<b>J'ai perdu mon code de récupération.</b> Si vous êtes encore connecté ou connaissez votre mot de passe : Réglages › Mon compte › Code de récupération.",

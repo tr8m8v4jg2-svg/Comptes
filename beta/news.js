@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122308",
+  id: "0.26122309",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Photographiez votre ticket : touchez l'appareil photo à droite du montant, dans une opération ou dans le Partage de dépenses. L'appli remplit le magasin, la date, le total et les articles ; vérifiez, puis enregistrez.",
