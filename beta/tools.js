@@ -63,9 +63,8 @@
     var n1 = months(P), n2 = months(P - x);
     if (!isFinite(n1)) return hint("La mensualité ne couvre pas les intérêts : vérifiez les valeurs.");
     var c1 = m * n1 - P, c2 = m * n2 - (P - x), gain = c1 - c2 - num(v.ind);
-    return big("Intérêts économisés", eur(gain), "après indemnités") + line("Durée restante avant", nf(n1, 0) + " mois") + line("Durée restante après", nf(n2, 0) + " mois") + line("Mois gagnés", nf(n1 - n2, 0), "tot") +
-      hint("Hypothèse : vous gardez la même mensualité, ce qui raccourcit la durée.");
-  });
+    return big("Intérêts économisés", eur(gain), "après indemnités") + line("Durée restante avant", nf(n1, 0) + " mois") + line("Durée restante après", nf(n2, 0) + " mois") + line("Mois gagnés", nf(n1 - n2, 0), "tot");
+  }, "Hypothèse : vous gardez la même mensualité, ce qui raccourcit la durée.");
 
   /* 4. épargne */
   tool("epargne", "🐷", "Simulateur d'épargne", [
@@ -122,8 +121,8 @@
   /* 8. 50 / 30 / 20 */
   tool("r502030", "🥧", "Règle des 50 / 30 / 20", [{ k: "rev", label: "Revenus nets par mois (€)", ph: "ex. 2 400" }], function (v) {
     var r = num(v.rev); if (!(r > 0)) return need;
-    return line("50 % · Besoins (loyer, courses, factures)", eur(r * .5)) + line("30 % · Envies (sorties, loisirs, abonnements)", eur(r * .3)) + line("20 % · Épargne et remboursement de dettes", eur(r * .2), "tot") + hint("Une répartition de départ, à adapter à votre situation.");
-  });
+    return line("50 % · Besoins (loyer, courses, factures)", eur(r * .5)) + line("30 % · Envies (sorties, loisirs, abonnements)", eur(r * .3)) + line("20 % · Épargne et remboursement de dettes", eur(r * .2), "tot");
+  }, "Une répartition de départ, à adapter à votre situation.");
 
   /* 9. jours avant la paie */
   tool("paie", "📆", "Combien par jour jusqu'à la paie ?", [
@@ -162,8 +161,8 @@
     if (!(L > 0) || s.length < 2) return need;
     var rooms = s.reduce(function (a, b) { return a + b; }, 0) + com, out = "";
     s.forEach(function (x, i) { out += line("Chambre " + (i + 1) + " (" + nf(x + com / s.length, 1) + " m²)", eur(L * (x + com / s.length) / rooms)); });
-    return out + hint("Répartition au prorata de la surface (parties communes divisées à parts égales).");
-  });
+    return out;
+  }, "Répartition au prorata de la surface (parties communes divisées à parts égales).");
 
   /* 13. budget voyage (utilise les taux) */
   var R = window.RAT_RATES || { date: "", rates: {} }, rates = Object.assign({ EUR: 1 }, R.rates || {});
@@ -185,8 +184,8 @@
   /* ---------- rendu ---------- */
   var html = "";
   tools.forEach(function (t) {
-    html += '<details class="acc tool" id="tl-' + t.id + '"><summary>' + t.ico + " " + t.title + '</summary><div class="accbody">' + t.fields.map(function (f) { return fieldHtml(t.id, f); }).join("") +
-      '<div class="tl-out" id="tlo-' + t.id + '" aria-live="polite"></div>' + (t.note ? hint(t.note) : "") + "</div></details>";
+    html += '<details class="acc tool" id="tl-' + t.id + '"><summary>' + t.ico + " " + t.title + (t.note ? " " + ratI("tl-" + t.id) : "") + '</summary><div class="accbody">' + (t.note ? ratIx("tl-" + t.id, t.note) : "") + t.fields.map(function (f) { return fieldHtml(t.id, f); }).join("") +
+      '<div class="tl-out" id="tlo-' + t.id + '" aria-live="polite"></div>' + "</div></details>";
     if (t.id === "voyage") html += "@@CONV@@";
   });
   /* convertisseur (dans les deux sens) */
@@ -198,12 +197,11 @@
     '<p class="muted small" id="cv-info"></p></div></details>';
   html = html.replace("@@CONV@@", conv);
   /* le partage de dépenses */
-  html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses</summary><div class="accbody">' +
+  html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses ' + ratI("tl-split") + '</summary><div class="accbody">' + ratIx("tl-split", "Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") +
     '<label class="tl-sp-g">Groupe<select id="sp-g"></select></label><p class="tl-sp-say" id="sp-shared" hidden></p><button type="button" class="btn ghost tl-sp-share" id="sp-share">Partager ce groupe</button>' +
-    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes<select id="sp-me"></select><small class="muted">Pour noter dans vos comptes ce que vous payez ou recevez.</small></label>' +
-    '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
-    hint("Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") + "</div></details>";
-  root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
+    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes ' + ratI("sp-me") + ratIx("sp-me", "Pour noter dans vos comptes ce que vous payez ou recevez.") + '<select id="sp-me"></select></label>' +
+    '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' + "</div></details>";
+  root.innerHTML = '<h2>Boîte à outils ' + ratI("tl") + '</h2>' + ratIx("tl", "Des petits calculateurs. Rien n'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.") + '<div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
   var $ = function (s) { return root.querySelector(s); };
 
   tools.forEach(function (t) {
@@ -548,7 +546,7 @@
   var gForm = gDlg.firstChild, gMode = "", gq = function (s) { return gForm.querySelector(s); };
   function gOpen(mode, val) {
     gMode = mode; var inv = mode === "inv";
-    gForm.innerHTML = inv ? '<h3 id="sg-title">Inviter dans « ' + esc(sp.n) + ' »</h3><p class="muted">Envoyez ce lien à chaque personne du groupe. Elle le voit et y note ses dépenses depuis son téléphone, avec son propre compte Rat d\'Or.</p><div class="codebox" id="sg-code">' + esc(GR().pretty(sp.sh.c).replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n")) + '</div>' +
+    gForm.innerHTML = inv ? '<h3 id="sg-title">Inviter dans « ' + esc(sp.n) + ' » ' + ratI("sg") + '</h3>' + ratIx("sg", "Envoyez ce lien à chaque personne du groupe. Elle le voit et y note ses dépenses depuis son téléphone, avec son propre compte Rat d'Or.") + '<div class="codebox" id="sg-code">' + esc(GR().pretty(sp.sh.c).replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n")) + '</div>' +
       '<div class="tl-sg-send"><button type="button" class="btn" data-sg="sms">SMS</button><button type="button" class="btn" data-sg="wa">WhatsApp</button><button type="button" class="btn ghost" data-sg="copy">Copier</button>' + (navigator.share ? '<button type="button" class="btn ghost" data-sg="send">Autre</button>' : "") + "</div>" +
       '<p class="muted small">Toute personne qui a ce lien peut rejoindre le groupe et modifier ses dépenses. Vos comptes ne sont jamais partagés.</p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Fermer</button></div>'
       : '<h3 id="sg-title">' + (mode === "new" ? "Nouveau groupe" : "Rejoindre un groupe") + "</h3><label>" + (mode === "new" ? "Nom du groupe" : "Code d'invitation") + '<input id="sg-in" type="text" maxlength="' + (mode === "new" ? 40 : 60) + '" placeholder="' + (mode === "new" ? "ex. Week-end au ski" : "XXXX-XXXX-XXXX-…") + '" value="' + esc(val || "") + '"></label><p class="neg small" id="sg-msg" role="status"></p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Annuler</button><button type="submit" class="btn" id="sg-ok">' + (mode === "new" ? "Créer" : "Rejoindre") + "</button></div>";
@@ -659,7 +657,7 @@
   var drag = null, press = null, swallow = false;
   function visibles() { return Array.prototype.filter.call(list.children, function (c) { return !c.hidden; }).sort(function (a, b) { return (+a.style.order) - (+b.style.order); }); }
   list.addEventListener("pointerdown", function (e) {
-    var s = e.target.closest("summary"); if (!s || e.button > 0) return;
+    var s = e.target.closest("summary"); if (!s || e.button > 0 || e.target.closest(".ib")) return;
     var el = s.parentNode, x = e.clientX, y = e.clientY, pid = e.pointerId;
     clearTimeout(press);
     press = setTimeout(function () {
