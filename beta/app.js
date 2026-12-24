@@ -2712,7 +2712,7 @@ function statusMsg(el, kind, text) {
 /* Mot de passe oublié, tout dans l'appli : adresse, code à 6 chiffres reçu par e-mail, nouveau mot de passe saisi deux fois.
    Le petit serveur CODE_URL (.release/code-email) envoie le code et, s'il est juste, rend une autorisation Google à usage unique.
    Il ne reçoit jamais le mot de passe. L'appli se connecte ensuite ; ensureKey demande le code de récupération si besoin. */
-const CODE_URL = "";
+const CODE_URL = "https://rat-dor-code.rat-dor.workers.dev";
 const CODE_ERR = { FAUX: "Ce code ne correspond pas. Vérifiez-le et réessayez.", PERIME: "Ce code n'est plus valable. Demandez-en un nouveau.", TROP: "Trop d'essais. Patientez un peu, puis demandez un nouveau code.", EMAIL: "Adresse e-mail invalide." };
 async function codePost(path, body) {
   let r; try { r = await fetch(CODE_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Envoi impossible : vérifiez votre connexion internet, puis réessayez."); }
@@ -2964,7 +2964,7 @@ async function syncNow(first) {
   }
   syncBusy = false; renderAcct();
   const R = document.documentElement.classList, mr = syncMetaLoad();
-  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open]")) { relogAsked = true; relogin(); }
+  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
   return true;
 }
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
