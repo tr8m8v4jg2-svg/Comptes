@@ -23,10 +23,11 @@ const pairs = s => Object.fromEntries(String(s || "").split(",").filter(Boolean)
 
 /* Décide quoi envoyer à un appareil. d : son document ; lastSync : dernière écriture des données de la personne (ms) ;
    shares : [{ sid, by, updateTime }] ; vu : versions déjà vues sur l'un de ses appareils. Renvoie { kinds, patch }. */
-function decide(d, { uid, now, lastSync, shares, vu }) {
+function decide(d, { uid, now, lastSync, shares, vu, saisi }) {
   const l = local(now, d.tz), kinds = [], patch = {};
   if ((d.note === "day" || d.note === "week" && l.wd === "Sun") && l.h >= NOTE_H && l.h < NOTE_END && d.lastNote !== l.day) {
-    const done = d.note === "day" && lastSync && local(lastSync, d.tz).day === l.day;       // déjà noté aujourd'hui
+    // déjà noté aujourd'hui : jour écrit par l'appli ; avant la version qui l'écrit, à défaut, dernière écriture des données
+    const done = d.note === "day" && (saisi ? saisi === l.day : lastSync && local(lastSync, d.tz).day === l.day);
     if (!done) { kinds.push("note"); patch.lastNote = l.day; }
   }
   // la veille d'une dépense récurrente : d.rec liste les jours prévus, écrits par l'appli
@@ -102,10 +103,11 @@ async function run({ db, webpush, now, log }) {
       const sid = r.name.split("/").pop(), s = await db.get("shares/" + sid + "/sync/meta"); if (s) shares.push({ sid, by: s.by, updateTime: s.updateTime });
     }
     const vu = new Set(devs.flatMap(d => String(d.vu || "").split(",")));
+    const saisi = devs.map(d => d.saisi || "").sort().pop();                 // « - » (rien noté) passe avant toute date
     for (const d of devs) {
       n.appareils++;
       if (!hostOk(d.endpoint)) { await db.del(d.name); n.effaces++; continue; }
-      const { kinds, patch } = decide(d, { uid, now, lastSync: meta ? Date.parse(meta.updateTime) : 0, shares, vu });
+      const { kinds, patch } = decide(d, { uid, now, lastSync: meta ? Date.parse(meta.updateTime) : 0, shares, vu, saisi });
       if (!kinds.length) continue;
       await db.patch(d.name, patch);                                       // noté AVANT l'envoi : en cas de panne, un message manque plutôt que de se répéter
       for (const k of kinds) try {
