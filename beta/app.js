@@ -699,6 +699,23 @@ function applyDevice() {
 }
 applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
+
+// --- Mode paysage : tablettes seulement ---
+// Android (appli installée) : l'écran est verrouillé en hauteur. iPhone et navigateur ne le permettent pas : un écran demande de redresser le téléphone.
+// Le manifeste ne convient pas : son « orientation » bloquerait aussi les tablettes. On regarde la taille réelle de l'écran, pas le choix fait dans Affichage.
+const isPhoneScreen = () => !!(window.matchMedia && matchMedia("(pointer: coarse)").matches) && Math.min(screen.width, screen.height) < 600;
+// Orientation de l'appareil, et non de la fenêtre : avec le clavier ouvert, une fenêtre en hauteur peut devenir plus large que haute
+function isLandscape() {
+  if (typeof window.orientation === "number") return Math.abs(window.orientation) === 90;
+  const o = screen.orientation; return !!(o && /^landscape/.test(o.type || ""));
+}
+function applyOrientation() {
+  const phone = isPhoneScreen();
+  document.documentElement.classList.toggle("turn", phone && isLandscape());
+  if (phone) try { const r = screen.orientation.lock("portrait"); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+}
+applyOrientation();
+["orientationchange", "resize", "pageshow"].forEach(ev => window.addEventListener(ev, applyOrientation));
 const curLang = () => window.ratLang || "fr";
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
 const CURS = { EUR: "€" };                                                   // euro uniquement pour l'instant
@@ -736,7 +753,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122401";
+const APP_VERSION = "0.26122402";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
