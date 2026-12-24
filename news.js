@@ -1,21 +1,29 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
-   Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
+   Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122304-pub",
+  id: "0.26122412-pub",
   title: "Rat d'Or a été mis à jour",
   items: [
-    "Boîte à outils › Partage de dépenses fait peau neuve : pour chaque dépense, choisissez qui a payé, pour qui, et comment répartir (à égalité, en parts ou en montants). L'appli dit ensuite qui doit combien à qui. Vos dépenses déjà saisies sont conservées.",
-    "Dans ce même outil, « Payé avec » peut inscrire la dépense dans le compte de votre choix. C'est facultatif : sans choix de votre part, rien n'est noté dans vos comptes.",
-    "Partagez un groupe de dépenses avec d'autres utilisateurs : « Partager ce groupe » envoie un lien, et chacun ajoute ses dépenses depuis son téléphone ou sa tablette. Vos comptes et vos soldes ne sont jamais partagés.",
-    "« Argent liquide » est proposé quand vous ajoutez un compte, pour suivre ce que vous avez en espèces. Vos comptes « Espèces » existants sont conservés.",
-    "Le Tutoriel est maintenant en vidéo : dans Réglages › Tutoriel & guide, chaque rubrique a sa courte vidéo, et un tour de l'appli vous attend en haut de la liste. Les vidéos se regardent avec internet et ne prennent pas de place sur l'appareil.",
-    "Pour faire découvrir Rat d'Or, ouvrez Réglages › Inviter un proche : « Partager » envoie une vidéo de présentation avec le lien de l'appli.",
-    "Dans Réglages › Affichage, le choix de l'appareil est plus simple : Automatique, Téléphone ou Tablette. Votre réglage est conservé.",
-    "Dans un projet d'épargne, cochez « Suivre le solde du compte » : le montant mis de côté suit alors le solde du livret, sans le ressaisir. Laissez décoché pour un achat précis.",
-    "Les Réglages sont rangés à neuf : Mon compte en haut, puis Général (Période, Affichage, Budgets & catégories, Boîte à outils), Mes données (Comptes partagés, Sauvegardes, Import & export), Sécurité et Aide. Chaque ligne montre votre réglage actuel, et les catégories se gèrent dans Réglages › Budgets & catégories."
+    "Les écrans sont plus légers : les explications sont cachées derrière un petit rond « i ». Touchez-le pour lire l'explication, touchez-le encore pour la refermer.",
+    "Rat d'Or peut vous rappeler vers 19 h de noter vos dépenses, vous prévenir la veille d'une dépense récurrente et quand un compte partagé est modifié, même appli fermée : touchez « Activer » quand l'appli vous le propose. Pour changer d'avis : touchez le rat, puis Notifications.",
+    "Photographiez votre ticket : touchez l'appareil photo à droite du montant, dans une opération ou dans le Partage de dépenses. L'appli remplit le magasin, la date, le total et les articles ; vérifiez, puis enregistrez.",
+    "La photo est lue sur votre téléphone ou votre tablette, n'est envoyée à personne et est effacée aussitôt. D'un reçu de carte, seuls le magasin, la date et le total sont repris. La première photo demande internet (environ 25 Mo à télécharger).",
+    "Dans le Partage de dépenses, après une photo, « Articles » permet de dire qui a pris quoi.",
+    "Une calculette s'ouvre quand vous touchez un montant : + − × ÷, avec le résultat affiché dessous.",
+    "Nouveau réglage « Rotation de l'écran » : touchez le rat, puis Affichage. Il est décoché sur téléphone (l'appli reste en hauteur) et coché sur tablette.",
+    "Les vidéos du Tutoriel ont une nouvelle voix, plus naturelle, et montrent les nouveaux écrans.",
+    "Vous pouvez supprimer votre compte vous-même : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
+    "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder.",
+    "Mot de passe oublié : tout est guidé. Vous recevez un code par e-mail, vous tapez deux fois votre nouveau mot de passe, puis votre code de récupération rouvre vos données.",
+    "Rat d'Or a une adresse plus simple : rat-dor.fr. C'est elle que reçoivent vos proches quand vous les invitez. L'adresse que vous utilisez déjà continue de fonctionner, avec vos données."
   ],
   fixes: [
-    "Le bandeau du haut reste visible quand vous touchez « + » après avoir fait défiler l'accueil.",
-    "Dans un projet d'épargne, le lien « Utiliser le solde » est de nouveau visible quand le téléphone ou la tablette est en mode clair."
+    "Les rappels en haut de l'Accueil (budget dépassé, opérations à pointer…) s'affichent une fois par jour, à la première ouverture. Ils ne reviennent ensuite que s'il y a du nouveau.",
+    "Le champ du code d'invitation ne fait plus zoomer l'écran pendant la saisie.",
+    "Sur téléphone, un grand solde s'affiche maintenant en entier, avec son signe.",
+    "À la connexion, votre téléphone ou votre tablette propose plus facilement le mot de passe que vous avez enregistré.",
+    "Dans l'onglet Épargne, la ligne « Intérêts » est bien alignée sur les petits téléphones.",
+    "Après une suppression, le bouton « Annuler » est plus facile à toucher.",
+    "La synchronisation ne s'arrête plus quand deux comptes portent le même nom et que l'un d'eux est vide."
   ],
 };
