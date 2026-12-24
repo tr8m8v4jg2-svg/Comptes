@@ -7,9 +7,12 @@
 @media (prefers-color-scheme:dark){
   :root{--bg:#0f1a17;--card:#17262a;--ink:#e6f1ee;--muted:#8fa9a2;--line:#243a36;--accent:#2fbf9f;--accent-dark:#0b3b31;--accent-soft:#183a33;--pos:#3fd0a8;--neg:#f2706c;--warn:#f0b34a;--shadow:none}
 }
+/* unités et marges de l'écran dans le repère de l'appli (voir portrait.js) */
+:root{--vw:1vw;--vh:1vh;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+@supports (height:1dvh){:root{--vh:1dvh}}
 *{box-sizing:border-box}
 html,body{margin:0;overscroll-behavior-y:none}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(172px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(172px + var(--sab));-webkit-tap-highlight-color:transparent}
 .topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--accent-dark);color:#fff}
 .topbar h1{font-size:18px;margin:0}
 .total{text-align:right;display:flex;flex-direction:column;line-height:1.2}
@@ -63,10 +66,10 @@ input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:
 .chip button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:17px;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-6px -10px -6px 0;vertical-align:middle}
 .inline-form{display:flex;gap:8px;margin-top:12px}
 
-.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sab)}
 .tabs button{flex:1;padding:14px 4px;background:none;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .tabs button.active{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
-.fab{position:fixed;right:18px;bottom:calc(122px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:6}
+.fab{position:fixed;right:18px;bottom:calc(122px + var(--sab));width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;z-index:6}
 
 
 .sheet h3{margin:0 0 12px}
@@ -296,7 +299,7 @@ input[type=date]::-webkit-datetime-edit{flex:1}input[type=date]::-webkit-calenda
 #fc-title{scroll-margin-top:calc(var(--tb,57px) + 70px)}
 
 /* ===== Barre du bas, bouton +, engrenage, évolution, récurrents ===== */
-.tabs{padding-bottom:max(4px,calc(env(safe-area-inset-bottom) - 22px))}
+.tabs{padding-bottom:max(4px,calc(var(--sab) - 22px))}
 .tabs button{padding:10px 4px 4px}
 body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 .fab{bottom:calc(var(--tabh,72px) + 12px)}
@@ -336,13 +339,18 @@ body{padding-bottom:calc(var(--tabh,72px) + 72px)}
 
 /* Android : pas de zone Face ID / barre iOS, barre du bas simple */
 body.dev-android .tabs{padding-bottom:6px}
-/* Rotation désactivée et appareil couché (voir applyOrientation). La page reste en place dessous, rien n'est perdu */
-#turn{display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;text-align:center;padding:16px;background:var(--accent-dark);color:#fff}
-html.turn body>#turn#turn{display:flex!important}
-#turn h2{color:#fff;margin:8px 0 4px;font-size:22px;text-transform:none;letter-spacing:0}#turn p{margin:0;color:#bfe6dc}
+/* Appareil couché, rotation désactivée (portrait.js) : la page est tournée en sens inverse. html = la fenêtre, body = ce qui défile */
+html.tourne{--vw:calc(var(--pw)/100);--vh:calc(var(--ph)/100);position:absolute;top:0;left:0;width:var(--pw);height:var(--ph);padding-top:var(--sat);overflow:hidden!important;background:var(--accent-dark);transform-origin:0 0}
+html.tourne-g{--sat:env(safe-area-inset-left,0px);--sab:min(34px,env(safe-area-inset-right,0px));transform:translateY(var(--pw)) rotate(-90deg)}
+html.tourne-d{--sat:env(safe-area-inset-right,0px);--sab:min(34px,env(safe-area-inset-left,0px));transform:translateX(var(--ph)) rotate(90deg)}
+html.tourne body{height:100%;overflow:hidden auto!important}html.tourne.xt-lock body{overflow:hidden!important}
+html.tourne,html.tourne *{touch-action:none!important}   /* le doigt est suivi par portrait.js */
+html.tourne .modal{padding-top:calc(16px + var(--sat))}
+/* photo du ticket : l'image de la caméra suit l'iPhone, pas l'appli */
+html.tourne .tk-vue{container-type:size}html.tourne .tk-vue video,html.tourne .tk-vue canvas{inset:auto;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}html.tourne-d .tk-vue video,html.tourne-d .tk-vue canvas{transform:translate(-50%,-50%) rotate(-90deg)}
 
 /* Tablette (paysage) : page large, plusieurs colonnes */
-body.dev-tablet{--wide:1180px;--padx:max(28px,calc((100vw - var(--wide)) / 2 + 28px))}
+body.dev-tablet{--wide:1180px;--padx:max(28px,calc((100*var(--vw) - var(--wide)) / 2 + 28px))}
 body.dev-tablet main{max-width:var(--wide);padding:0 28px}
 body.dev-tablet .topbar{padding-right:var(--padx);min-height:128px}
 body.dev-tablet .mascot{height:124px}
@@ -584,7 +592,7 @@ button,.srow,.card,.chip-f,a[href],summary,[role="button"],.tabs button,.proj,li
 li[data-edit-tx].pressed,.proj.pressed{transform:scale(.985);filter:none;background:var(--accent-soft)}
 .linkbtn.pressed,.chip-f.pressed{transform:scale(.92);filter:brightness(.82)}
 @media (prefers-reduced-motion:reduce){.pressed,button:active{transform:none!important}button,.srow,.card{transition:filter .1s,background-color .1s}}
-.ver-foot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;color:rgba(255,255,255,.65);font-size:12px;letter-spacing:.03em;pointer-events:none}
+.ver-foot{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 14px);text-align:center;color:rgba(255,255,255,.65);font-size:12px;letter-spacing:.03em;pointer-events:none}
 
 /* Compte épargne : taux d'intérêt */
 .interets>.fc-line:first-child>b{white-space:nowrap}
@@ -624,7 +632,7 @@ html.is-beta .tabs::before{content:"BÊTA";position:absolute;left:50%;top:-19px;
 /* Opérations : comptes à toucher */
 .acc-chips{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;margin:0 0 2px;scrollbar-width:none;flex:1 1 100%}
 .acc-chips::-webkit-scrollbar{display:none}
-.acc-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;max-width:70vw}
+.acc-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;max-width:calc(70*var(--vw))}
 .acc-chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .acc-chip .ci img.emo{width:1.5em;height:1.5em;margin:-.2em 0}
@@ -768,7 +776,7 @@ body.dev-tablet .ratsay{left:190px;right:230px;font-size:14px;top:22px;max-heigh
 .ratsay::after{content:"";position:absolute;left:-12px;bottom:8px;width:17px;height:12px;background:#fffdf3;clip-path:polygon(0 100%,100% 0,100% 80%)}
 
 /* Corrections 0.26120478 : bulle de la mascotte sur grand écran (ne recouvre plus le solde total) ; cases du suivi sur petit écran */
-@media (min-width:1000px){body.dev-tablet .ratsay{right:max(230px,calc((100vw - 1124px)/2 + 290px))}}
+@media (min-width:1000px){body.dev-tablet .ratsay{right:max(230px,calc((100*var(--vw) - 1124px)/2 + 290px))}}
 @media (max-width:380px){.kpis{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
 /* Petits téléphones : les boutons des fenêtres de saisie (Annuler, Supprimer, Enregistrer) tiennent dans l'écran */
 @media (max-width:400px){.sheet .actions{gap:6px}.sheet .actions .btn{min-width:0;flex:1 1 auto;padding-left:8px;padding-right:8px;white-space:nowrap}}
@@ -873,23 +881,23 @@ input.tg:checked{background:var(--accent)}input.tg:checked:after{left:22px}
 .vid-p span{position:absolute;right:10px;bottom:10px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px}
 .vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:16px;background:#000}
 .vid-c{display:block;margin-top:4px;color:var(--muted);font-size:12px}
-#intro{position:fixed;inset:0;z-index:200;display:flex;overflow-y:auto;background:var(--accent-dark);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom))}
+#intro{position:fixed;inset:0;z-index:200;display:flex;overflow-y:auto;background:var(--accent-dark);color:#fff;padding:calc(18px + var(--sat)) 20px calc(18px + var(--sab))}
 html.gated body>#intro#intro:not([hidden]){display:flex!important}
 .intro-box{width:min(100%,360px);margin:auto;text-align:center}
 .intro-box h2{color:#fff;margin:0 0 6px;font-size:22px;text-transform:none;letter-spacing:0}
 .intro-box p{margin:0 0 14px;color:#bfe6dc}
-.intro-box .vid{width:min(100%,250px,calc((100dvh - 270px)*.5625));min-width:150px}
+.intro-box .vid{width:min(100%,250px,calc((100*var(--vh) - 270px)*.5625));min-width:150px}
 .intro-box .vid-c{color:#bfe6dc}
 .intro-box .btn{width:100%}
 .intro-box .intro-n{margin:10px 0 0;font-size:13px}
 
 /* Clavier calculette (calc.js) */
-.calc{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px max(10px,calc(50vw - 230px)) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.calc{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px max(10px,calc(50*var(--vw) - 230px)) calc(12px + var(--sab));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .calc[hidden]{display:none}.calc button{height:50px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:23px;font-weight:600;cursor:pointer;touch-action:manipulation}
 .calc button:active{filter:brightness(.88)}.calc .op{background:var(--accent-soft);color:var(--accent)}.calc .ok{grid-column:span 3;background:var(--accent);color:#fff;font-size:18px}
 body.calc-open .modal:not([hidden]){bottom:var(--calc)}body.calc-open .tabs,body.calc-open .fab{display:none!important}
 /* Photo du ticket (ticket.js) */
-.tk{position:fixed;inset:0;z-index:95;background:#0b1512;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.tk[hidden]{display:none}
+.tk{position:fixed;inset:0;z-index:95;background:#0b1512;color:#fff;display:flex;flex-direction:column;padding:var(--sat) 0 var(--sab)}.tk[hidden]{display:none}
 .tk-vue{position:relative;flex:1;min-height:0;overflow:hidden}.tk-vue video,.tk-vue canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.tk-vue [hidden]{display:none}
 .tk-vue i{position:absolute;left:0;right:0;top:12%;height:3px;background:#2fbf9f;box-shadow:0 0 18px 6px rgba(47,191,159,.5);animation:tk-lit 2s ease-in-out infinite alternate}@keyframes tk-lit{to{top:88%}}@media (prefers-reduced-motion:reduce){.tk-vue i{animation:none;top:50%}}
 .tk-dit{margin:0;padding:14px 20px 4px;text-align:center;font-size:16px;line-height:1.4;min-height:62px}

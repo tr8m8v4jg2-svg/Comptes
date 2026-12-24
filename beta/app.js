@@ -701,7 +701,7 @@ applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
 
 // --- Rotation de l'écran (Réglages › Affichage) : par défaut, active sur tablette et désactivée sur téléphone ---
-// Désactivée : Android (appli installée) verrouille l'écran en hauteur. iPhone, iPad et navigateur ne le permettent pas : un écran demande de redresser l'appareil.
+// Désactivée : Android (appli installée) verrouille l'écran en hauteur. iPhone, iPad et navigateur ne le permettent pas : portrait.js garde l'appli debout.
 // Le manifeste ne convient pas : son « orientation » vaudrait pour tous les appareils. La valeur par défaut suit la taille réelle de l'écran, pas le choix « Appareil ».
 const isTouchScreen = () => !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
 const isSmallScreen = () => Math.min(screen.width, screen.height) < 600;
@@ -717,8 +717,8 @@ function isLandscape() {
 let rotLocked = false;
 function applyOrientation() {
   const touch = isTouchScreen(), on = rotationOn(), box = document.getElementById("in-rotate");
-  document.documentElement.classList.toggle("turn", touch && !on && innerWidth > innerHeight && isLandscape());
-  document.getElementById("turn-dev").textContent = isSmallScreen() ? "téléphone" : "tablette";
+  const o = screen.orientation, a = typeof window.orientation === "number" ? window.orientation : o ? o.angle : 0;
+  RAT_VUE.tourner(touch && !on && innerWidth > innerHeight && isLandscape() ? (a === -90 || a === 270 ? -90 : 90) : 0);
   if (box) { box.checked = on; box.closest("label").hidden = !touch; }             // ordinateur : pas de rotation, pas de réglage
   try {
     if (touch && !on) { rotLocked = true; const r = screen.orientation.lock("portrait"); if (r && r.catch) r.catch(() => {}); }
@@ -745,7 +745,7 @@ const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</
 const today = () => ymd(new Date()); // date locale (et non UTC)
 const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
 const dayLabel = (d, t0) => {                                                     // « Aujourd'hui · Lundi 14 décembre », « Hier · … », année ajoutée si ce n'est pas l'année en cours
-  const short = window.matchMedia && matchMedia("(max-width: 360px)").matches;          // petit téléphone : « lun. 14 déc. »
+  const short = RAT_VUE.w() <= 360;          // petit téléphone : « lun. 14 déc. »
   const D = new Date(d + "T12:00:00"), o = short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" };
   if (d.slice(0, 4) !== t0.slice(0, 4)) o.year = "numeric";
   let s = D.toLocaleDateString("fr-FR", o); if (!short) s = s[0].toUpperCase() + s.slice(1);
@@ -764,7 +764,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122402";
+const APP_VERSION = "0.26122403";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1126,7 +1126,7 @@ function renderSuivi() {
   $("#trend-chart").innerHTML = svg;
   const tsvg = $("#trend-svg"), tinfo = $("#trend-info");
   const pick = e => {                                                           // moitié gauche du jour = barre verte (revenus), moitié droite = barre rouge (dépenses)
-    const r = tsvg.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
+    const r = RAT_VUE.rect(tsvg), xv = (RAT_VUE.pt(e).x - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
     tsvg.querySelectorAll("g[data-i]").forEach(g => { const on = +g.dataset.i === i; g.querySelector(".bi").style.opacity = on && !inc ? .3 : 1; g.querySelector(".bo").style.opacity = on && inc ? .3 : 1; });
     tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b>` + (inc ? `<span class="pos">Crédits +${eur(round2(b.inc))}</span>` : `<span class="neg">Débits −${eur(round2(b.out))}</span>`);
   };
@@ -1363,7 +1363,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "savings") renderSavings();
   if (b.dataset.view === "transactions") budgetAlerts();
-  renderTotal(); window.scrollTo(0, 0);
+  renderTotal(); RAT_VUE.aller(0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
 let beforeSettings = "dashboard";
@@ -1375,7 +1375,7 @@ function openSettings(open) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
   document.body.classList.toggle("in-settings", open);
-  renderTotal(); window.scrollTo(0, 0);
+  renderTotal(); RAT_VUE.aller(0);
 }
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
@@ -1505,7 +1505,7 @@ function showPane(p) {
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
-  window.scrollTo(0, 0);
+  RAT_VUE.aller(0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
@@ -1706,7 +1706,7 @@ let txNoClick = 0;
     li = e.target.closest("[data-tx]");
     if (!li || del) { if (!del) closeAll(null); li = null; return; }
     closeAll(li); base = li.classList.contains("pt-open") ? -W : 0;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; id = li.dataset.tx;
+    { const p = RAT_VUE.pt(e.touches[0]); x0 = p.x; y0 = p.y; } mode = null; id = li.dataset.tx;
     stop();
     timer = setTimeout(() => {                                                  // appui prolongé
       timer = null; mode = "long"; txNoClick = Date.now() + 600;
@@ -1720,7 +1720,7 @@ let txNoClick = 0;
   }, { passive: true });
   list.addEventListener("touchmove", e => {
     if (!li) return;
-    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    const p = RAT_VUE.pt(e.touches[0]), dx = p.x - x0, dy = p.y - y0;
     if (!mode) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
       else if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); mode = "v"; li = null; return; }
@@ -1732,7 +1732,7 @@ let txNoClick = 0;
   const end = e => {
     stop();
     if (li && mode === "h") {
-      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      const dx = (e.changedTouches ? RAT_VUE.pt(e.changedTouches[0]).x : x0) - x0, pos = base + dx;
       txNoClick = Date.now() + 400; li.classList.remove("pt-drag");
       if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
       else {
@@ -1766,7 +1766,7 @@ $("#tx-list").onclick = e => {
 
 /* Sélection multiple : changer la catégorie, pointer ou supprimer plusieurs opérations d'un coup */
 const dlgBulk = $("#dlg-bulk");
-$("#tx-pager").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return; txPage += +b.dataset.pg; renderTransactions(); window.scrollTo(0, Math.max(0, $("#tx-summary").getBoundingClientRect().top + scrollY - 90)); });
+$("#tx-pager").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return; txPage += +b.dataset.pg; renderTransactions(); RAT_VUE.aller(Math.max(0, RAT_VUE.rect($("#tx-summary")).top + RAT_VUE.haut() - 90)); });
 const visibleIds = () => [...document.querySelectorAll("#tx-list [data-tx]")].map(l => l.dataset.tx);
 function renderSelBar() {
   const bar = $("#sel-bar"); bar.hidden = !selMode;
@@ -2465,17 +2465,17 @@ $("#form-bud").onsubmit = e => {
   bd.addEventListener("touchstart", e => {
     const s = e.target.closest(".swipe");
     if (!s || e.target.closest(".swipe-del")) { closeAll(null); row = null; return; }
-    closeAll(s); row = s; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; base = s.classList.contains("open") ? -W : 0;
+    closeAll(s); row = s; { const p = RAT_VUE.pt(e.touches[0]); x0 = p.x; y0 = p.y; } mode = null; base = s.classList.contains("open") ? -W : 0;
   }, { passive: true });
   bd.addEventListener("touchmove", e => {
     if (!row) return;
-    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    const p = RAT_VUE.pt(e.touches[0]), dx = p.x - x0, dy = p.y - y0;
     if (!mode) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; row.classList.add("drag"); window.__hswipe = true; } else if (Math.abs(dy) > 8) { mode = "v"; row = null; return; } else return; }
     body(row).style.transform = `translateX(${Math.max(-W - 20, Math.min(0, base + dx))}px)`;
   }, { passive: true });
   const end = e => {
     if (row && mode === "h") {
-      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      const dx = (e.changedTouches ? RAT_VUE.pt(e.changedTouches[0]).x : x0) - x0, pos = base + dx;
       row.classList.remove("drag");
       const open = pos < -W / 2;
       row.classList.toggle("open", open); body(row).style.transform = open ? `translateX(${-W}px)` : "";
@@ -4083,9 +4083,9 @@ document.addEventListener("visibilitychange", () => {
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
 {
   const topbar = document.querySelector(".topbar");
-  const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
+  const syncTop = () => document.documentElement.style.setProperty("--tb", topbar.offsetHeight + "px");
   const tabs = document.querySelector(".tabs");
-  const syncTabs = () => document.documentElement.style.setProperty("--tabh", Math.round(tabs.getBoundingClientRect().height) + "px");
+  const syncTabs = () => document.documentElement.style.setProperty("--tabh", tabs.offsetHeight + "px");
   syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
