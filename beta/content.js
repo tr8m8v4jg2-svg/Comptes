@@ -98,7 +98,7 @@ window.RAT_CONTENT.fr = {
     { i: "🔒", v: "securite-5", t: "Sécurité", p: [
       "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
-      "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
+      "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », saisissez le code à 6 chiffres reçu par e-mail, puis tapez deux fois votre nouveau mot de passe. Saisissez ensuite votre <b>code de récupération</b> : tout est retrouvé. Un appareil resté connecté demande seulement le nouveau mot de passe.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
     { i: "👥", v: "partage-5", t: "Partager un compte", p: [
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",

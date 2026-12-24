@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://rat-dor-code.rat-dor.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rat d'Or Bêta</title>
@@ -213,6 +213,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="panel"><p id="acct-status" style="margin:0"></p></div>
       <div class="scard" style="margin-top:10px">
         <label class="tgrow"><span><b>Rester connecté <span class="ib" role="button" tabindex="0" data-ib="stay" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="acct-stay"><span class="ibx" id="ib-stay" hidden>Sinon, le mot de passe est demandé à chaque ouverture de l'appli.</span></label>
+        <button type="button" class="srow" id="acct-relog" hidden><span><b>Se reconnecter</b><small>Votre mot de passe a changé</small></span></button>
         <button type="button" class="srow" id="acct-sync"><span><b>Synchroniser maintenant</b></span></button>
       </div>
       <div id="sec-acct" hidden>
@@ -671,6 +672,62 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <button type="button" class="btn ghost" id="sup-resend">Renvoyer l'e-mail</button>
       <button type="button" class="linkbtn dark" id="sup-back">Modifier l'adresse / annuler</button>
     </div>
+  </div>
+</div>
+
+<!-- Mot de passe oublié -->
+<div class="modal" id="dlg-forgot" hidden>
+  <div class="sheet">
+    <form id="fg-form">
+      <h3>Mot de passe oublié</h3>
+      <p class="muted">Écrivez l'adresse e-mail de votre compte. Nous vous envoyons un code pour vérifier qu'elle est bien à vous.</p>
+      <label>Adresse e-mail<input id="fg-email" name="username" type="email" autocomplete="username" inputmode="email"></label>
+      <p class="muted small" id="fg-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-ok">Recevoir le code</button></div>
+    </form>
+    <form id="fg-cform" hidden>
+      <h3>Code reçu par e-mail</h3>
+      <p class="muted">Si un compte existe pour <b id="fg-to"></b>, un e-mail de contact@rat-dor.fr vient de partir. Saisissez les 6 chiffres qu'il contient.</p>
+      <label>Code à 6 chiffres<input id="fg-code" name="one-time-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></label>
+      <p class="muted small">Le code est valable 10 minutes. Rien reçu ? Regardez dans les courriers indésirables.</p>
+      <p class="muted small" id="fg-cmsg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-cok">Valider</button></div>
+      <div class="fg-links"><button type="button" class="linkbtn" id="fg-resend">Renvoyer un code</button><button type="button" class="linkbtn" id="fg-back">Modifier l'adresse</button></div>
+    </form>
+    <form id="fg-pform" hidden>
+      <h3>Nouveau mot de passe</h3>
+      <label>Adresse e-mail<input id="fg-mail" name="username" type="email" autocomplete="username" readonly></label>
+      <label>Nouveau mot de passe<input id="fg-pass" name="new-password" type="password" autocomplete="new-password"><span class="fg-hint" id="fg-h1"></span></label>
+      <label>Confirmez le nouveau mot de passe<input id="fg-pass2" name="new-password-2" type="password" autocomplete="new-password"><span class="fg-hint" id="fg-h2" aria-live="polite"></span></label>
+      <p class="muted small" id="fg-pmsg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-pok">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Nouveau mot de passe : le code de récupération rouvre les données -->
+<div class="modal" id="dlg-unlock" hidden>
+  <div class="sheet">
+    <form id="ul-form">
+      <h3>Retrouvez vos données</h3>
+      <p class="muted">Votre mot de passe a changé. Vos comptes sont chiffrés : saisissez le <b>code de récupération</b> noté à la création de votre compte.</p>
+      <p class="muted small">Il a 16 lettres et chiffres. Ce n'est pas le code à 6 chiffres reçu par e-mail.</p>
+      <label>Code de récupération<input id="ul-code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+      <p class="muted small" id="ul-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" id="ul-cancel">Plus tard</button><button type="submit" class="btn" id="ul-ok">Déverrouiller</button></div>
+    </form>
+    <details id="ul-help"><summary>Je n'ai pas ce code</summary>
+      <ul>
+        <li><b>Rat d'Or est encore ouvert sur un autre appareil ?</b> Saisissez-y votre nouveau mot de passe quand il le demande, puis revenez ici : tout se débloque, sans code.</li>
+        <li><b>Votre ancien mot de passe vous est revenu ?</b> Saisissez-le ci-dessus, à la place du code.</li>
+        <li>Cherchez aussi le code dans vos photos (capture d'écran), vos papiers ou vos mots de passe enregistrés.</li>
+      </ul>
+      <details id="ul-zero"><summary>Repartir de zéro</summary>
+        <p class="muted small">Vos données en ligne seront <b>effacées définitivement</b>. À ne faire que si vous n'avez plus aucun moyen de les ouvrir.</p>
+        <label>Écrivez EFFACER pour confirmer<input id="ul-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button type="button" class="btn danger" id="ul-wipe" disabled>Effacer mes données en ligne</button>
+      </details>
+    </details>
   </div>
 </div>
 

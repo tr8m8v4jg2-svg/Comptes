@@ -377,7 +377,7 @@ html.gated body>*:not(#gate):not(script){display:none!important}
 #gate .btn{width:100%}
 
 /* Les fenêtres de saisie restent utilisables au-dessus de l'écran de connexion */
-html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),html.gated body>#dlg-signup:not([hidden]){display:flex!important;z-index:120}
+html.gated body>#dlg-ask:not([hidden]),html.gated body>#dlg-rcode:not([hidden]),html.gated body>#dlg-signup:not([hidden]),html.gated body>#dlg-forgot:not([hidden]),html.gated body>#dlg-unlock:not([hidden]){display:flex!important;z-index:120}
 
 #sup-verify[hidden],#sup-form[hidden]{display:none!important}
 
@@ -924,3 +924,11 @@ body.calc-open .modal:not([hidden]){bottom:var(--calc)}body.calc-open .tabs,body
 .srow .sval+.ibx:not([hidden]){display:block}
 details:not([open])>summary .ib.ib{display:none}
 .srow:has(.ib:active,.ibx:active){transform:none;background:none;box-shadow:none}
+
+/* Mot de passe oublié, code de récupération demandé */
+#dlg-forgot .btn{min-height:46px}#fg-to{overflow-wrap:anywhere}#fg-mail{background:var(--bg);color:var(--muted)}
+#fg-code{font-size:24px;letter-spacing:.3em;font-variant-numeric:tabular-nums}
+.fg-hint{display:block;min-height:18px;margin-top:5px;font-size:13px}.fg-hint.ok{color:var(--accent)}.fg-hint.no{color:var(--neg)}
+.fg-links{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
+#ul-help{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;font-size:14px}#ul-help summary{color:var(--accent);font-weight:600;cursor:pointer;min-height:32px}
+#ul-help ul{margin:6px 0 10px;padding-left:18px}#ul-help li{margin:0 0 8px}#ul-zero summary{color:var(--neg)}#ul-zero .btn{width:100%}
