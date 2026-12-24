@@ -125,7 +125,7 @@
   }, "Une répartition de départ, à adapter à votre situation.");
 
   /* 9. jours avant la paie */
-  tool("paie", "📆", "Combien par jour jusqu'à la paie ?", [
+  tool("paie", "📆", "Combien par jour jusqu'à la paie\u00a0?", [
     { k: "solde", label: "Ce qu'il vous reste à dépenser (€)", ph: "ex. 420" }, { k: "date", label: "Date de la prochaine paie", date: true }
   ], function (v) {
     var s = num(v.solde); if (!(v.date) || !s) return need;

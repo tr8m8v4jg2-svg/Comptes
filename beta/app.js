@@ -740,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122409";
+const APP_VERSION = "0.26122410";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -810,6 +810,15 @@ function renderTotal() {
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
 }
+
+// Téléphone : un grand solde rétrécit un peu, pour ne jamais passer sous la bulle du rat (son signe « - » serait caché)
+function fitTotal() {
+  const e = $("#total"); e.style.fontSize = "";
+  if (!document.body.classList.contains("dev-phone") || !e.firstChild) return;
+  const g = document.createRange(); g.selectNodeContents(e);
+  const w = RAT_VUE.rect(g).width; if (w > 118) e.style.fontSize = Math.max(12, Math.floor(20 * 118 / w * 2) / 2) + "px";
+}
+new MutationObserver(fitTotal).observe($("#total"), { childList: true });
 
 function renderPeriodBar() {
   const [s, e] = periodRange(state, viewKey);

@@ -92,6 +92,7 @@
     if (!fige) { R.classList.remove("cote-g", "cote-d"); copie && (copie.remove(), copie = null); regles(); }
     if (!avant === !s) return;
     ecoute(!!s); if (s) window.scrollTo(0, 0);
+    else setTimeout(function () { if (!sens) R.classList.remove("a-tourne"); }, 900);   // voile fini : on l'enlève
     aller(y);
   }
   // position de lecture, notée au fil du défilement : la page peut déjà avoir changé de forme quand on apprend la rotation
