@@ -345,6 +345,12 @@ html.tourne-g{--sat:env(safe-area-inset-left,0px);--sab:min(34px,env(safe-area-i
 html.tourne-d{--sat:env(safe-area-inset-right,0px);--sab:min(34px,env(safe-area-inset-left,0px));transform:translateX(var(--ph)) rotate(90deg)}
 html.tourne body{height:100%;overflow:hidden auto!important}html.tourne.xt-lock body{overflow:hidden!important}
 html.tourne,html.tourne *{touch-action:none!important}   /* le doigt est suivi par portrait.js */
+/* iPhone et iPad (html.fige) : ces règles « tourne » sont aussi prêtes d'avance, et un voile couvre l'animation de rotation d'iOS */
+html.fige{--pw:100vh;--ph:100vw}@supports (height:1dvh){html.fige{--pw:100dvh;--ph:100dvw}}
+html.fige::after{content:"";position:fixed;inset:0;z-index:2147483647;background:var(--accent-dark);opacity:0;pointer-events:none}
+@media (orientation:landscape){html.fige.cote-g::after{animation:voile-g .65s linear}html.fige.cote-d::after{animation:voile-d .65s linear}}
+@media (orientation:portrait){html.fige.a-tourne::after{animation:voile-p .65s linear}}
+@keyframes voile-g{0%,70%{opacity:1}to{opacity:0}}@keyframes voile-d{0%,70%{opacity:1}to{opacity:0}}@keyframes voile-p{0%,70%{opacity:1}to{opacity:0}}
 html.tourne .modal{padding-top:calc(16px + var(--sat))}
 /* photo du ticket : l'image de la caméra suit l'iPhone, pas l'appli */
 html.tourne .tk-vue{container-type:size}html.tourne .tk-vue video,html.tourne .tk-vue canvas{inset:auto;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}html.tourne-d .tk-vue video,html.tourne-d .tk-vue canvas{transform:translate(-50%,-50%) rotate(-90deg)}

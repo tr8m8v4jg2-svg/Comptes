@@ -700,33 +700,9 @@ function applyDevice() {
 applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
 
-// --- Rotation de l'écran (Réglages › Affichage) : par défaut, active sur tablette et désactivée sur téléphone ---
-// Désactivée : Android (appli installée) verrouille l'écran en hauteur. iPhone, iPad et navigateur ne le permettent pas : portrait.js garde l'appli debout.
-// Le manifeste ne convient pas : son « orientation » vaudrait pour tous les appareils. La valeur par défaut suit la taille réelle de l'écran, pas le choix « Appareil ».
-const isTouchScreen = () => !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
-const isSmallScreen = () => Math.min(screen.width, screen.height) < 600;
-function rotationOn() {
-  let v = null; try { v = localStorage.getItem("rat-rotate"); } catch (_) {}
-  return v === null ? !isSmallScreen() : v === "1";
-}
-// Orientation de l'appareil, et non de la fenêtre : avec le clavier ouvert, une fenêtre en hauteur peut devenir plus large que haute
-function isLandscape() {
-  const o = screen.orientation;
-  return o && o.type ? /^landscape/.test(o.type) : Math.abs(window.orientation || 0) === 90;
-}
-let rotLocked = false;
-function applyOrientation() {
-  const touch = isTouchScreen(), on = rotationOn(), box = document.getElementById("in-rotate");
-  const o = screen.orientation, a = typeof window.orientation === "number" ? window.orientation : o ? o.angle : 0;
-  RAT_VUE.tourner(touch && !on && innerWidth > innerHeight && isLandscape() ? (a === -90 || a === 270 ? -90 : 90) : 0);
-  if (box) { box.checked = on; box.closest("label").hidden = !touch; }             // ordinateur : pas de rotation, pas de réglage
-  try {
-    if (touch && !on) { rotLocked = true; const r = screen.orientation.lock("portrait"); if (r && r.catch) r.catch(() => {}); }
-    else if (rotLocked) { rotLocked = false; screen.orientation.unlock(); }
-  } catch (_) {}
-}
-applyOrientation();
-["orientationchange", "resize", "pageshow"].forEach(ev => window.addEventListener(ev, applyOrientation));
+// --- Rotation de l'écran (Réglages › Affichage) : voir portrait.js ---
+function showRotate() { const b = document.getElementById("in-rotate"); b.checked = RAT_VUE.libre(); b.closest("label").hidden = !RAT_VUE.tactile(); }   // ordinateur : pas de rotation, pas de réglage
+showRotate();
 const curLang = () => window.ratLang || "fr";
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
 const CURS = { EUR: "€" };                                                   // euro uniquement pour l'instant
@@ -764,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122403";
+const APP_VERSION = "0.26122404";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1509,7 +1485,7 @@ function showPane(p) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
-$("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} applyOrientation(); };
+$("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 $("#f-search").addEventListener("input", () => { if (opsMode === "rec") renderRecurring(); });
