@@ -63,9 +63,8 @@
     var n1 = months(P), n2 = months(P - x);
     if (!isFinite(n1)) return hint("La mensualité ne couvre pas les intérêts : vérifiez les valeurs.");
     var c1 = m * n1 - P, c2 = m * n2 - (P - x), gain = c1 - c2 - num(v.ind);
-    return big("Intérêts économisés", eur(gain), "après indemnités") + line("Durée restante avant", nf(n1, 0) + " mois") + line("Durée restante après", nf(n2, 0) + " mois") + line("Mois gagnés", nf(n1 - n2, 0), "tot") +
-      hint("Hypothèse : vous gardez la même mensualité, ce qui raccourcit la durée.");
-  });
+    return big("Intérêts économisés", eur(gain), "après indemnités") + line("Durée restante avant", nf(n1, 0) + " mois") + line("Durée restante après", nf(n2, 0) + " mois") + line("Mois gagnés", nf(n1 - n2, 0), "tot");
+  }, "Hypothèse : vous gardez la même mensualité, ce qui raccourcit la durée.");
 
   /* 4. épargne */
   tool("epargne", "🐷", "Simulateur d'épargne", [
@@ -122,11 +121,11 @@
   /* 8. 50 / 30 / 20 */
   tool("r502030", "🥧", "Règle des 50 / 30 / 20", [{ k: "rev", label: "Revenus nets par mois (€)", ph: "ex. 2 400" }], function (v) {
     var r = num(v.rev); if (!(r > 0)) return need;
-    return line("50 % · Besoins (loyer, courses, factures)", eur(r * .5)) + line("30 % · Envies (sorties, loisirs, abonnements)", eur(r * .3)) + line("20 % · Épargne et remboursement de dettes", eur(r * .2), "tot") + hint("Une répartition de départ, à adapter à votre situation.");
-  });
+    return line("50 % · Besoins (loyer, courses, factures)", eur(r * .5)) + line("30 % · Envies (sorties, loisirs, abonnements)", eur(r * .3)) + line("20 % · Épargne et remboursement de dettes", eur(r * .2), "tot");
+  }, "Une répartition de départ, à adapter à votre situation.");
 
   /* 9. jours avant la paie */
-  tool("paie", "📆", "Combien par jour jusqu'à la paie ?", [
+  tool("paie", "📆", "Combien par jour jusqu'à la paie\u00a0?", [
     { k: "solde", label: "Ce qu'il vous reste à dépenser (€)", ph: "ex. 420" }, { k: "date", label: "Date de la prochaine paie", date: true }
   ], function (v) {
     var s = num(v.solde); if (!(v.date) || !s) return need;
@@ -162,8 +161,8 @@
     if (!(L > 0) || s.length < 2) return need;
     var rooms = s.reduce(function (a, b) { return a + b; }, 0) + com, out = "";
     s.forEach(function (x, i) { out += line("Chambre " + (i + 1) + " (" + nf(x + com / s.length, 1) + " m²)", eur(L * (x + com / s.length) / rooms)); });
-    return out + hint("Répartition au prorata de la surface (parties communes divisées à parts égales).");
-  });
+    return out;
+  }, "Répartition au prorata de la surface (parties communes divisées à parts égales).");
 
   /* 13. budget voyage (utilise les taux) */
   var R = window.RAT_RATES || { date: "", rates: {} }, rates = Object.assign({ EUR: 1 }, R.rates || {});
@@ -185,8 +184,8 @@
   /* ---------- rendu ---------- */
   var html = "";
   tools.forEach(function (t) {
-    html += '<details class="acc tool" id="tl-' + t.id + '"><summary>' + t.ico + " " + t.title + '</summary><div class="accbody">' + t.fields.map(function (f) { return fieldHtml(t.id, f); }).join("") +
-      '<div class="tl-out" id="tlo-' + t.id + '" aria-live="polite"></div>' + (t.note ? hint(t.note) : "") + "</div></details>";
+    html += '<details class="acc tool" id="tl-' + t.id + '"><summary>' + t.ico + " " + t.title + (t.note ? " " + ratI("tl-" + t.id) : "") + '</summary><div class="accbody">' + (t.note ? ratIx("tl-" + t.id, t.note) : "") + t.fields.map(function (f) { return fieldHtml(t.id, f); }).join("") +
+      '<div class="tl-out" id="tlo-' + t.id + '" aria-live="polite"></div>' + "</div></details>";
     if (t.id === "voyage") html += "@@CONV@@";
   });
   /* convertisseur (dans les deux sens) */
@@ -198,12 +197,11 @@
     '<p class="muted small" id="cv-info"></p></div></details>';
   html = html.replace("@@CONV@@", conv);
   /* le partage de dépenses */
-  html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses</summary><div class="accbody">' +
+  html += '<details class="acc tool" id="tl-split"><summary>👥 Partage de dépenses ' + ratI("tl-split") + '</summary><div class="accbody">' + ratIx("tl-split", "Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") +
     '<label class="tl-sp-g">Groupe<select id="sp-g"></select></label><p class="tl-sp-say" id="sp-shared" hidden></p><button type="button" class="btn ghost tl-sp-share" id="sp-share">Partager ce groupe</button>' +
-    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes<select id="sp-me"></select><small class="muted">Pour noter dans vos comptes ce que vous payez ou recevez.</small></label>' +
-    '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' +
-    hint("Pour chaque dépense, choisissez qui a payé et pour qui : à parts égales, en parts ou en montants exacts. L'outil indique qui doit rembourser combien, en peu de virements. Ce que vous payez ou recevez peut aussi être noté dans votre argent liquide ou un autre compte.") + "</div></details>";
-  root.innerHTML = '<h2>Boîte à outils</h2><p class="muted">Des petits calculateurs. Rien n\'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.</p><div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
+    '<h4 class="tl-sp-h">Participants</h4><div class="tl-sp-ps" id="sp-ps"></div><form class="tl-sp-add" id="sp-addp"><input id="sp-name" type="text" autocomplete="off" placeholder="Ajouter un prénom" aria-label="Ajouter un prénom"><button type="submit" class="btn ghost">Ajouter</button></form><p class="small neg" id="sp-msg" role="status"></p><label id="sp-me-l" hidden>Vous êtes ' + ratI("sp-me") + ratIx("sp-me", "Pour noter dans vos comptes ce que vous payez ou recevez.") + '<select id="sp-me"></select></label>' +
+    '<h4 class="tl-sp-h">Dépenses</h4><ul id="sp-list" class="tl-sp-list"></ul><button type="button" id="sp-new" class="btn tl-sp-new">+ Ajouter une dépense</button><div class="tl-out" id="sp-out"></div><button type="button" class="btn ghost" id="sp-reset">Tout effacer</button>' + "</div></details>";
+  root.innerHTML = '<h2>Boîte à outils ' + ratI("tl") + '</h2>' + ratIx("tl", "Des petits calculateurs. Rien n'est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.") + '<div id="tl-list">' + html + '</div><div id="tl-empty" class="tl-empty" hidden><p class="muted">Aucun outil affiché pour le moment.</p></div><button type="button" class="btn ghost" id="tl-choose">Choisir mes outils</button>';
   var $ = function (s) { return root.querySelector(s); };
 
   tools.forEach(function (t) {
@@ -320,14 +318,38 @@
   }
 
   /* fenêtre d'une dépense. dep : saisie en cours ; on = personnes cochées, pt = parts, v = montants saisis */
+  // un montant saisi peut être un petit calcul (« 12,50+3×4,20 »)
+  function amtc(s) { var v = window.RAT_CALC.valeur(s); return v > 0 ? Math.round(v * 100) : 0; }
   function depOpen(id, pre) {
-    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {} };
+    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {}, art: null, reste: {}, lu: null, date: "" };
     sp.ps.forEach(function (n) { var x = it ? it.w[n] || 0 : 1; dep.on[n] = x > 0; dep.pt[n] = it && it.mode === "pt" && x ? x : 1; dep.v[n] = it && it.mode === "amt" && x ? ctxt(x) : ""; });
     depRender(); spDlg.hidden = false; document.body.style.overflow = "hidden"; spDlg.scrollTop = 0;
   }
   function depClose() { spDlg.hidden = true; document.body.style.overflow = ""; dep = null; }
+  /* photo du ticket : remplit la dépense. dep.art = articles, chacun avec les personnes qui l'ont pris ; dep.reste = qui partage l'écart avec le total */
+  function depPhoto() {
+    var d = dep; window.RAT_TICKET.photo().then(function (r) {
+      if (!r || dep !== d) return; var tous = function () { var o = {}; sp.ps.forEach(function (n) { o[n] = true; }); return o; };
+      if (r.total) dep.a = ctxt(r.total); if (r.magasin) dep.lab = r.magasin; dep.date = r.date;
+      dep.art = r.articles.length ? r.articles.map(function (x) { return { n: x[0], p: x[1], q: tous() }; }) : null; dep.reste = tous(); if (dep.mode === "art") dep.mode = "eq";
+      dep.lu = window.RAT_TICKET.bilan(r, eur); depRender(); spDlg.scrollTop = spForm.scrollTop = 0;
+    });
+  }
+  function artReste() { return amtc(dep.a) - dep.art.reduce(function (s, x) { return s + x.p; }, 0); }
+  // part de chacun d'après les articles, au centime près
+  function artParts() {
+    var w = {}; dep.art.concat({ p: artReste(), q: dep.reste }).forEach(function (x) {
+      var q = {}; sp.ps.forEach(function (n) { if (x.q[n]) q[n] = 1; }); if (!x.p || !Object.keys(q).length) return;
+      var s = spSplit(Math.abs(x.p), q); Object.keys(q).forEach(function (n) { w[n] = (w[n] || 0) + (x.p < 0 ? -1 : 1) * (s[n] || 0); });
+    }); return w;
+  }
+  function artLigne(x, i) {
+    return '<div class="tl-sp-art"' + (i < 0 ? ' id="sp-reste"' : "") + '><div><span>' + (i < 0 ? "" : esc(x.n)) + "</span>" + (i < 0 ? "<b></b>" : '<input type="text" inputmode="decimal" id="sp-ap' + i + '" data-ap="' + i + '" data-calc value="' + esc(ctxt(x.p)) + '" aria-label="Prix de ' + esc(x.n) + '">') + "</div><p>" +
+      sp.ps.map(function (n, k) { return '<button type="button" id="sp-q' + i + "_" + k + '" class="tl-sp-p' + (x.q[n] ? " on" : "") + '" data-q="' + i + '" data-n="' + k + '" aria-pressed="' + !!x.q[n] + '">' + esc(n) + "</button>"; }).join("") + "</p></div>";
+  }
   function depWeights() {
-    var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? cents(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
+    if (dep.mode === "art") { var p = artParts(), r = {}; Object.keys(p).forEach(function (n) { if (p[n] > 0) r[n] = p[n]; }); return r; }
+    var w = {}; sp.ps.forEach(function (n) { var x = !dep.on[n] ? 0 : dep.mode === "amt" ? amtc(dep.v[n]) : dep.mode === "pt" ? dep.pt[n] : 1; if (x > 0) w[n] = x; }); return w;
   }
   /* sens de l'opération pour l'utilisateur : "out" il paie, "in" il reçoit, "" elle ne le concerne pas. Tant qu'on ne sait pas qui il est, la question est posée */
   function depWay() {
@@ -343,26 +365,34 @@
   }
   function depRender() {
     var act = document.activeElement, keep = act && spForm.contains(act) ? act.id : "";
-    spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3><div class="tl-sp-two">' +
-      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<input id="sp-amt" type="text" inputmode="decimal" placeholder="0,00" value="' + esc(dep.a) + '"></label></div>' +
+    spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3>' + (dep.lu ? '<div class="tk-lu" role="status"><b>' + esc(dep.lu[0]) + "</b>" + esc(dep.lu[1]) + "</div>" : "") + '<div class="tl-sp-two">' +
+      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<span class="' + (dep.r ? "" : "amt-wrap") + '"><input id="sp-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-calc="sp-calc" value="' + esc(dep.a) + '">' + (dep.r ? "" : '<button type="button" class="cam-btn" id="sp-cam" aria-label="Photographier le ticket">' + window.RAT_TICKET.icone + "</button>") + '</span></label></div><div id="sp-calc" class="amt-calc" hidden></div>' +
       '<h4 class="tl-sp-h">Payé par</h4><div class="tl-sp-ps">' + sp.ps.map(function (n, i) { return '<button type="button" id="sp-by' + i + '" class="tl-sp-p' + (n === dep.payer ? " on" : "") + '" data-by="' + i + '" aria-pressed="' + (n === dep.payer) + '">' + esc(n) + "</button>"; }).join("") + "</div>" +
-      '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
-      (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
-      sp.ps.map(function (n, i) {
+      '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r || dep.mode === "art" ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
+      (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].concat(dep.art ? [["art", "Articles"]] : []).map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
+      (dep.mode === "art" ? dep.art.map(artLigne).join("") + artLigne({ q: dep.reste }, -1) : sp.ps.map(function (n, i) {
         return '<div class="tl-sp-w' + (dep.on[n] ? "" : " off") + '"><label><input type="checkbox" id="sp-on' + i + '" data-on="' + i + '"' + (dep.on[n] ? " checked" : "") + "><span>" + esc(n) + "</span></label>" +
           (dep.mode === "pt" && dep.on[n] ? '<span class="tl-sp-st"><button type="button" id="sp-dn' + i + '" data-dn="' + i + '" aria-label="Une part de moins pour ' + esc(n) + '">−</button><b>' + dep.pt[n] + '</b><button type="button" id="sp-up' + i + '" data-up="' + i + '" aria-label="Une part de plus pour ' + esc(n) + '">+</button></span>' : "") +
-          (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
-      }).join("") + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
+          (dep.mode === "amt" ? '<input type="text" inputmode="decimal" id="sp-v' + i + '" data-v="' + i + '" data-calc placeholder="0,00" value="' + esc(dep.v[n]) + '" aria-label="Montant pour ' + esc(n) + '">' : '<output data-o="' + i + '"></output>') + "</div>";
+      }).join("")) + '<p class="tl-sp-say" id="sp-say" aria-live="polite"></p>' + depAccHtml() +
       '<div class="actions">' + (dep.i >= 0 ? '<button type="button" class="btn danger" id="sp-del">Supprimer</button>' : "") + '<button type="button" class="btn ghost" id="sp-no">Annuler</button><button type="submit" class="btn" id="sp-ok">Enregistrer</button></div>';
     if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
     depCalc();
   }
   /* parts de chacun, phrase de résumé et validité */
   function depCalc() {
-    var a = cents(dep.a), w = depWeights(), k = Object.keys(w), s = dep.mode === "amt" ? w : spSplit(a, w), o = k.filter(function (n) { return n !== dep.payer; });
+    var a = amtc(dep.a), w = depWeights(), k = Object.keys(w), libre = dep.mode === "amt" || dep.mode === "art", s = libre ? w : spSplit(a, w), o = k.filter(function (n) { return n !== dep.payer; });
     var left = a - k.reduce(function (t, n) { return t + w[n]; }, 0), ok = false, msg;
     spForm.querySelectorAll("[data-o]").forEach(function (e) { var n = sp.ps[+e.dataset.o]; e.textContent = dep.on[n] ? ce(a > 0 ? s[n] || 0 : 0) : "—"; });
+    var trou = null;
+    if (dep.mode === "art") {
+      var e = artReste(), li = F("#sp-reste"), qui = function (x) { return sp.ps.some(function (n) { return x.q[n]; }); }; li.hidden = !e;
+      li.querySelector("span").textContent = e < 0 ? "Remise ou écart" : "Reste du ticket"; li.querySelector("b").textContent = ce(e);
+      trou = dep.art.filter(function (x) { return x.p && !qui(x); })[0] || (e && !qui({ q: dep.reste }) ? { n: e < 0 ? "Remise ou écart" : "Reste du ticket" } : null);
+    }
     if (!(a > 0)) msg = "Saisissez le montant.";
+    else if (trou) msg = "Touchez qui a pris « " + trou.n + " ».";
+    else if (dep.mode === "art" && left) msg = "Vérifiez le prix des articles : la part d'une personne tombe sous zéro.";
     else if (!k.length) msg = dep.mode === "amt" ? "Saisissez le montant de chacun." : "Cochez au moins une personne.";
     else if (dep.mode === "amt" && left) msg = left > 0 ? "Il reste " + ce(left) + " à répartir." : "Il y a " + ce(-left) + " de trop.";
     else if (dep.r) { ok = k.length === 1 && o.length === 1; msg = ok ? dep.payer + " a remboursé " + ce(a) + " à " + o[0] + "." : "Cochez seulement la personne remboursée."; }
@@ -379,9 +409,11 @@
   }
   spForm.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t) return; var d = t.dataset;
-    if (d.by) { dep.payer = sp.ps[+d.by]; depRender(); }
+    if (t.id === "sp-cam") depPhoto();
+    else if (d.q) { var x = +d.q < 0 ? dep.reste : dep.art[+d.q].q, qn = sp.ps[+d.n]; x[qn] = !x[qn]; t.classList.toggle("on", x[qn]); t.setAttribute("aria-pressed", x[qn]); depCalc(); }
+    else if (d.by) { dep.payer = sp.ps[+d.by]; depRender(); }
     else if (d.mode) {
-      if (d.mode === "amt" && dep.mode !== "amt") { var s = spSplit(cents(dep.a), depWeights()); sp.ps.forEach(function (n) { dep.v[n] = s[n] > 0 ? ctxt(s[n]) : ""; }); }
+      if (d.mode === "amt" && dep.mode !== "amt") { var s = spSplit(amtc(dep.a), depWeights()); sp.ps.forEach(function (n) { dep.v[n] = s[n] > 0 ? ctxt(s[n]) : ""; }); }
       dep.mode = d.mode; depRender();
     }
     else if (d.up || d.dn) { var n = sp.ps[+(d.up || d.dn)]; dep.pt[n] = Math.max(1, dep.pt[n] + (d.up ? 1 : -1)); depRender(); }
@@ -389,13 +421,14 @@
     else if (t.id === "sp-no") depClose();
     else if (t.id === "sp-del") { var un = spUnlink(dep.id), del = dep.id; sp.items = sp.items.filter(function (x) { return x.id !== del; }); spGone("i:" + del); depClose(); spChanged(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre compte"); }
   });
+  function depExtra() { var o = {}; if (dep.date) o.date = dep.date; if (dep.art) o.ticket = dep.art.map(function (x) { return [x.n, x.p]; }); return o; }
   spForm.addEventListener("submit", function () {
     if (!dep || !depCalc()) return;
-    var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: cents(dep.a), payer: dep.payer, mode: dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
+    var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: amtc(dep.a), payer: dep.payer, mode: dep.mode === "art" ? "amt" : dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
     var way = depWay(), old = sp.tx[id], acc = spAccName(dep.acc);
     if (way && acc) {
       if (!dep.r && sp.ps.indexOf(sp.me) < 0) spSetMe(it.payer);      // payé avec son compte : on sait maintenant qui est l'utilisateur
-      sp.tx[id] = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée");
+      sp.tx[id] = window.RAT_ACC.put(dep.tx, dep.acc, (way === "in" ? it.amt : -it.amt) / 100, it.r ? "Remboursement " + (way === "in" ? "de " + it.payer : "à " + Object.keys(it.w)[0]) : it.lab || "Dépense partagée", depExtra());
       spToast("Noté dans « " + acc + " »");
     } else if (old && spAccs().length && spUnlink(id))        // comptes indisponibles : on ne touche à rien
       spToast("Opération retirée de votre compte");
@@ -404,7 +437,8 @@
   });
   spForm.addEventListener("input", function (e) {
     var t = e.target; if (t.id === "sp-lab") dep.lab = t.value; else if (t.id === "sp-amt") { dep.a = t.value; depCalc(); }
-    else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = cents(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
+    else if (t.dataset.ap) { dep.art[+t.dataset.ap].p = amtc(t.value); depCalc(); }
+    else if (t.dataset.v) { var n = sp.ps[+t.dataset.v], row = t.parentNode; dep.v[n] = t.value; dep.on[n] = amtc(t.value) > 0; row.classList.toggle("off", !dep.on[n]); row.querySelector("[data-on]").checked = dep.on[n]; depCalc(); }
   });
   spForm.addEventListener("change", function (e) { var t = e.target; if (t.id === "sp-acc") { dep.acc = t.value; return depCalc(); } if (!t.dataset.on) return; var n = sp.ps[+t.dataset.on]; dep.on[n] = t.checked; if (!t.checked) dep.v[n] = ""; depRender(); });
   spDlg.addEventListener("click", function (e) { if (e.target === spDlg) depClose(); });
@@ -512,7 +546,7 @@
   var gForm = gDlg.firstChild, gMode = "", gq = function (s) { return gForm.querySelector(s); };
   function gOpen(mode, val) {
     gMode = mode; var inv = mode === "inv";
-    gForm.innerHTML = inv ? '<h3 id="sg-title">Inviter dans « ' + esc(sp.n) + ' »</h3><p class="muted">Envoyez ce lien à chaque personne du groupe. Elle le voit et y note ses dépenses depuis son téléphone, avec son propre compte Rat d\'Or.</p><div class="codebox" id="sg-code">' + esc(GR().pretty(sp.sh.c).replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n")) + '</div>' +
+    gForm.innerHTML = inv ? '<h3 id="sg-title">Inviter dans « ' + esc(sp.n) + ' » ' + ratI("sg") + '</h3>' + ratIx("sg", "Envoyez ce lien à chaque personne du groupe. Elle le voit et y note ses dépenses depuis son téléphone, avec son propre compte Rat d'Or.") + '<div class="codebox" id="sg-code">' + esc(GR().pretty(sp.sh.c).replace(/^((?:[^-]+-){3}[^-]+)-/, "$1\n")) + '</div>' +
       '<div class="tl-sg-send"><button type="button" class="btn" data-sg="sms">SMS</button><button type="button" class="btn" data-sg="wa">WhatsApp</button><button type="button" class="btn ghost" data-sg="copy">Copier</button>' + (navigator.share ? '<button type="button" class="btn ghost" data-sg="send">Autre</button>' : "") + "</div>" +
       '<p class="muted small">Toute personne qui a ce lien peut rejoindre le groupe et modifier ses dépenses. Vos comptes ne sont jamais partagés.</p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Fermer</button></div>'
       : '<h3 id="sg-title">' + (mode === "new" ? "Nouveau groupe" : "Rejoindre un groupe") + "</h3><label>" + (mode === "new" ? "Nom du groupe" : "Code d'invitation") + '<input id="sg-in" type="text" maxlength="' + (mode === "new" ? 40 : 60) + '" placeholder="' + (mode === "new" ? "ex. Week-end au ski" : "XXXX-XXXX-XXXX-…") + '" value="' + esc(val || "") + '"></label><p class="neg small" id="sg-msg" role="status"></p><div class="actions"><button type="button" class="btn ghost" id="sg-no">Annuler</button><button type="submit" class="btn" id="sg-ok">' + (mode === "new" ? "Créer" : "Rejoindre") + "</button></div>";
@@ -623,11 +657,11 @@
   var drag = null, press = null, swallow = false;
   function visibles() { return Array.prototype.filter.call(list.children, function (c) { return !c.hidden; }).sort(function (a, b) { return (+a.style.order) - (+b.style.order); }); }
   list.addEventListener("pointerdown", function (e) {
-    var s = e.target.closest("summary"); if (!s || e.button > 0) return;
+    var s = e.target.closest("summary"); if (!s || e.button > 0 || e.target.closest(".ib")) return;
     var el = s.parentNode, x = e.clientX, y = e.clientY, pid = e.pointerId;
     clearTimeout(press);
     press = setTimeout(function () {
-      drag = { el: el, pid: pid, y: y }; window.__toolDrag = true; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+      drag = { el: el, pid: pid, y: RAT_VUE.pt(e).y }; window.__toolDrag = true; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
       if (el.open) el.open = false;
     }, 450);
     var cancel = function (ev) { if (!drag && Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) > 8) { clearTimeout(press); } };
@@ -637,17 +671,18 @@
   });
   document.addEventListener("pointermove", function (e) {
     if (!drag) return; var el = drag.el, vs = visibles(), i = vs.indexOf(el);
-    el.style.transform = "translateY(" + (e.clientY - drag.y) + "px)";
-    var r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+    el.style.transform = "translateY(" + (RAT_VUE.pt(e).y - drag.y) + "px)";
+    var mid = milieu(el);
     var o = vs[i - 1], n = vs[i + 1];
-    if (o && mid < o.getBoundingClientRect().top + o.getBoundingClientRect().height / 2) swap(el, o, e);
-    else if (n && mid > n.getBoundingClientRect().top + n.getBoundingClientRect().height / 2) swap(el, n, e);
+    if (o && mid < milieu(o)) swap(el, o, e);
+    else if (n && mid > milieu(n)) swap(el, n, e);
   });
+  function milieu(x) { var r = RAT_VUE.rect(x); return r.top + r.height / 2; }
   function swap(a, b, e) {
     var ia = prefs.order.indexOf(a.id.slice(3)), ib = prefs.order.indexOf(b.id.slice(3));
     prefs.order[ia] = b.id.slice(3); prefs.order[ib] = a.id.slice(3);
     var oa = a.style.order; a.style.order = b.style.order; b.style.order = oa;
-    drag.y = e.clientY; a.style.transform = "";
+    drag.y = RAT_VUE.pt(e).y; a.style.transform = "";
   }
   function endDrag() { if (!drag) return; drag.el.classList.remove("tl-drag"); drag.el.style.transform = ""; drag = null; window.__toolDrag = false; pSave(); renderPick(); setTimeout(function () { swallow = false; }, 80); }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
