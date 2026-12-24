@@ -10,7 +10,7 @@ import sys, os, shutil, json, re, subprocess
 from PIL import Image, ImageDraw, ImageFont
 ROOT = os.getcwd(); BETA = os.path.join(ROOT, "beta"); PUB = os.path.join(BETA, ".pub")
 SPECIAL = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png"]
-KEEP_ROOT = {".git", "beta", "video", "lecteur", ".release", ".github", "README.md", ".nojekyll", "CNAME"}
+KEEP_ROOT = {".git", "beta", "video", "lecteur", ".release", ".github", "README.md", ".nojekyll", "CNAME", "robots.txt", "sitemap.xml"}
 
 def files_of(d):
     out = []
@@ -44,7 +44,7 @@ def build_beta(src):
     s = open(os.path.join(BETA, "sw.js")).read().replace('const CACHE = "comptes-', 'const CACHE = "comptes-beta-')
     open(os.path.join(BETA, "sw.js"), "w").write(s)
     h = open(os.path.join(BETA, "index.html")).read()
-    h = h.replace("<title>Rat d'Or</title>", "<title>Rat d'Or Bêta</title>").replace('apple-mobile-web-app-title" content="Rat d\'Or"', 'apple-mobile-web-app-title" content="Rat d\'Or β"')
+    h = h.replace("<title>Rat d'Or : carnet de comptes et budget personnel</title>", "<title>Rat d'Or Bêta</title>").replace('apple-mobile-web-app-title" content="Rat d\'Or"', 'apple-mobile-web-app-title" content="Rat d\'Or β"')
     open(os.path.join(BETA, "index.html"), "w").write(h)
     os.makedirs(os.path.join(ROOT, ".release"), exist_ok=True)
     shutil.copy2(os.path.abspath(__file__), os.path.join(ROOT, ".release", "release.py")) if os.path.abspath(__file__) != os.path.join(ROOT, ".release", "release.py") else None
@@ -60,7 +60,7 @@ def promote():
     for f in SPECIAL: shutil.copy2(os.path.join(PUB, f), os.path.join(ROOT, f))
     s = open(os.path.join(ROOT, "sw.js")).read().replace('const CACHE = "comptes-beta-', 'const CACHE = "comptes-')
     open(os.path.join(ROOT, "sw.js"), "w").write(s)
-    h = open(os.path.join(ROOT, "index.html")).read().replace("<title>Rat d'Or Bêta</title>", "<title>Rat d'Or</title>").replace('content="Rat d\'Or β"', 'content="Rat d\'Or"')
+    h = open(os.path.join(ROOT, "index.html")).read().replace("<title>Rat d'Or Bêta</title>", "<title>Rat d'Or : carnet de comptes et budget personnel</title>").replace('content="Rat d\'Or β"', 'content="Rat d\'Or"')
     open(os.path.join(ROOT, "index.html"), "w").write(h)
     for f in files_of(ROOT):                       # fichiers supprimés en bêta : supprimés en public
         top = f.split(os.sep)[0]
