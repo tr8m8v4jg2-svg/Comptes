@@ -129,6 +129,7 @@ input,select,textarea,button{font-size:16px;touch-action:manipulation}
 
 /* Solde total cliquable */
 button.total{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:right}
+body.dev-phone .topbar .total{max-width:122px}.total strong{white-space:nowrap}.total small{overflow-wrap:anywhere}
 .total small{font-size:11px;color:#bfe6dc;margin-top:1px}
 
 /* Rappel de sauvegarde */
@@ -347,9 +348,10 @@ html.tourne body{height:100%;overflow:hidden auto!important}html.tourne.xt-lock 
 html.tourne,html.tourne *{touch-action:none!important}   /* le doigt est suivi par portrait.js */
 /* iPhone et iPad (html.fige) : ces règles « tourne » sont aussi prêtes d'avance, et un voile couvre l'animation de rotation d'iOS */
 html.fige{--pw:100vh;--ph:100vw}@supports (height:1dvh){html.fige{--pw:100dvh;--ph:100dvw}}
-html.fige::after{content:"";position:fixed;inset:0;z-index:2147483647;background:var(--accent-dark);opacity:0;pointer-events:none}
-@media (orientation:landscape){html.fige.cote-g::after{animation:voile-g .65s linear}html.fige.cote-d::after{animation:voile-d .65s linear}}
-@media (orientation:portrait){html.fige.a-tourne::after{animation:voile-p .65s linear}}
+/* le voile n'existe que pendant la rotation : même transparent, Safari (iOS 26) prend sa couleur pour teinter ses barres */
+html.fige::after{position:fixed;inset:0;z-index:2147483647;background:var(--accent-dark);opacity:0;pointer-events:none}
+@media (orientation:landscape){html.fige.cote-g::after{content:"";animation:voile-g .65s linear}html.fige.cote-d::after{content:"";animation:voile-d .65s linear}}
+@media (orientation:portrait){html.fige.a-tourne::after{content:"";animation:voile-p .65s linear}}
 @keyframes voile-g{0%,70%{opacity:1}to{opacity:0}}@keyframes voile-d{0%,70%{opacity:1}to{opacity:0}}@keyframes voile-p{0%,70%{opacity:1}to{opacity:0}}
 html.tourne .modal{padding-top:calc(16px + var(--sat))}
 /* photo du ticket : l'image de la caméra suit l'iPhone, pas l'appli */
@@ -922,6 +924,7 @@ body.calc-open .modal:not([hidden]){bottom:var(--calc)}body.calc-open .tabs,body
 .sgrp+.ibx{margin:0 6px 10px}.sheet label .ibx,.field .ibx{margin:6px 0 2px}.sheet h3+.ibx{margin:-8px 0 16px}#vir-seg{margin-bottom:14px}#acct-off>.sgrp{margin-bottom:10px}
 .vrow,.tgrow,#go-hero{flex-wrap:wrap}.vrow b:has(.ib),.tgrow b:has(.ib),.srow b:has(.ib){white-space:nowrap}.vrow>.ibx,.tgrow>.ibx,.srow>.ibx{order:9;flex:0 0 100%;margin:0}
 .srow .sval+.ibx:not([hidden]){display:block}
+.vrow>span:has(b .ib),#go-hero>span:has(b .ib){flex:1 0 auto;max-width:100%}.vrow .vsel{margin-left:auto}   /* petit téléphone : le choix passe sous le titre au lieu de le recouvrir */
 details:not([open])>summary .ib.ib{display:none}
 .srow:has(.ib:active,.ibx:active){transform:none;background:none;box-shadow:none}
 

@@ -19,6 +19,7 @@ window.RAT_NEWS = {
   fixes: [
     "Les rappels en haut de l'Accueil (budget dépassé, opérations à pointer…) s'affichent une fois par jour, à la première ouverture. Ils ne reviennent ensuite que s'il y a du nouveau.",
     "Le champ du code d'invitation ne fait plus zoomer l'écran pendant la saisie.",
+    "Sur téléphone, un grand solde n'est plus caché en partie par la bulle du rat.",
     "Après une suppression, le bouton « Annuler » est plus facile à toucher.",
     "La synchronisation ne s'arrête plus quand deux comptes portent le même nom et que l'un d'eux est vide."
   ],
