@@ -1,11 +1,11 @@
 /* Contenus longs (Tutoriel, À propos) par langue. Les autres textes de l'appli sont traduits dans i18n.js. */
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
-  "promo-5": 39.2, "presentation-5": 75.5,
+  "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-5": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-5": 26.9,
-  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-6": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-5": 20.7, "questions-5": 30.6,
+  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-6": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
-window.RAT_PROMO = "promo-5"; window.RAT_TOUR = "presentation-5";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
+window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
   about: {
@@ -137,7 +137,7 @@ window.RAT_CONTENT.fr = {
       "<b>5. À plusieurs, chacun sur son téléphone.</b> Touchez <b>« Partager ce groupe »</b> et envoyez le lien par SMS ou WhatsApp. L'autre personne se connecte avec son propre compte Rat d'Or, touche « Rejoindre », puis choisit son prénom. Chacun voit alors les mêmes dépenses et peut en ajouter.",
       "<b>Vos comptes restent privés</b> : les autres voient les dépenses du groupe, jamais vos comptes ni vos soldes. Envoyez le lien seulement aux personnes du groupe, car toute personne qui l'a peut le rejoindre.",
       "<b>Un autre week-end ?</b> Dans la liste <b>« Groupe »</b>, choisissez « + Nouveau groupe » : chaque groupe garde ses propres dépenses."] },
-    { i: "📲", v: "installer-5", t: "Installer l'appli", p: [
+    { i: "📲", v: "installer-6", t: "Installer l'appli", p: [
       "<b>Avec Safari :</b> ouvrez le site, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Avec Chrome (Android) :</b> ouvrez le site, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Ouvrez ensuite toujours l'appli depuis son icône. Supprimer l'icône ou vider les données du navigateur efface les données de l'appareil : elles restent toutefois dans votre compte, tant que vous vous connectez au moins une fois tous les 6 mois."] },
