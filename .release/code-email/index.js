@@ -1,7 +1,7 @@
 /* Petit serveur du « Mot de passe oublié » (Cloudflare Workers, offre gratuite).
    POST /envoyer  { email }        -> envoie un code à 6 chiffres depuis contact@rat-dor.fr
    POST /verifier { email, code }  -> { autorisation } : autorisation Google à usage unique pour choisir un nouveau mot de passe
-   POST /etat                      -> { google, boite } : tout est-il joignable ? N'envoie rien
+   POST /etat                      -> { google, boite } : tout marche-t-il ? Envoie un exemple à notre propre boîte
    Le nouveau mot de passe ne passe jamais ici. Secrets (jamais dans le code) : FIREBASE_SERVICE_ACCOUNT, SMTP_MOTDEPASSE. */
 import { envoyerMail } from "./smtp.js";
 
@@ -74,10 +74,10 @@ export default {
     if (!SITES.includes(site)) return dire({ erreur: "SITE" }, 403);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     if (req.method !== "POST" || !["/envoyer", "/verifier", "/etat"].includes(op)) return dire({ erreur: "INCONNU" }, 404);
-    if (op === "/etat") {      // contrôle après mise en ligne : accès Google et boîte e-mail, sans rien envoyer ni révéler
-      if ((await bac(env, "etat", { op: "passer", max: 20, fenetre: 86400e3 })).non) return dire({ erreur: "TROP" }, 429);
+    if (op === "/etat") {      // contrôle après mise en ligne : accès Google, et envoi d'un exemple (code 000 000) à notre propre boîte, au plus 5 par jour
+      if ((await bac(env, "etat", { op: "passer", max: 5, fenetre: 86400e3 })).non) return dire({ erreur: "TROP" }, 429);
       const essai = async f => { try { await f(); return true; } catch (e) { console.error("contrôle :", e.message); return false; } };
-      return dire({ google: await essai(() => google(env, "lookup", { email: ["controle@example.com"] })), boite: await essai(() => envoyerMail(env)) });
+      return dire({ google: await essai(() => google(env, "lookup", { email: ["controle@example.com"] })), boite: await essai(() => envoyerMail(env, "contact@rat-dor.fr", "000000")) });
     }
     try {
       const txt = await req.text(); let q; try { q = txt.length < 1000 ? JSON.parse(txt) : null; } catch (e) { q = null; }
