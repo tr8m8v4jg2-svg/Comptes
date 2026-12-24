@@ -111,6 +111,7 @@ window.RAT_CONTENT.fr = {
     { i: "⚙️", v: "preferences-5", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
+      "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
       "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, ou un <b>message la veille d'une dépense récurrente</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",

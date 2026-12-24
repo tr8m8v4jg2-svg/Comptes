@@ -10,7 +10,7 @@ window.RAT_NEWS = {
     "La photo est lue sur votre téléphone ou votre tablette, n'est envoyée à personne et est effacée aussitôt. D'un reçu de carte, seuls le magasin, la date et le total sont repris. La première photo demande internet (environ 25 Mo à télécharger).",
     "Dans le Partage de dépenses, après une photo, « Articles » permet de dire qui a pris quoi.",
     "Une calculette s'ouvre quand vous touchez un montant : + − × ÷, avec le résultat affiché dessous.",
-    "Sur téléphone, l'appli reste en hauteur. Le mode paysage est réservé aux tablettes.",
+    "Nouveau réglage « Rotation de l'écran » : touchez le rat, puis Affichage. Il est décoché sur téléphone (l'appli reste en hauteur) et coché sur tablette.",
     "Les vidéos du Tutoriel ont une nouvelle voix, plus naturelle, et montrent les nouveaux écrans.",
     "Vous pouvez supprimer votre compte vous-même : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
     "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder."
