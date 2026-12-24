@@ -12,6 +12,11 @@ test("rappel : vers 19 h chez la personne, une fois par jour", () => {
   assert.deepEqual(K({ note: "day", lastNote: "2026-12-22" }, { now: at("2026-12-23T22:30:00Z") }), []); // trop tard
   assert.deepEqual(K({ note: "day", tz: "n'importe quoi" }, { now: at("2026-12-23T18:05:00Z") }), ["note"]);
 });
+test("rappel : seule une opération notée aujourd'hui l'annule, pas une simple écriture des données", () => {
+  const now = at("2026-12-24T18:14:00Z"), lastSync = at("2026-12-24T17:20:00Z");
+  assert.deepEqual(K({ note: "day" }, { now, lastSync, saisi: "2026-12-23" }), ["note"]); assert.deepEqual(K({ note: "day" }, { now, lastSync, saisi: "-" }), ["note"]);
+  assert.deepEqual(K({ note: "day" }, { now, lastSync, saisi: "2026-12-24" }), []); assert.deepEqual(K({ note: "day" }, { now, lastSync, saisi: "" }), []);
+});
 test("rappel : pas si quelque chose a été noté aujourd'hui ; le dimanche seulement pour la semaine", () => {
   const now = at("2026-12-23T18:05:00Z");
   assert.deepEqual(K({ note: "day" }, { now, lastSync: at("2026-12-23T08:00:00Z") }), []);

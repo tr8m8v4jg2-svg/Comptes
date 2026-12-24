@@ -125,7 +125,7 @@
   }, "Une répartition de départ, à adapter à votre situation.");
 
   /* 9. jours avant la paie */
-  tool("paie", "📆", "Combien par jour jusqu'à la paie ?", [
+  tool("paie", "📆", "Combien par jour jusqu'à la paie\u00a0?", [
     { k: "solde", label: "Ce qu'il vous reste à dépenser (€)", ph: "ex. 420" }, { k: "date", label: "Date de la prochaine paie", date: true }
   ], function (v) {
     var s = num(v.solde); if (!(v.date) || !s) return need;
@@ -661,7 +661,7 @@
     var el = s.parentNode, x = e.clientX, y = e.clientY, pid = e.pointerId;
     clearTimeout(press);
     press = setTimeout(function () {
-      drag = { el: el, pid: pid, y: y }; window.__toolDrag = true; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+      drag = { el: el, pid: pid, y: RAT_VUE.pt(e).y }; window.__toolDrag = true; el.classList.add("tl-drag"); swallow = true; if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
       if (el.open) el.open = false;
     }, 450);
     var cancel = function (ev) { if (!drag && Math.abs(ev.clientX - x) + Math.abs(ev.clientY - y) > 8) { clearTimeout(press); } };
@@ -671,17 +671,18 @@
   });
   document.addEventListener("pointermove", function (e) {
     if (!drag) return; var el = drag.el, vs = visibles(), i = vs.indexOf(el);
-    el.style.transform = "translateY(" + (e.clientY - drag.y) + "px)";
-    var r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+    el.style.transform = "translateY(" + (RAT_VUE.pt(e).y - drag.y) + "px)";
+    var mid = milieu(el);
     var o = vs[i - 1], n = vs[i + 1];
-    if (o && mid < o.getBoundingClientRect().top + o.getBoundingClientRect().height / 2) swap(el, o, e);
-    else if (n && mid > n.getBoundingClientRect().top + n.getBoundingClientRect().height / 2) swap(el, n, e);
+    if (o && mid < milieu(o)) swap(el, o, e);
+    else if (n && mid > milieu(n)) swap(el, n, e);
   });
+  function milieu(x) { var r = RAT_VUE.rect(x); return r.top + r.height / 2; }
   function swap(a, b, e) {
     var ia = prefs.order.indexOf(a.id.slice(3)), ib = prefs.order.indexOf(b.id.slice(3));
     prefs.order[ia] = b.id.slice(3); prefs.order[ib] = a.id.slice(3);
     var oa = a.style.order; a.style.order = b.style.order; b.style.order = oa;
-    drag.y = e.clientY; a.style.transform = "";
+    drag.y = RAT_VUE.pt(e).y; a.style.transform = "";
   }
   function endDrag() { if (!drag) return; drag.el.classList.remove("tl-drag"); drag.el.style.transform = ""; drag = null; window.__toolDrag = false; pSave(); renderPick(); setTimeout(function () { swallow = false; }, 80); }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);

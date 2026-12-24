@@ -1,11 +1,11 @@
 /* Contenus longs (Tutoriel, À propos) par langue. Les autres textes de l'appli sont traduits dans i18n.js. */
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
-  "promo-5": 39.2, "presentation-5": 75.5,
+  "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-5": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-5": 26.9,
-  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-5": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-5": 20.7, "questions-5": 30.6,
+  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-6": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
-window.RAT_PROMO = "promo-5"; window.RAT_TOUR = "presentation-5";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
+window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
   about: {
@@ -23,7 +23,7 @@ window.RAT_CONTENT.fr = {
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
       ["🔒 Verrouillage de l'appli", "Visage, empreinte, code de l'appareil ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
-      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant). Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
+      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix, le jour de votre dernière saisie (pour ne pas vous rappeler de noter ce qui l'est déjà) et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant). Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
       ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
@@ -98,7 +98,7 @@ window.RAT_CONTENT.fr = {
     { i: "🔒", v: "securite-5", t: "Sécurité", p: [
       "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
-      "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », choisissez un nouveau mot de passe via l'e-mail reçu, reconnectez-vous puis saisissez votre <b>code de récupération</b> : tout est retrouvé.",
+      "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », saisissez le code à 6 chiffres reçu par e-mail, puis tapez deux fois votre nouveau mot de passe. Saisissez ensuite votre <b>code de récupération</b> : tout est retrouvé. Un appareil resté connecté demande seulement le nouveau mot de passe.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
     { i: "👥", v: "partage-5", t: "Partager un compte", p: [
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
@@ -108,9 +108,10 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-5", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-6", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
+      "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
       "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, ou un <b>message la veille d'une dépense récurrente</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
@@ -136,7 +137,7 @@ window.RAT_CONTENT.fr = {
       "<b>5. À plusieurs, chacun sur son téléphone.</b> Touchez <b>« Partager ce groupe »</b> et envoyez le lien par SMS ou WhatsApp. L'autre personne se connecte avec son propre compte Rat d'Or, touche « Rejoindre », puis choisit son prénom. Chacun voit alors les mêmes dépenses et peut en ajouter.",
       "<b>Vos comptes restent privés</b> : les autres voient les dépenses du groupe, jamais vos comptes ni vos soldes. Envoyez le lien seulement aux personnes du groupe, car toute personne qui l'a peut le rejoindre.",
       "<b>Un autre week-end ?</b> Dans la liste <b>« Groupe »</b>, choisissez « + Nouveau groupe » : chaque groupe garde ses propres dépenses."] },
-    { i: "📲", v: "installer-5", t: "Installer l'appli", p: [
+    { i: "📲", v: "installer-6", t: "Installer l'appli", p: [
       "<b>Avec Safari :</b> ouvrez le site, touchez Partager, puis « Sur l'écran d'accueil ».",
       "<b>Avec Chrome (Android) :</b> ouvrez le site, menu ⋮, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
       "Ouvrez ensuite toujours l'appli depuis son icône. Supprimer l'icône ou vider les données du navigateur efface les données de l'appareil : elles restent toutefois dans votre compte, tant que vous vous connectez au moins une fois tous les 6 mois."] },

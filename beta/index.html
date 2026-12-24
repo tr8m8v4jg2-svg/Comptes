@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://rat-dor-code.rat-dor.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Rat d'Or Bêta</title>
@@ -24,11 +24,17 @@
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script src="portrait.js"></script>
 <script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
 <script>/* Version bêta : réservée au développeur (compte vérifié par empreinte, l'adresse n'apparaît pas dans le code) */
-(function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;R.classList.add("beta-lock");
+(function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;
+/* Appareil déjà reconnu (« rat-dev ») : la bêta reste ouverte même déconnecté, pour essayer l'écran de connexion. Un lien « #essai=… » reconnaît un appareil neuf. */
+try{if(localStorage.getItem("rat-dev")==="1")return}catch(_){}
+R.classList.add("beta-lock");function ouvrir(){try{localStorage.setItem("rat-dev","1")}catch(_){}R.classList.remove("beta-lock")}
+function sha(t,f){if(window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){f(Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join(""))})}
+var k=/#essai=([\w-]+)/.exec(location.hash);if(k)sha(k[1],function(x){if(x==="ed752d448daa5a668a7360043e80c1cafce6ef30e813c3c2a5cff413a963ebd7")ouvrir();try{history.replaceState(null,"",location.pathname)}catch(_){}});
 try{var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";
-if(e&&window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")R.classList.remove("beta-lock")})}catch(_){}})();</script>
+if(e)sha(e,function(x){if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff")ouvrir()})}catch(_){}})();</script>
 <script>/* Compte développeur : ouvre automatiquement la bêta (lien « ?public » dans la bêta pour revenir à la version publique) */
 (function(){try{if(/\/beta\/?(index\.html)?$/.test(location.pathname))return;if(/[?&]public\b/.test(location.search))sessionStorage.setItem("rat-nobeta","1");var last="";
 function chk(){try{if(sessionStorage.getItem("rat-nobeta")||document.documentElement.classList.contains("gated"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
@@ -60,12 +66,13 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <h2 id="gate-title">Connectez-vous</h2>
     <p class="muted" id="gate-sub">Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.</p>
     <form id="gate-form" style="width:100%;display:flex;flex-direction:column;gap:10px">
-      <input id="gate-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
-      <input id="gate-pass" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe">
+      <input id="gate-email" name="username" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="gate-pass" name="password" type="password" autocomplete="current-password" aria-label="Mot de passe" placeholder="Mot de passe">
       <button class="btn" type="submit">Se connecter</button>
-      <button class="btn ghost" type="button" id="gate-create">Créer un compte</button>
-      <p class="muted small" id="gate-msg" style="margin:0"></p>
     </form>
+    <!-- hors du formulaire : sinon l'iPhone croit à une création de compte et ne propose pas le mot de passe enregistré -->
+    <button class="btn ghost" type="button" id="gate-create" style="margin-top:-2px">Créer un compte</button>
+    <p class="muted small" id="gate-msg" style="margin:-2px 0 0"></p>
     <button class="linkbtn dark" id="gate-forgot" type="button">Mot de passe oublié ?</button>
   </div>
   <small class="ver-foot" id="gate-version"></small>
@@ -199,9 +206,11 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <h3 class="sgrp" style="margin-top:0">Connexion <span class="ib" role="button" tabindex="0" data-ib="login" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-login" hidden>Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</span>
       <div class="panel" id="acct-gone" style="margin-bottom:12px" hidden><p style="margin:0"><b>Votre compte en ligne a été supprimé.</b><br><span class="muted small">Les données de cet appareil sont toujours là. Pour les synchroniser de nouveau, touchez « Créer un compte » avec la même adresse : <b id="acct-gone-mail" data-notr></b></span></p></div>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
-      <label class="field">Adresse e-mail<input id="acct-email" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
-      <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
-      <div class="rec-actions" style="margin-top:10px"><button class="btn" id="acct-login" type="button">Se connecter</button><button class="btn ghost" id="acct-create" type="button">Créer un compte</button></div>
+      <form id="acct-form">
+      <label class="field">Adresse e-mail<input id="acct-email" name="username" type="email" autocomplete="username" inputmode="email" style="max-width:none;width:100%"></label>
+      <label class="field" style="margin-top:8px">Mot de passe<input id="acct-pass" name="password" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
+      </form>
+      <div class="rec-actions" style="margin-top:10px"><button class="btn" id="acct-login" type="submit" form="acct-form">Se connecter</button><button class="btn ghost" id="acct-create" type="button">Créer un compte</button></div>
       <button class="linkbtn" id="acct-forgot" type="button">Mot de passe oublié ?</button>
       <p class="muted small" id="acct-msg"></p>
     </div>
@@ -209,6 +218,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <div class="panel"><p id="acct-status" style="margin:0"></p></div>
       <div class="scard" style="margin-top:10px">
         <label class="tgrow"><span><b>Rester connecté <span class="ib" role="button" tabindex="0" data-ib="stay" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="acct-stay"><span class="ibx" id="ib-stay" hidden>Sinon, le mot de passe est demandé à chaque ouverture de l'appli.</span></label>
+        <button type="button" class="srow" id="acct-relog" hidden><span><b>Se reconnecter</b><small>Votre mot de passe a changé</small></span></button>
         <button type="button" class="srow" id="acct-sync"><span><b>Synchroniser maintenant</b></span></button>
       </div>
       <div id="sec-acct" hidden>
@@ -234,7 +244,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="affichage" hidden>
       <h3 class="sgrp">Écran</h3>
-      <div class="scard"><label class="vrow"><span><b>Appareil <span class="ib" role="button" tabindex="0" data-ib="dev" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select><span class="ibx" id="ib-dev" hidden><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</span></label></div>
+      <div class="scard"><label class="vrow"><span><b>Appareil <span class="ib" role="button" tabindex="0" data-ib="dev" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select><span class="ibx" id="ib-dev" hidden><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</span></label>
+        <label class="tgrow"><span><b>Rotation de l'écran <span class="ib" role="button" tabindex="0" data-ib="rot" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-rotate"><span class="ibx" id="ib-rot" hidden>Coché : l'appli tourne quand vous couchez l'appareil. Décoché : elle reste en hauteur. Au départ, c'est coché sur tablette et décoché sur téléphone.</span></label></div>
       <h3 class="sgrp">Solde en haut de l'écran</h3>
       <div class="scard">
         <label class="tgrow"><span><b>Masquer les montants <span class="ib" role="button" tabindex="0" data-ib="disc" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-discreet"><span class="ibx" id="ib-disc" hidden>Mode discret : aussi avec l'œil, à côté du solde total.</span></label>
@@ -651,9 +662,9 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
   <div class="sheet">
     <form id="sup-form" style="display:flex;flex-direction:column;gap:10px">
       <h3>Créer un compte</h3>
-      <input id="sup-email" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
-      <input id="sup-pass" type="password" autocomplete="new-password" aria-label="Mot de passe" placeholder="Mot de passe (6 caractères minimum)">
-      <input id="sup-pass2" type="password" autocomplete="new-password" aria-label="Confirmer le mot de passe" placeholder="Retapez le mot de passe">
+      <input id="sup-email" name="new-username" type="email" autocomplete="username" inputmode="email" aria-label="Adresse e-mail" placeholder="Adresse e-mail">
+      <input id="sup-pass" name="new-password" type="password" autocomplete="new-password" aria-label="Mot de passe" placeholder="Mot de passe (6 caractères minimum)">
+      <input id="sup-pass2" name="new-password-2" type="password" autocomplete="new-password" aria-label="Confirmer le mot de passe" placeholder="Retapez le mot de passe">
       <p class="muted small" style="margin:0">Sans connexion pendant 6 mois, le compte est supprimé du serveur. Un e-mail vous prévient chaque semaine pendant le dernier mois.</p>
       <p class="muted small" id="sup-msg" style="margin:0"></p>
       <div class="actions"><button type="button" class="btn ghost" id="sup-cancel">Annuler</button><button type="submit" class="btn">Continuer</button></div>
@@ -666,6 +677,62 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       <button type="button" class="btn ghost" id="sup-resend">Renvoyer l'e-mail</button>
       <button type="button" class="linkbtn dark" id="sup-back">Modifier l'adresse / annuler</button>
     </div>
+  </div>
+</div>
+
+<!-- Mot de passe oublié -->
+<div class="modal" id="dlg-forgot" hidden>
+  <div class="sheet">
+    <form id="fg-form">
+      <h3>Mot de passe oublié</h3>
+      <p class="muted">Écrivez l'adresse e-mail de votre compte. Nous vous envoyons un code pour vérifier qu'elle est bien à vous.</p>
+      <label>Adresse e-mail<input id="fg-email" name="username" type="email" autocomplete="username" inputmode="email"></label>
+      <p class="muted small" id="fg-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-ok">Recevoir le code</button></div>
+    </form>
+    <form id="fg-cform" hidden>
+      <h3>Code reçu par e-mail</h3>
+      <p class="muted">Si un compte existe pour <b id="fg-to"></b>, un e-mail de contact@rat-dor.fr vient de partir. Saisissez les 6 chiffres qu'il contient.</p>
+      <label>Code à 6 chiffres<input id="fg-code" name="one-time-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000"></label>
+      <p class="muted small">Le code est valable 10 minutes. Rien reçu ? Regardez dans les courriers indésirables.</p>
+      <p class="muted small" id="fg-cmsg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-cok">Valider</button></div>
+      <div class="fg-links"><button type="button" class="linkbtn" id="fg-resend">Renvoyer un code</button><button type="button" class="linkbtn" id="fg-back">Modifier l'adresse</button></div>
+    </form>
+    <form id="fg-pform" hidden>
+      <h3>Nouveau mot de passe</h3>
+      <label>Adresse e-mail<input id="fg-mail" name="username" type="email" autocomplete="username" readonly></label>
+      <label>Nouveau mot de passe<input id="fg-pass" name="new-password" type="password" autocomplete="new-password"><span class="fg-hint" id="fg-h1"></span></label>
+      <label>Confirmez le nouveau mot de passe<input id="fg-pass2" name="new-password-2" type="password" autocomplete="new-password"><span class="fg-hint" id="fg-h2" aria-live="polite"></span></label>
+      <p class="muted small" id="fg-pmsg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" data-fg-close>Annuler</button><button type="submit" class="btn" id="fg-pok">Enregistrer</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Nouveau mot de passe : le code de récupération rouvre les données -->
+<div class="modal" id="dlg-unlock" hidden>
+  <div class="sheet">
+    <form id="ul-form">
+      <h3>Retrouvez vos données</h3>
+      <p class="muted">Votre mot de passe a changé. Vos comptes sont chiffrés : saisissez le <b>code de récupération</b> noté à la création de votre compte.</p>
+      <p class="muted small">Il a 16 lettres et chiffres. Ce n'est pas le code à 6 chiffres reçu par e-mail.</p>
+      <label>Code de récupération<input id="ul-code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></label>
+      <p class="muted small" id="ul-msg" style="margin:0"></p>
+      <div class="actions"><button type="button" class="btn ghost" id="ul-cancel">Plus tard</button><button type="submit" class="btn" id="ul-ok">Déverrouiller</button></div>
+    </form>
+    <details id="ul-help"><summary>Je n'ai pas ce code</summary>
+      <ul>
+        <li><b>Rat d'Or est encore ouvert sur un autre appareil ?</b> Saisissez-y votre nouveau mot de passe quand il le demande, puis revenez ici : tout se débloque, sans code.</li>
+        <li><b>Votre ancien mot de passe vous est revenu ?</b> Saisissez-le ci-dessus, à la place du code.</li>
+        <li>Cherchez aussi le code dans vos photos (capture d'écran), vos papiers ou vos mots de passe enregistrés.</li>
+      </ul>
+      <details id="ul-zero"><summary>Repartir de zéro</summary>
+        <p class="muted small">Vos données en ligne seront <b>effacées définitivement</b>. À ne faire que si vous n'avez plus aucun moyen de les ouvrir.</p>
+        <label>Écrivez EFFACER pour confirmer<input id="ul-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button type="button" class="btn danger" id="ul-wipe" disabled>Effacer mes données en ligne</button>
+      </details>
+    </details>
   </div>
 </div>
 
@@ -694,7 +761,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <!-- Supprimer mon compte -->
 <div class="modal" id="dlg-notif" hidden>
   <div class="sheet">
-    <h3>💬 Un petit rappel le soir ?</h3>
+    <h3>💬 Un petit rappel le soir&nbsp;?</h3>
     <p>Vers 19 h, Rat d'Or vous rappelle de noter vos dépenses, sauf si vous l'avez déjà fait dans la journée.</p>
     <p>Vous recevez aussi un message quand un compte partagé est modifié, et la veille d'une dépense récurrente.</p>
     <p class="muted small">Touchez « Activer », puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.</p>

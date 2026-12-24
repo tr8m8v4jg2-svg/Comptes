@@ -1,0 +1,11 @@
+{
+  "name": "rat-dor-code",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": { "SMTP_SERVEUR": "smtp.mail.ovh.net" },
+  "durable_objects": { "bindings": [{ "name": "COMPTEUR", "class_name": "Compteur" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Compteur"] }]
+}

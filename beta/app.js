@@ -699,6 +699,10 @@ function applyDevice() {
 }
 applyDevice();
 window.addEventListener("DOMContentLoaded", applyDevice);
+
+// --- Rotation de l'écran (Réglages › Affichage) : voir portrait.js ---
+function showRotate() { const b = document.getElementById("in-rotate"); b.checked = RAT_VUE.libre(); b.closest("label").hidden = !RAT_VUE.tactile(); }   // ordinateur : pas de rotation, pas de réglage
+showRotate();
 const curLang = () => window.ratLang || "fr";
 const sortedCats = () => [...state.categories].sort((a, b) => a.localeCompare(b, curLang(), { sensitivity: "base" }));
 const CURS = { EUR: "€" };                                                   // euro uniquement pour l'instant
@@ -717,7 +721,7 @@ const catLbl = c => isNoCat(c) ? `<span class="nocat">à associer à un budget</
 const today = () => ymd(new Date()); // date locale (et non UTC)
 const fmtDate = d => { const p = d.split("-"); return curLang() === "de" ? p.reverse().join(".") : p.reverse().join("/"); };
 const dayLabel = (d, t0) => {                                                     // « Aujourd'hui · Lundi 14 décembre », « Hier · … », année ajoutée si ce n'est pas l'année en cours
-  const short = window.matchMedia && matchMedia("(max-width: 360px)").matches;          // petit téléphone : « lun. 14 déc. »
+  const short = RAT_VUE.w() <= 360;          // petit téléphone : « lun. 14 déc. »
   const D = new Date(d + "T12:00:00"), o = short ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" };
   if (d.slice(0, 4) !== t0.slice(0, 4)) o.year = "numeric";
   let s = D.toLocaleDateString("fr-FR", o); if (!short) s = s[0].toUpperCase() + s.slice(1);
@@ -736,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122318";
+const APP_VERSION = "0.26122411";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -806,6 +810,15 @@ function renderTotal() {
   const nIn = state.accounts.filter(inTotal).length, nAll = state.accounts.length;
   $("#total-sub").textContent = (nIn === nAll ? "Tous les comptes" : nIn ? `${nIn} compte${nIn > 1 ? "s" : ""} sur ${nAll}` : "Aucun compte") + " ▾";
 }
+
+// Téléphone : un grand solde rétrécit un peu, pour ne jamais passer sous la bulle du rat (son signe « - » serait caché)
+function fitTotal() {
+  const e = $("#total"); e.style.fontSize = "";
+  if (!document.body.classList.contains("dev-phone") || !e.firstChild) return;
+  const g = document.createRange(); g.selectNodeContents(e);
+  const w = RAT_VUE.rect(g).width; if (w > 118) e.style.fontSize = Math.max(12, Math.floor(20 * 118 / w * 2) / 2) + "px";
+}
+new MutationObserver(fitTotal).observe($("#total"), { childList: true });
 
 function renderPeriodBar() {
   const [s, e] = periodRange(state, viewKey);
@@ -1098,7 +1111,7 @@ function renderSuivi() {
   $("#trend-chart").innerHTML = svg;
   const tsvg = $("#trend-svg"), tinfo = $("#trend-info");
   const pick = e => {                                                           // moitié gauche du jour = barre verte (revenus), moitié droite = barre rouge (dépenses)
-    const r = tsvg.getBoundingClientRect(), xv = (e.clientX - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
+    const r = RAT_VUE.rect(tsvg), xv = (RAT_VUE.pt(e).x - r.left) / r.width * W, f = (xv - ML) / slot, i = Math.max(0, Math.min(n - 1, Math.floor(f))), b = bars[i], inc = f - Math.floor(f) < .5;
     tsvg.querySelectorAll("g[data-i]").forEach(g => { const on = +g.dataset.i === i; g.querySelector(".bi").style.opacity = on && !inc ? .3 : 1; g.querySelector(".bo").style.opacity = on && inc ? .3 : 1; });
     tinfo.innerHTML = `<b>${esc(b.full || b.label)}</b>` + (inc ? `<span class="pos">Crédits +${eur(round2(b.inc))}</span>` : `<span class="neg">Débits −${eur(round2(b.out))}</span>`);
   };
@@ -1335,7 +1348,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "savings") renderSavings();
   if (b.dataset.view === "transactions") budgetAlerts();
-  renderTotal(); window.scrollTo(0, 0);
+  renderTotal(); RAT_VUE.aller(0);
 });
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
 let beforeSettings = "dashboard";
@@ -1347,7 +1360,7 @@ function openSettings(open) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + target));
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", !open && x.dataset.view === target));
   document.body.classList.toggle("in-settings", open);
-  renderTotal(); window.scrollTo(0, 0);
+  renderTotal(); RAT_VUE.aller(0);
 }
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
@@ -1442,7 +1455,7 @@ $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); render
 // Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
 const isBeta = () => document.documentElement.classList.contains("is-beta");        // version bêta = réservée au développeur
 const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, "");   // adresse publique (même depuis la version bêta)
-const appLink = () => baseUrl();
+const appLink = () => "https://rat-dor.fr";   // adresse donnée aux nouveaux, même depuis l'ancienne adresse (les partages de comptes et de dépenses gardent baseUrl)
 const appInviteMsg = noVideo => {
   const T = window.ratTr;
   return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" + (!noVideo && ratVideo.link() ? T("🎬 La vidéo pour découvrir l'appli :") + " " + ratVideo.link() + "\n\n" : "") +
@@ -1477,10 +1490,11 @@ function showPane(p) {
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
-  window.scrollTo(0, 0);
+  RAT_VUE.aller(0);
 }
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
+$("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 $("#f-search").addEventListener("input", () => { if (opsMode === "rec") renderRecurring(); });
@@ -1677,7 +1691,7 @@ let txNoClick = 0;
     li = e.target.closest("[data-tx]");
     if (!li || del) { if (!del) closeAll(null); li = null; return; }
     closeAll(li); base = li.classList.contains("pt-open") ? -W : 0;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; id = li.dataset.tx;
+    { const p = RAT_VUE.pt(e.touches[0]); x0 = p.x; y0 = p.y; } mode = null; id = li.dataset.tx;
     stop();
     timer = setTimeout(() => {                                                  // appui prolongé
       timer = null; mode = "long"; txNoClick = Date.now() + 600;
@@ -1691,7 +1705,7 @@ let txNoClick = 0;
   }, { passive: true });
   list.addEventListener("touchmove", e => {
     if (!li) return;
-    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    const p = RAT_VUE.pt(e.touches[0]), dx = p.x - x0, dy = p.y - y0;
     if (!mode) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; stop(); li.classList.add("pt-drag"); window.__hswipe = true; }
       else if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); mode = "v"; li = null; return; }
@@ -1703,7 +1717,7 @@ let txNoClick = 0;
   const end = e => {
     stop();
     if (li && mode === "h") {
-      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      const dx = (e.changedTouches ? RAT_VUE.pt(e.changedTouches[0]).x : x0) - x0, pos = base + dx;
       txNoClick = Date.now() + 400; li.classList.remove("pt-drag");
       if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
       else {
@@ -1737,7 +1751,7 @@ $("#tx-list").onclick = e => {
 
 /* Sélection multiple : changer la catégorie, pointer ou supprimer plusieurs opérations d'un coup */
 const dlgBulk = $("#dlg-bulk");
-$("#tx-pager").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return; txPage += +b.dataset.pg; renderTransactions(); window.scrollTo(0, Math.max(0, $("#tx-summary").getBoundingClientRect().top + scrollY - 90)); });
+$("#tx-pager").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (!b || b.disabled) return; txPage += +b.dataset.pg; renderTransactions(); RAT_VUE.aller(Math.max(0, RAT_VUE.rect($("#tx-summary")).top + RAT_VUE.haut() - 90)); });
 const visibleIds = () => [...document.querySelectorAll("#tx-list [data-tx]")].map(l => l.dataset.tx);
 function renderSelBar() {
   const bar = $("#sel-bar"); bar.hidden = !selMode;
@@ -2436,17 +2450,17 @@ $("#form-bud").onsubmit = e => {
   bd.addEventListener("touchstart", e => {
     const s = e.target.closest(".swipe");
     if (!s || e.target.closest(".swipe-del")) { closeAll(null); row = null; return; }
-    closeAll(s); row = s; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = null; base = s.classList.contains("open") ? -W : 0;
+    closeAll(s); row = s; { const p = RAT_VUE.pt(e.touches[0]); x0 = p.x; y0 = p.y; } mode = null; base = s.classList.contains("open") ? -W : 0;
   }, { passive: true });
   bd.addEventListener("touchmove", e => {
     if (!row) return;
-    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    const p = RAT_VUE.pt(e.touches[0]), dx = p.x - x0, dy = p.y - y0;
     if (!mode) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { mode = "h"; row.classList.add("drag"); window.__hswipe = true; } else if (Math.abs(dy) > 8) { mode = "v"; row = null; return; } else return; }
     body(row).style.transform = `translateX(${Math.max(-W - 20, Math.min(0, base + dx))}px)`;
   }, { passive: true });
   const end = e => {
     if (row && mode === "h") {
-      const dx = (e.changedTouches ? e.changedTouches[0].clientX : x0) - x0, pos = base + dx;
+      const dx = (e.changedTouches ? RAT_VUE.pt(e.changedTouches[0]).x : x0) - x0, pos = base + dx;
       row.classList.remove("drag");
       const open = pos < -W / 2;
       row.classList.toggle("open", open); body(row).style.transform = open ? `translateX(${-W}px)` : "";
@@ -2691,7 +2705,7 @@ const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); }
 let syncBusy = false, syncTimer = null, syncMsg = "";
 let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
 const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
-const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé." };
+const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé.", RESET_PASSWORD_EXCEED_LIMIT: "Trop de demandes : réessayez plus tard.", TOKEN_EXPIRED: "Votre mot de passe a changé : reconnectez-vous.", INVALID_REFRESH_TOKEN: "Votre session est terminée : reconnectez-vous." };
 async function fbPost(url, body) {
   let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
   const j = await r.json().catch(() => ({}));
@@ -2699,23 +2713,70 @@ async function fbPost(url, body) {
   return j;
 }
 const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
-// Mot de passe oublié : l'e-mail renvoie vers la page Firebase ; le lien « Continuer » ramène ensuite dans l'appli (sans lui, la demande part quand même)
-async function resetMail(email) {
-  const cont = baseUrl();
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: cont }); }
-  catch (e) { if (/connexion internet/.test(e.message)) throw e; await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); }
-}
 // Retour visuel : rond qui tourne pendant l'envoi, puis ✓ (ou ✗ en cas d'échec)
 function statusMsg(el, kind, text) {
   el.innerHTML = `<span class="st st-${kind}" aria-hidden="true">${kind === "ok" ? "✓" : kind === "err" ? "✕" : ""}</span><span class="st-txt"></span>`;
   el.lastChild.textContent = text; el.setAttribute("role", "status");
 }
-async function sendReset(email, msg, btn, doneText) {
-  if (btn.disabled) return;
-  btn.disabled = true; statusMsg(msg, "load", "Envoi de l'e-mail…");
-  try { await resetMail(email); statusMsg(msg, "ok", doneText); setTimeout(() => { btn.disabled = false; }, 30000); }   // 30 s de pause : chaque nouvel envoi invalide le lien précédent
-  catch (e) { statusMsg(msg, "err", e.message); btn.disabled = false; }
+/* Mot de passe oublié, tout dans l'appli : adresse, code à 6 chiffres reçu par e-mail, nouveau mot de passe saisi deux fois.
+   Le petit serveur CODE_URL (.release/code-email) envoie le code et, s'il est juste, rend une autorisation Google à usage unique.
+   Il ne reçoit jamais le mot de passe. L'appli se connecte ensuite ; ensureKey demande le code de récupération si besoin. */
+const CODE_URL = "https://rat-dor-code.rat-dor.workers.dev";
+const CODE_ERR = { FAUX: "Ce code ne correspond pas. Vérifiez-le et réessayez.", PERIME: "Ce code n'est plus valable. Demandez-en un nouveau.", TROP: "Trop d'essais. Patientez un peu, puis demandez un nouveau code.", EMAIL: "Adresse e-mail invalide." };
+async function codePost(path, body) {
+  let r; try { r = await fetch(CODE_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Envoi impossible : vérifiez votre connexion internet, puis réessayez."); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(CODE_ERR[j.erreur] || "Le service ne répond pas. Réessayez dans quelques minutes."); e.code = j.erreur; throw e; } return j;
 }
+const dlgForgot = $("#dlg-forgot"); let fgTimer = null, fgMail = "", fgOob = "", fgDone = null;
+function fgStep(id) {
+  ["#fg-form", "#fg-cform", "#fg-pform"].forEach(x => { $(x).hidden = x !== id; });
+  ["#fg-msg", "#fg-cmsg", "#fg-pmsg"].forEach(x => { $(x).textContent = ""; });
+  const i = $(id + " input:not([readonly])"); setTimeout(() => i.focus(), 60);
+}
+function forgotOpen(email, done) {
+  if (!fbReady()) return; fgDone = done; fgOob = ""; $("#fg-email").value = email || "";
+  $("#fg-code").value = $("#fg-pass").value = $("#fg-pass2").value = ""; fgHints(); fgStep("#fg-form"); openDlg(dlgForgot);
+}
+function fgPause() {      // 60 s entre deux envois : chaque nouveau code annule le précédent
+  const b = $("#fg-resend"), end = Date.now() + 60000; clearInterval(fgTimer);
+  const tick = () => { const s = Math.ceil((end - Date.now()) / 1000); b.disabled = s > 0; b.textContent = s > 0 ? `Renvoyer un code (${s} s)` : "Renvoyer un code"; if (s <= 0) clearInterval(fgTimer); };
+  tick(); fgTimer = setInterval(tick, 1000);
+}
+async function fgRun(btn, msg, wait, fn) {      // un seul envoi à la fois, avec le rond qui tourne
+  if (btn.disabled) return; btn.disabled = true; statusMsg(msg, "load", wait);
+  try { await fn(); } catch (e) { statusMsg(msg, "err", e.message); } btn.disabled = false;
+}
+$("#fg-form").onsubmit = e => {
+  e.preventDefault(); const m = $("#fg-email").value.trim(); if (!m) { $("#fg-msg").textContent = "Saisissez votre adresse e-mail."; return; }
+  fgRun($("#fg-ok"), $("#fg-msg"), "Envoi du code…", async () => { await codePost("/envoyer", { email: m }); fgMail = m; $("#fg-to").textContent = m; $("#fg-code").value = ""; fgStep("#fg-cform"); fgPause(); });
+};
+$("#fg-resend").onclick = async () => {
+  const msg = $("#fg-cmsg"); if ($("#fg-resend").disabled) return; $("#fg-resend").disabled = true; statusMsg(msg, "load", "Envoi du code…");
+  try { await codePost("/envoyer", { email: fgMail }); $("#fg-code").value = ""; statusMsg(msg, "ok", "Nouveau code envoyé. L'ancien ne marche plus."); fgPause(); } catch (e) { statusMsg(msg, "err", e.message); $("#fg-resend").disabled = false; }
+};
+$("#fg-cform").onsubmit = e => {
+  e.preventDefault(); const c = $("#fg-code").value.replace(/\D/g, ""); if (c.length !== 6) { $("#fg-cmsg").textContent = "Saisissez les 6 chiffres reçus par e-mail."; return; }
+  fgRun($("#fg-cok"), $("#fg-cmsg"), "Vérification…", async () => { fgOob = (await codePost("/verifier", { email: fgMail, code: c })).autorisation; $("#fg-mail").value = fgMail; fgStep("#fg-pform"); });
+};
+function fgHints() {
+  const a = $("#fg-pass").value, b = $("#fg-pass2").value, h = (id, t, k) => { $(id).textContent = t; $(id).className = "fg-hint " + k; };
+  h("#fg-h1", a.length >= 6 ? "✓ 6 caractères minimum" : "6 caractères minimum", a.length >= 6 ? "ok" : "");
+  h("#fg-h2", !b || a !== b && a.startsWith(b) ? "" : a === b ? "✓ Les deux sont identiques" : "Les deux mots de passe sont différents", a === b ? "ok" : "no");
+}
+$("#fg-pass").oninput = $("#fg-pass2").oninput = () => { fgHints(); $("#fg-pmsg").textContent = ""; };
+$("#fg-pform").onsubmit = e => {
+  e.preventDefault(); const a = $("#fg-pass").value, b = $("#fg-pass2").value, msg = $("#fg-pmsg");
+  if (a.length < 6) { msg.textContent = "Mot de passe trop court (6 caractères minimum)."; return; }
+  if (!b) { msg.textContent = "Retapez le mot de passe pour le confirmer."; return; }
+  if (a !== b) { msg.textContent = "Les deux mots de passe sont différents."; return; }
+  fgRun($("#fg-pok"), msg, "Enregistrement…", async () => {
+    try { await idt("resetPassword", { oobCode: fgOob, newPassword: a }); }
+    catch (x) { if (/OOB_CODE/.test(x.code || "")) throw new Error("La demande a expiré. Fermez cette fenêtre et recommencez."); throw x; }
+    $("#fg-pass").value = $("#fg-pass2").value = ""; dlgForgot.close(); toast("Mot de passe changé"); if (fgDone) fgDone(fgMail, a);
+  });
+};
+document.querySelectorAll("#dlg-forgot [data-fg-close]").forEach(b => { b.onclick = () => dlgForgot.close(); });
+$("#fg-back").onclick = () => fgStep("#fg-form");
 function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, idToken: j.idToken || j.id_token, refresh: j.refreshToken || j.refresh_token || m.refresh, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; }
 async function fbToken(m) {
   if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
@@ -2800,18 +2861,54 @@ async function fsWrite(m, payload, prev, root, key) {
 }
 // Récupère (ou crée) la clé de données avec le mot de passe saisi. Crée aussi le code de récupération à la première fois.
 let showRecovery = () => Promise.resolve();
+// La clé gardée par cet appareil ouvre-t-elle vraiment les données en ligne de ce compte ?
+async function deviceKeyFits(m) {
+  await dekReady; if (!dek) return false;
+  try { const r = await fsRead(m); return !!r.payload && !r.legacy; } catch (e) { return false; }
+}
+// Demande le code de récupération (ou l'ancien mot de passe) jusqu'à réussite. Renvoie la clé, "wipe" (tout effacer, confirmé par écrit) ou null.
+function askUnlock(k) {
+  return new Promise(resolve => {
+    const dlg = $("#dlg-unlock"), msg = $("#ul-msg"), inp = $("#ul-code"), ok = $("#ul-ok"); let over = false;
+    const end = v => { if (over) return; over = true; inp.value = $("#ul-word").value = ""; dlg.hidden = true; document.body.style.overflow = ""; resolve(v); };
+    inp.value = $("#ul-word").value = msg.textContent = ""; $("#ul-help").open = $("#ul-zero").open = false; ok.disabled = false; $("#ul-wipe").disabled = true;
+    dlg.close = () => {};      // ne se ferme pas en touchant à côté
+    $("#ul-cancel").onclick = () => end(null);
+    $("#ul-form").onsubmit = async e => {
+      e.preventDefault(); if (ok.disabled) return; const v = inp.value; if (!v.trim()) { msg.textContent = "Saisissez votre code de récupération."; return; }
+      ok.disabled = true; statusMsg(msg, "load", "Vérification…"); let raw = null;
+      try { raw = await unwrapDek(k.r, normCode(v)); } catch (x) { try { raw = await unwrapDek(k.w, v); } catch (y) {} }
+      ok.disabled = false;
+      if (raw) end(raw); else statusMsg(msg, "err", "Ce code ne correspond pas. Vérifiez-le et réessayez : rien n'est perdu.");
+    };
+    $("#ul-word").oninput = e => { $("#ul-wipe").disabled = e.target.value.trim().toUpperCase() !== "EFFACER"; };
+    $("#ul-wipe").onclick = () => end("wipe");
+    openDlg(dlg); setTimeout(() => inp.focus(), 60);
+  });
+}
+// Mot de passe changé ailleurs : Google ferme la session de cet appareil. On redemande le mot de passe, sans toucher aux données.
+const RELOG = /^(TOKEN_EXPIRED|INVALID_REFRESH_TOKEN)$/; let relogAsked = false;
+async function relogin() {
+  const m = syncMetaLoad(); if (!m || !m.uid || syncBusy) return;
+  const v = await askSecret({ title: "Reconnectez-vous", text: "Votre mot de passe a changé. Saisissez le nouveau pour reprendre la synchronisation. Les données de cet appareil sont gardées.", fields: [{ label: "Nouveau mot de passe" }], ok: "Se connecter" });
+  if (!v) return;
+  try {
+    const j = await idt("signInWithPassword", { email: m.email, password: v[0], returnSecureToken: true });
+    if (j.localId !== m.uid) throw new Error("Ce n'est pas le compte de cet appareil.");
+    const n = tokenFrom(j, syncMetaLoad() || m); await ensureKey(n, v[0]);
+    delete n.relog; n.error = ""; syncMetaSave(n); renderAcct(); if (await syncNow(false)) toast("Appareil reconnecté");
+  } catch (e) { toast(e.message); }
+}
 async function ensureKey(m, pw) {
   for (let t = 0; t < 3; t++) {
     const k = await fsKeysGet(m);
     if (k) {
       try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
-      const v = await askSecret({ title: "Code de récupération", text: "Nouveau mot de passe accepté. Pour retrouver vos données, saisissez le code de récupération noté à la création du compte (format XXXX-XXXX-XXXX-XXXX). Il sera ensuite associé à votre nouveau mot de passe.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
-      if (v) {
-        try { const raw = await unwrapDek(k.r, normCode(v[0])); await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return; } catch (e) {}
-        throw new Error("Code de récupération incorrect.");
-      }
-      if (confirm("Sans le mot de passe d'origine ni le code de récupération, vos données en ligne sont illisibles.\n\nLes effacer du serveur pour repartir de zéro ? (Les données de cet appareil seront ensuite renvoyées.)")) { await fsWipe(m); continue; }
-      throw new Error("Données chiffrées non déverrouillées.");
+      if (await deviceKeyFits(m)) { await fsKeysSet(m, await wrapDek(dekRaw, pw), k.r); return; }      // appareil resté connecté : il a déjà la clé, pas besoin du code
+      const raw = await askUnlock(k);
+      if (raw === "wipe") { await fsWipe(m); continue; }
+      if (!raw) throw new Error("Vos données restent verrouillées : il faut votre code de récupération pour les ouvrir.");
+      await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return;
     }
     const raw = genDek(), code = genShareCode();
     try { await fsKeysSet(m, await wrapDek(raw, pw), await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
@@ -2869,12 +2966,15 @@ async function syncNow(first) {
     }
     const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
-    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
-    const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = "";
+    const n = syncMetaLoad(); if (n) { n.error = e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); } syncMsg = "";
   }
-  syncBusy = false; renderAcct(); return true;
+  syncBusy = false; renderAcct();
+  const R = document.documentElement.classList, mr = syncMetaLoad();
+  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
+  return true;
 }
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
 function renderAcct() {
@@ -2886,6 +2986,7 @@ function renderAcct() {
   const gone = !on && goneGet(); $("#acct-gone").hidden = !gone;
   if (gone) { $("#acct-gone-mail").textContent = gone.email; if (!$("#acct-email").value) $("#acct-email").value = gone.email; }
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
+  $("#acct-relog").hidden = !m.relog;
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
@@ -2993,12 +3094,9 @@ async function acctSign(create) {
   $("#acct-pass").value = ""; renderAcct();
   if (ok) { await syncNow(true); toast("Compte connecté"); }
 }
-$("#acct-login").onclick = () => acctSign(false);
+$("#acct-form").onsubmit = e => { e.preventDefault(); acctSign(false); };
 $("#acct-create").onclick = () => acctSign(true);
-$("#acct-forgot").onclick = async () => {
-  const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
-  sendReset(email, msg, $("#acct-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données.");
-};
+$("#acct-forgot").onclick = () => forgotOpen($("#acct-email").value.trim(), (m, p) => { $("#acct-email").value = m; $("#acct-pass").value = p; acctSign(false); });
 $("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
 const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
 dlgRcode.close = () => {};      // ne se ferme pas en touchant à côté : il faut confirmer
@@ -3053,11 +3151,9 @@ async function gateSubmit(create) {
 }
 $("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
 $("#gate-create").onclick = () => gateSubmit(true);
-$("#gate-forgot").onclick = async () => {
-  const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
-  sendReset(email, msg, $("#gate-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées.");
-};
+$("#gate-forgot").onclick = () => forgotOpen($("#gate-email").value.trim(), (m, p) => { $("#gate-email").value = m; $("#gate-pass").value = p; gateSubmit(false); });
 gateInit();
+$("#acct-relog").onclick = relogin;
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
 async function doLogout() {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;
@@ -4014,7 +4110,7 @@ const ratVideo = (() => {
     $("#intro-go").onclick = () => { pauseAll(); lsSet("rat-intro", "1"); d.hidden = true; $("#intro-vid").innerHTML = ""; done(); };
     return true;
   }
-  return { has, html, prepare, intro, link: () => has(PROMO) ? url(PROMO, "mp4") : "" };
+  return { has, html, prepare, intro, link: () => has(PROMO) ? appLink() + "/video/" + PROMO + ".mp4" : "" };
 })();
 
 /* ===================== Démarrage ===================== */
@@ -4054,9 +4150,9 @@ document.addEventListener("visibilitychange", () => {
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
 {
   const topbar = document.querySelector(".topbar");
-  const syncTop = () => document.documentElement.style.setProperty("--tb", Math.round(topbar.getBoundingClientRect().height) + "px");
+  const syncTop = () => document.documentElement.style.setProperty("--tb", topbar.offsetHeight + "px");
   const tabs = document.querySelector(".tabs");
-  const syncTabs = () => document.documentElement.style.setProperty("--tabh", Math.round(tabs.getBoundingClientRect().height) + "px");
+  const syncTabs = () => document.documentElement.style.setProperty("--tabh", tabs.offsetHeight + "px");
   syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
@@ -4098,7 +4194,7 @@ setTimeout(visitPing, 6000);
 
 /* ===================== Notifications =====================
    Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
-   L'envoi est fait par .release/firebase/functions/envoi.js : `du` = "0" lui demande de relire cet appareil. Il ne connaît ni soldes ni budgets (tout est chiffré) :
+   L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
    seulement la date de la dernière synchronisation, celle de la dernière modification d'un partage et, si la personne
    demande ce rappel, les jours de ses prochaines dépenses récurrentes (ni nom, ni montant, ni nombre). */
 const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
@@ -4110,6 +4206,12 @@ const pushDoc = (m, id) => "projects/" + fbCfg().projectId + "/databases/(defaul
 const pushVu = () => shGet().filter(r => r.vu).map(r => r.sid + "=" + r.vu).sort().join(",");
 const REC_DAYS = 90;                                                         // l'appli ouverte une fois tous les 3 mois suffit à garder les rappels à jour
 const pushRec = p => p.rec ? recurringDays(state, today(), REC_DAYS).join(",") : "";
+// Dernier jour où la personne a elle-même noté une opération (« - » : aucun) : c'est la seule chose qui annule le rappel du soir de ce jour-là.
+function lastEntryDay(state, me) {
+  let t = 0; for (const x of state.transactions) if (+x.ts > t && !(x.by && me && x.by !== me)) t = +x.ts;
+  return t ? ymd(new Date(t)) : "-";
+}
+const pushSaisi = () => lastEntryDay(state, meId());
 let pushKey = null;                                                          // clé publique d'envoi, publiée par le programme d'envoi
 function pushLabel() {
   const p = pushGet(); if (!p || !pushOk() || Notification.permission !== "granted") return "Désactivées";
@@ -4125,10 +4227,10 @@ async function pushKeyLoad() {
 async function pushSub() { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
 async function pushSave(p) {                                                 // appareil + choix : seuls ces champs sont écrits, ceux du programme d'envoi restent
   const m = await fbToken(syncMetaLoad()), sub = await pushSub(); if (!sub) throw new Error("Notifications refusées par l'appareil.");
-  const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), sv = v => ({ stringValue: String(v || "") });
-  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec), du: sv("0") };
+  const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), saisi = pushSaisi(), sv = v => ({ stringValue: String(v || "") });
+  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec), saisi: sv(saisi) };
   await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) } }]);
-  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec, du: 1 });
+  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec, saisi });
 }
 async function pushDrop() {                                                  // oublie l'abonnement de cet appareil ; le serveur efface les adresses mortes
   pushSet(null); try { const s = pushOk() && await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
@@ -4143,16 +4245,15 @@ async function pushWipe(m) {                                                 // 
   const w = ((await r.json()).documents || []).map(d => ({ delete: d.name })); if (w.length) await shCommit(m, w);
 }
 async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié, et les échéances ont pu changer
-  const p = pushGet(); if (!p || !(p.shared || p.rec) || p.uid !== m.uid) return;
-  const vu = pushVu(), rec = pushRec(p); if (vu === p.vu && rec === (p.recSent || "")) return;
-  const fields = { vu: { stringValue: vu }, ...(rec !== (p.recSent || "") ? { rec: { stringValue: rec }, du: { stringValue: "0" } } : {}) };
-  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec }); } catch (e) {}
+  const p = pushGet(); if (!p || p.uid !== m.uid) return;
+  const vu = pushVu(), rec = pushRec(p), saisi = pushSaisi(); if (vu === p.vu && rec === (p.recSent || "") && saisi === p.saisi) return;
+  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu }, rec: { stringValue: rec }, saisi: { stringValue: saisi } } }, updateMask: { fieldPaths: ["vu", "rec", "saisi"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec, saisi }); } catch (e) {}
 }
 // À l'ouverture : l'adresse d'envoi peut avoir changé, ou l'autorisation avoir été retirée dans les réglages du téléphone
 async function pushCheck() {
   const p = pushGet(), m = syncMetaLoad(); if (!p || !m || !m.uid || gated || !pushOk() || navigator.onLine === false) return;
   if (Notification.permission !== "granted" || p.uid !== m.uid) return pushOff();
-  try { const s = await pushSub(); if (!s) await pushSubscribe(await pushKeyLoad()); if (!s || s.endpoint !== p.ep || !p.du) await pushSave(p); } catch (e) {}
+  try { const s = await pushSub(); if (!s) await pushSubscribe(await pushKeyLoad()); if (!s || s.endpoint !== p.ep) await pushSave(p); } catch (e) {}
 }
 async function pushSubscribe(key) {
   const reg = await navigator.serviceWorker.ready, raw = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -4222,6 +4323,6 @@ setTimeout(pushAsk, 6000);
 
 }
 
-if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
 

@@ -36,7 +36,7 @@
   }
   function ouvrir(e) {
     if (!pad) creer(); champ = e; pad.hidden = false; document.documentElement.style.setProperty("--calc", pad.offsetHeight + "px"); document.body.classList.add("calc-open");
-    var r = e.getBoundingClientRect(); if (r.bottom > innerHeight - pad.offsetHeight - 40 || r.top < 0) e.scrollIntoView({ block: "center" });
+    var r = RAT_VUE.rect(e); if (r.bottom > RAT_VUE.h() - pad.offsetHeight - 40 || r.top < 0) e.scrollIntoView({ block: "center" });
   }
   function fermer() { champ = null; if (pad) pad.hidden = true; document.body.classList.remove("calc-open"); }
   var tactile = function () { return matchMedia("(pointer: coarse)").matches; };
