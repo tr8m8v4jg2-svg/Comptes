@@ -90,8 +90,19 @@ async function essai({ db, webpush, log }) {
   const keys = await vapid(db, webpush), devs = (await db.devices()).filter(d => hostOk(d.endpoint)), qui = new Set(devs.map(d => d.name.split("/push/")[0]));
   if (!devs.length) { log("essai : aucun appareil inscrit"); return 0; }
   if (qui.size > 1) throw new Error("Essai refusé : plusieurs personnes ont un appareil inscrit");
-  let n = 0; for (const d of devs) try { await envoyer(webpush, d, "essai", keys); n++; } catch (e) { log("échec d'envoi : " + cause(e)); }
+  let n = 0; for (const d of devs) try { await envoyer(webpush, d, "note", keys); n++; } catch (e) { log("échec d'envoi : " + cause(e)); }
   log("essai : appareils " + devs.length + ", envoyes " + n); return n;
+}
+
+/* Contrôle à la demande : pourquoi un rappel est parti ou non. Des nombres, des heures et des oui/non, sans identifiant (journal public). */
+async function controle({ db, now, log }) {
+  const devs = await db.devices(), qui = [...new Set(devs.map(d => d.name.split("/push/")[0].split("/").pop()))], t = x => x ? new Date(x).toISOString().slice(0, 16) : "-";
+  log("controle : personnes " + qui.length + ", appareils " + devs.length);
+  for (const [i, uid] of qui.entries()) {
+    const m = await db.get("users/" + uid + "/sync/meta"), l = m ? local(Date.parse(m.updateTime), "Europe/Paris").day === local(now, "Europe/Paris").day : false;
+    log("controle : personne " + (i + 1) + ", donnees ecrites aujourd'hui " + (l ? "oui, dernier " + t(m.updateTime) : "non"));
+    for (const d of devs.filter(d => d.name.includes("/users/" + uid + "/"))) log("controle :   appareil, rappel " + (d.note || "jamais") + ", partages " + !!d.shared + ", recurrentes " + (d.rec ? "oui" : "non") + ", dernier rappel " + (d.lastNote || "-") + ", modifie " + t(d.updateTime) + ", service " + (/apple/.test(d.endpoint) ? "apple" : /fcm/.test(d.endpoint) ? "google" : "autre"));
+  }
 }
 
 async function run({ db, webpush, now, log }) {
@@ -124,6 +135,7 @@ if (require.main === module) (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log("Clé Firebase absente : rien à faire.");
   let sa; try { sa = JSON.parse(raw); } catch (e) { throw new Error("FIREBASE_SERVICE_ACCOUNT n'est pas un fichier JSON complet"); }
   const db = store(sa.project_id, await token(sa, fetch), fetch);
+  if (process.env.CONTROLE === "true") return controle({ db, now: Date.now(), log: console.log });
   if (process.env.ESSAI === "true") { if (!await essai({ db, webpush: require("web-push"), log: console.log })) process.exitCode = 1; return; }
   const n = await run({ db, webpush: require("web-push"), now: Date.now(), log: console.log });
   if (n.echecs && !n.envoyes) process.exitCode = 1;
