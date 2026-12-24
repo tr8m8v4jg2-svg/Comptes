@@ -37,7 +37,6 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");var _g=!(_s&&_s.uid)&&localStorage.getItem("rat-gone");if(localStorage.getItem("rat-stay")==="0"||!_g&&(!(_s&&_s.uid)||!localStorage.getItem("rat-dek")))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
-<div id="turn" role="status"><div><img class="lock-logo" src="icon-192.png" alt="" width="72" height="72"><h2>Redressez votre <span id="turn-dev">téléphone</span></h2><p>La rotation de l'écran est désactivée dans Réglages › Affichage.</p></div></div>
 <div id="beta-block"><div><h2>Version bêta</h2><p>Cette version est réservée au développeur de l'application.</p><p>Si c'est vous : connectez-vous d'abord dans l'application publique avec votre compte, puis revenez ici.</p><p><a href="../">Ouvrir l'application</a></p></div></div>
 <div id="lock" hidden>
   <div class="lock-box">
@@ -793,6 +792,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <div id="toast" class="toast" hidden></div>
 <script src="i18n.js"></script>
 <script src="content.js"></script>
+<script src="portrait.js"></script>
 <script src="calc.js"></script>
 <script src="app.js"></script>
 <script src="ratsay.js"></script>
