@@ -38,4 +38,7 @@ jobs:
           F="$RUNNER_TEMP/secrets.json"; trap 'rm -f "$F"' EXIT
           (umask 077; node -e 'const e=process.env;if(!e.FIREBASE_SERVICE_ACCOUNT||!e.SMTP_MOTDEPASSE)throw new Error("secret manquant");process.stdout.write(JSON.stringify({FIREBASE_SERVICE_ACCOUNT:e.FIREBASE_SERVICE_ACCOUNT,SMTP_MOTDEPASSE:e.SMTP_MOTDEPASSE}))' > "$F")
           unset FIREBASE_SERVICE_ACCOUNT SMTP_MOTDEPASSE
+          # Clé collée avec un retour à la ligne, des guillemets ou la commande d'essai de Cloudflare : on ne garde que la clé, sans jamais l'afficher
+          CLOUDFLARE_API_TOKEN="$(node -e 'const s=process.env.CLOUDFLARE_API_TOKEN,m=/Bearer\s+([\w-]{30,})/.exec(s),t=m?m[1]:s.replace(/[^\x21-\x7e]|["\x27]/g,"");if(!/^[\w-]{30,}$/.test(t)){console.error("La clé Cloudflare collée n a pas la bonne forme ("+s.length+" caractères, "+s.trim().split(/\s+/).length+" morceaux).");process.exit(1)}process.stdout.write(t)')"
+          echo "::add-mask::$CLOUDFLARE_API_TOKEN"; export CLOUDFLARE_API_TOKEN
           npx --yes wrangler@4.177.0 deploy --secrets-file "$F"
