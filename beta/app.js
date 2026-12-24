@@ -740,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122407";
+const APP_VERSION = "0.26122408";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2696,7 +2696,7 @@ const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); }
 let syncBusy = false, syncTimer = null, syncMsg = "";
 let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
 const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
-const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé." };
+const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé.", RESET_PASSWORD_EXCEED_LIMIT: "Trop de demandes : réessayez plus tard.", TOKEN_EXPIRED: "Votre mot de passe a changé : reconnectez-vous.", INVALID_REFRESH_TOKEN: "Votre session est terminée : reconnectez-vous." };
 async function fbPost(url, body) {
   let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
   const j = await r.json().catch(() => ({}));
@@ -2704,23 +2704,70 @@ async function fbPost(url, body) {
   return j;
 }
 const idt = (path, body) => fbPost("https://identitytoolkit.googleapis.com/v1/accounts:" + path + "?key=" + encodeURIComponent(fbCfg().apiKey), body);
-// Mot de passe oublié : l'e-mail renvoie vers la page Firebase ; le lien « Continuer » ramène ensuite dans l'appli (sans lui, la demande part quand même)
-async function resetMail(email) {
-  const cont = baseUrl();
-  try { await idt("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: cont }); }
-  catch (e) { if (/connexion internet/.test(e.message)) throw e; await idt("sendOobCode", { requestType: "PASSWORD_RESET", email }); }
-}
 // Retour visuel : rond qui tourne pendant l'envoi, puis ✓ (ou ✗ en cas d'échec)
 function statusMsg(el, kind, text) {
   el.innerHTML = `<span class="st st-${kind}" aria-hidden="true">${kind === "ok" ? "✓" : kind === "err" ? "✕" : ""}</span><span class="st-txt"></span>`;
   el.lastChild.textContent = text; el.setAttribute("role", "status");
 }
-async function sendReset(email, msg, btn, doneText) {
-  if (btn.disabled) return;
-  btn.disabled = true; statusMsg(msg, "load", "Envoi de l'e-mail…");
-  try { await resetMail(email); statusMsg(msg, "ok", doneText); setTimeout(() => { btn.disabled = false; }, 30000); }   // 30 s de pause : chaque nouvel envoi invalide le lien précédent
-  catch (e) { statusMsg(msg, "err", e.message); btn.disabled = false; }
+/* Mot de passe oublié, tout dans l'appli : adresse, code à 6 chiffres reçu par e-mail, nouveau mot de passe saisi deux fois.
+   Le petit serveur CODE_URL (.release/code-email) envoie le code et, s'il est juste, rend une autorisation Google à usage unique.
+   Il ne reçoit jamais le mot de passe. L'appli se connecte ensuite ; ensureKey demande le code de récupération si besoin. */
+const CODE_URL = "";
+const CODE_ERR = { FAUX: "Ce code ne correspond pas. Vérifiez-le et réessayez.", PERIME: "Ce code n'est plus valable. Demandez-en un nouveau.", TROP: "Trop d'essais. Patientez un peu, puis demandez un nouveau code.", EMAIL: "Adresse e-mail invalide." };
+async function codePost(path, body) {
+  let r; try { r = await fetch(CODE_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Envoi impossible : vérifiez votre connexion internet, puis réessayez."); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(CODE_ERR[j.erreur] || "Le service ne répond pas. Réessayez dans quelques minutes."); e.code = j.erreur; throw e; } return j;
 }
+const dlgForgot = $("#dlg-forgot"); let fgTimer = null, fgMail = "", fgOob = "", fgDone = null;
+function fgStep(id) {
+  ["#fg-form", "#fg-cform", "#fg-pform"].forEach(x => { $(x).hidden = x !== id; });
+  ["#fg-msg", "#fg-cmsg", "#fg-pmsg"].forEach(x => { $(x).textContent = ""; });
+  const i = $(id + " input:not([readonly])"); setTimeout(() => i.focus(), 60);
+}
+function forgotOpen(email, done) {
+  if (!fbReady()) return; fgDone = done; fgOob = ""; $("#fg-email").value = email || "";
+  $("#fg-code").value = $("#fg-pass").value = $("#fg-pass2").value = ""; fgHints(); fgStep("#fg-form"); openDlg(dlgForgot);
+}
+function fgPause() {      // 60 s entre deux envois : chaque nouveau code annule le précédent
+  const b = $("#fg-resend"), end = Date.now() + 60000; clearInterval(fgTimer);
+  const tick = () => { const s = Math.ceil((end - Date.now()) / 1000); b.disabled = s > 0; b.textContent = s > 0 ? `Renvoyer un code (${s} s)` : "Renvoyer un code"; if (s <= 0) clearInterval(fgTimer); };
+  tick(); fgTimer = setInterval(tick, 1000);
+}
+async function fgRun(btn, msg, wait, fn) {      // un seul envoi à la fois, avec le rond qui tourne
+  if (btn.disabled) return; btn.disabled = true; statusMsg(msg, "load", wait);
+  try { await fn(); } catch (e) { statusMsg(msg, "err", e.message); } btn.disabled = false;
+}
+$("#fg-form").onsubmit = e => {
+  e.preventDefault(); const m = $("#fg-email").value.trim(); if (!m) { $("#fg-msg").textContent = "Saisissez votre adresse e-mail."; return; }
+  fgRun($("#fg-ok"), $("#fg-msg"), "Envoi du code…", async () => { await codePost("/envoyer", { email: m }); fgMail = m; $("#fg-to").textContent = m; $("#fg-code").value = ""; fgStep("#fg-cform"); fgPause(); });
+};
+$("#fg-resend").onclick = async () => {
+  const msg = $("#fg-cmsg"); if ($("#fg-resend").disabled) return; $("#fg-resend").disabled = true; statusMsg(msg, "load", "Envoi du code…");
+  try { await codePost("/envoyer", { email: fgMail }); $("#fg-code").value = ""; statusMsg(msg, "ok", "Nouveau code envoyé. L'ancien ne marche plus."); fgPause(); } catch (e) { statusMsg(msg, "err", e.message); $("#fg-resend").disabled = false; }
+};
+$("#fg-cform").onsubmit = e => {
+  e.preventDefault(); const c = $("#fg-code").value.replace(/\D/g, ""); if (c.length !== 6) { $("#fg-cmsg").textContent = "Saisissez les 6 chiffres reçus par e-mail."; return; }
+  fgRun($("#fg-cok"), $("#fg-cmsg"), "Vérification…", async () => { fgOob = (await codePost("/verifier", { email: fgMail, code: c })).autorisation; $("#fg-mail").value = fgMail; fgStep("#fg-pform"); });
+};
+function fgHints() {
+  const a = $("#fg-pass").value, b = $("#fg-pass2").value, h = (id, t, k) => { $(id).textContent = t; $(id).className = "fg-hint " + k; };
+  h("#fg-h1", a.length >= 6 ? "✓ 6 caractères minimum" : "6 caractères minimum", a.length >= 6 ? "ok" : "");
+  h("#fg-h2", !b || a !== b && a.startsWith(b) ? "" : a === b ? "✓ Les deux sont identiques" : "Les deux mots de passe sont différents", a === b ? "ok" : "no");
+}
+$("#fg-pass").oninput = $("#fg-pass2").oninput = () => { fgHints(); $("#fg-pmsg").textContent = ""; };
+$("#fg-pform").onsubmit = e => {
+  e.preventDefault(); const a = $("#fg-pass").value, b = $("#fg-pass2").value, msg = $("#fg-pmsg");
+  if (a.length < 6) { msg.textContent = "Mot de passe trop court (6 caractères minimum)."; return; }
+  if (!b) { msg.textContent = "Retapez le mot de passe pour le confirmer."; return; }
+  if (a !== b) { msg.textContent = "Les deux mots de passe sont différents."; return; }
+  fgRun($("#fg-pok"), msg, "Enregistrement…", async () => {
+    try { await idt("resetPassword", { oobCode: fgOob, newPassword: a }); }
+    catch (x) { if (/OOB_CODE/.test(x.code || "")) throw new Error("La demande a expiré. Fermez cette fenêtre et recommencez."); throw x; }
+    $("#fg-pass").value = $("#fg-pass2").value = ""; dlgForgot.close(); toast("Mot de passe changé"); if (fgDone) fgDone(fgMail, a);
+  });
+};
+document.querySelectorAll("#dlg-forgot [data-fg-close]").forEach(b => { b.onclick = () => dlgForgot.close(); });
+$("#fg-back").onclick = () => fgStep("#fg-form");
 function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, idToken: j.idToken || j.id_token, refresh: j.refreshToken || j.refresh_token || m.refresh, exp: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; }
 async function fbToken(m) {
   if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
@@ -2805,18 +2852,54 @@ async function fsWrite(m, payload, prev, root, key) {
 }
 // Récupère (ou crée) la clé de données avec le mot de passe saisi. Crée aussi le code de récupération à la première fois.
 let showRecovery = () => Promise.resolve();
+// La clé gardée par cet appareil ouvre-t-elle vraiment les données en ligne de ce compte ?
+async function deviceKeyFits(m) {
+  await dekReady; if (!dek) return false;
+  try { const r = await fsRead(m); return !!r.payload && !r.legacy; } catch (e) { return false; }
+}
+// Demande le code de récupération (ou l'ancien mot de passe) jusqu'à réussite. Renvoie la clé, "wipe" (tout effacer, confirmé par écrit) ou null.
+function askUnlock(k) {
+  return new Promise(resolve => {
+    const dlg = $("#dlg-unlock"), msg = $("#ul-msg"), inp = $("#ul-code"), ok = $("#ul-ok"); let over = false;
+    const end = v => { if (over) return; over = true; inp.value = $("#ul-word").value = ""; dlg.hidden = true; document.body.style.overflow = ""; resolve(v); };
+    inp.value = $("#ul-word").value = msg.textContent = ""; $("#ul-help").open = $("#ul-zero").open = false; ok.disabled = false; $("#ul-wipe").disabled = true;
+    dlg.close = () => {};      // ne se ferme pas en touchant à côté
+    $("#ul-cancel").onclick = () => end(null);
+    $("#ul-form").onsubmit = async e => {
+      e.preventDefault(); if (ok.disabled) return; const v = inp.value; if (!v.trim()) { msg.textContent = "Saisissez votre code de récupération."; return; }
+      ok.disabled = true; statusMsg(msg, "load", "Vérification…"); let raw = null;
+      try { raw = await unwrapDek(k.r, normCode(v)); } catch (x) { try { raw = await unwrapDek(k.w, v); } catch (y) {} }
+      ok.disabled = false;
+      if (raw) end(raw); else statusMsg(msg, "err", "Ce code ne correspond pas. Vérifiez-le et réessayez : rien n'est perdu.");
+    };
+    $("#ul-word").oninput = e => { $("#ul-wipe").disabled = e.target.value.trim().toUpperCase() !== "EFFACER"; };
+    $("#ul-wipe").onclick = () => end("wipe");
+    openDlg(dlg); setTimeout(() => inp.focus(), 60);
+  });
+}
+// Mot de passe changé ailleurs : Google ferme la session de cet appareil. On redemande le mot de passe, sans toucher aux données.
+const RELOG = /^(TOKEN_EXPIRED|INVALID_REFRESH_TOKEN)$/; let relogAsked = false;
+async function relogin() {
+  const m = syncMetaLoad(); if (!m || !m.uid || syncBusy) return;
+  const v = await askSecret({ title: "Reconnectez-vous", text: "Votre mot de passe a changé. Saisissez le nouveau pour reprendre la synchronisation. Les données de cet appareil sont gardées.", fields: [{ label: "Nouveau mot de passe" }], ok: "Se connecter" });
+  if (!v) return;
+  try {
+    const j = await idt("signInWithPassword", { email: m.email, password: v[0], returnSecureToken: true });
+    if (j.localId !== m.uid) throw new Error("Ce n'est pas le compte de cet appareil.");
+    const n = tokenFrom(j, syncMetaLoad() || m); await ensureKey(n, v[0]);
+    delete n.relog; n.error = ""; syncMetaSave(n); renderAcct(); if (await syncNow(false)) toast("Appareil reconnecté");
+  } catch (e) { toast(e.message); }
+}
 async function ensureKey(m, pw) {
   for (let t = 0; t < 3; t++) {
     const k = await fsKeysGet(m);
     if (k) {
       try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
-      const v = await askSecret({ title: "Code de récupération", text: "Nouveau mot de passe accepté. Pour retrouver vos données, saisissez le code de récupération noté à la création du compte (format XXXX-XXXX-XXXX-XXXX). Il sera ensuite associé à votre nouveau mot de passe.", fields: [{ label: "Code de récupération", type: "text" }], ok: "Déverrouiller" });
-      if (v) {
-        try { const raw = await unwrapDek(k.r, normCode(v[0])); await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return; } catch (e) {}
-        throw new Error("Code de récupération incorrect.");
-      }
-      if (confirm("Sans le mot de passe d'origine ni le code de récupération, vos données en ligne sont illisibles.\n\nLes effacer du serveur pour repartir de zéro ? (Les données de cet appareil seront ensuite renvoyées.)")) { await fsWipe(m); continue; }
-      throw new Error("Données chiffrées non déverrouillées.");
+      if (await deviceKeyFits(m)) { await fsKeysSet(m, await wrapDek(dekRaw, pw), k.r); return; }      // appareil resté connecté : il a déjà la clé, pas besoin du code
+      const raw = await askUnlock(k);
+      if (raw === "wipe") { await fsWipe(m); continue; }
+      if (!raw) throw new Error("Vos données restent verrouillées : il faut votre code de récupération pour les ouvrir.");
+      await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return;
     }
     const raw = genDek(), code = genShareCode();
     try { await fsKeysSet(m, await wrapDek(raw, pw), await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
@@ -2874,12 +2957,15 @@ async function syncNow(first) {
     }
     const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
-    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; syncMetaSave(m); syncMsg = ""; render();
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
-    const n = syncMetaLoad(); if (n) { n.error = e.message; syncMetaSave(n); } syncMsg = "";
+    const n = syncMetaLoad(); if (n) { n.error = e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); } syncMsg = "";
   }
-  syncBusy = false; renderAcct(); return true;
+  syncBusy = false; renderAcct();
+  const R = document.documentElement.classList, mr = syncMetaLoad();
+  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open]")) { relogAsked = true; relogin(); }
+  return true;
 }
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
 function renderAcct() {
@@ -2891,6 +2977,7 @@ function renderAcct() {
   const gone = !on && goneGet(); $("#acct-gone").hidden = !gone;
   if (gone) { $("#acct-gone-mail").textContent = gone.email; if (!$("#acct-email").value) $("#acct-email").value = gone.email; }
   if (!on) { $("#acct-na").hidden = ok; ["#acct-login", "#acct-create", "#acct-forgot"].forEach(s => $(s).disabled = !ok); return; }
+  $("#acct-relog").hidden = !m.relog;
   const when = m.lastSync ? new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais";
   $("#acct-status").innerHTML = `✅ Connecté : <b>${esc(m.email || "")}</b><br><span class="muted small">🔐 Données chiffrées de bout en bout</span><br><span class="muted">Dernière synchronisation : ${when}${syncMsg ? " · " + esc(syncMsg) : ""}</span>` + (m.error ? `<br><span class="muted small" style="color:var(--neg)">${esc(m.error)}</span>` : "");
 }
@@ -3000,10 +3087,7 @@ async function acctSign(create) {
 }
 $("#acct-form").onsubmit = e => { e.preventDefault(); acctSign(false); };
 $("#acct-create").onclick = () => acctSign(true);
-$("#acct-forgot").onclick = async () => {
-  const email = $("#acct-email").value.trim(), msg = $("#acct-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail ci-dessus."; return; }
-  sendReset(email, msg, $("#acct-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis reconnectez-vous : l'appli demandera votre code de récupération pour retrouver vos données.");
-};
+$("#acct-forgot").onclick = () => forgotOpen($("#acct-email").value.trim(), (m, p) => { $("#acct-email").value = m; $("#acct-pass").value = p; acctSign(false); });
 $("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
 const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
 dlgRcode.close = () => {};      // ne se ferme pas en touchant à côté : il faut confirmer
@@ -3058,11 +3142,9 @@ async function gateSubmit(create) {
 }
 $("#gate-form").onsubmit = e => { e.preventDefault(); gateSubmit(false); };
 $("#gate-create").onclick = () => gateSubmit(true);
-$("#gate-forgot").onclick = async () => {
-  const email = $("#gate-email").value.trim(), msg = $("#gate-msg"); if (!email) { msg.textContent = "Saisissez d'abord votre e-mail."; return; }
-  sendReset(email, msg, $("#gate-forgot"), "E-mail envoyé (voir aussi les indésirables). Choisissez-y un nouveau mot de passe, puis revenez ici : saisissez-le et, quand l'appli le demande, votre code de récupération. Toutes vos données seront retrouvées.");
-};
+$("#gate-forgot").onclick = () => forgotOpen($("#gate-email").value.trim(), (m, p) => { $("#gate-email").value = m; $("#gate-pass").value = p; gateSubmit(false); });
 gateInit();
+$("#acct-relog").onclick = relogin;
 $("#acct-sync").onclick = async () => { if (await syncNow(false)) toast("Synchronisé"); };
 async function doLogout() {
   if (!confirm("Se déconnecter ?\n\nVos données sont retirées de cet appareil (elles restent dans votre compte et reviendront à la prochaine connexion). Une autre personne pourra alors se connecter avec son propre compte.")) return;

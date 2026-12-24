@@ -13,7 +13,8 @@ window.RAT_NEWS = {
     "Nouveau réglage « Rotation de l'écran » : touchez le rat, puis Affichage. Il est décoché sur téléphone (l'appli reste en hauteur) et coché sur tablette.",
     "Les vidéos du Tutoriel ont une nouvelle voix, plus naturelle, et montrent les nouveaux écrans.",
     "Vous pouvez supprimer votre compte vous-même : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
-    "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder."
+    "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder.",
+    "Mot de passe oublié : tout est guidé. Vous recevez un code par e-mail, vous tapez deux fois votre nouveau mot de passe, puis votre code de récupération rouvre vos données."
   ],
   fixes: [
     "Les rappels en haut de l'Accueil (budget dépassé, opérations à pointer…) s'affichent une fois par jour, à la première ouverture. Ils ne reviennent ensuite que s'il y a du nouveau.",
