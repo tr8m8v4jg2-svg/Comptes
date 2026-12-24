@@ -49,3 +49,4 @@ test("site inconnu, adresse piégée, méthode", async () => {
   const q = monde(); assert.equal((await q("/envoyer", C, { site: "https://pirate.example" })).st, 403); assert.equal((await q("/envoyer", { email: "a@b.fr>\r\nRCPT TO:<c@d.fr" })).erreur, "EMAIL");
   assert.equal((await q("/envoyer", null, { method: "OPTIONS" })).st, 204); assert.equal((await q("/autre", C)).st, 404); assert.equal(smtp.length, 0); for (let i = 0; i < 200; i++) assert.match(nouveauCode(), /^\d{6}$/);
 });
+test("contrôle : rien n'est envoyé", async () => { const q = monde(); assert.deepEqual(await q("/etat", {}), { st: 200, google: true, boite: true }); assert.equal(smtp[0].corps, undefined); assert.ok(!smtp[0].lignes.some(l => /^(MAIL|RCPT|DATA)/.test(l))); });
