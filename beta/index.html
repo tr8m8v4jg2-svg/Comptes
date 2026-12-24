@@ -37,6 +37,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 <script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");var _g=!(_s&&_s.uid)&&localStorage.getItem("rat-gone");if(localStorage.getItem("rat-stay")==="0"||!_g&&(!(_s&&_s.uid)||!localStorage.getItem("rat-dek")))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
+<div id="turn" role="status"><div><img class="lock-logo" src="icon-192.png" alt="" width="72" height="72"><h2>Redressez votre <span id="turn-dev">téléphone</span></h2><p>La rotation de l'écran est désactivée dans Réglages › Affichage.</p></div></div>
 <div id="beta-block"><div><h2>Version bêta</h2><p>Cette version est réservée au développeur de l'application.</p><p>Si c'est vous : connectez-vous d'abord dans l'application publique avec votre compte, puis revenez ici.</p><p><a href="../">Ouvrir l'application</a></p></div></div>
 <div id="lock" hidden>
   <div class="lock-box">
@@ -234,7 +235,8 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     </div>
     <div class="spane" data-pane="affichage" hidden>
       <h3 class="sgrp">Écran</h3>
-      <div class="scard"><label class="vrow"><span><b>Appareil <span class="ib" role="button" tabindex="0" data-ib="dev" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select><span class="ibx" id="ib-dev" hidden><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</span></label></div>
+      <div class="scard"><label class="vrow"><span><b>Appareil <span class="ib" role="button" tabindex="0" data-ib="dev" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-device" class="vsel"><option value="auto">Automatique</option><option value="phone">Téléphone</option><option value="tablet">Tablette</option></select><span class="ibx" id="ib-dev" hidden><span id="device-now"></span> Téléphone : une colonne. Tablette en paysage : page plus large, comptes et budgets en plusieurs colonnes.</span></label>
+        <label class="tgrow"><span><b>Rotation de l'écran <span class="ib" role="button" tabindex="0" data-ib="rot" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-rotate"><span class="ibx" id="ib-rot" hidden>Coché : l'appli tourne quand vous couchez l'appareil. Décoché : elle reste en hauteur. Au départ, c'est coché sur tablette et décoché sur téléphone.</span></label></div>
       <h3 class="sgrp">Solde en haut de l'écran</h3>
       <div class="scard">
         <label class="tgrow"><span><b>Masquer les montants <span class="ib" role="button" tabindex="0" data-ib="disc" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-discreet"><span class="ibx" id="ib-disc" hidden>Mode discret : aussi avec l'œil, à côté du solde total.</span></label>

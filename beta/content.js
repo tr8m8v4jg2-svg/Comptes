@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-5": 39.2, "presentation-5": 75.5,
   "premiers-pas-5": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-5": 26.9,
-  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-5": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-5": 20.7, "questions-5": 30.6,
+  "suivi-5": 23.9, "import-export-5": 26, "synchronisation-5": 40.9, "securite-5": 23.3, "partage-5": 28.3, "preferences-6": 32.9, "outils-5": 24.2, "partage-depenses-5": 46, "installer-5": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-5"; window.RAT_TOUR = "presentation-5";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -108,9 +108,10 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-5", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-6", t: "Préférences et affichage", p: [
       "<b>Début de période</b> : le jour du mois où votre période commence.",
       "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
+      "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
       "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, ou un <b>message la veille d'une dépense récurrente</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
