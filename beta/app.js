@@ -740,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122405";
+const APP_VERSION = "0.26122406";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1446,7 +1446,7 @@ $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); render
 // Utilisateurs déjà installés (avec des opérations) : pas de guide automatique
 const isBeta = () => document.documentElement.classList.contains("is-beta");        // version bêta = réservée au développeur
 const baseUrl = () => location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, "");   // adresse publique (même depuis la version bêta)
-const appLink = () => baseUrl();
+const appLink = () => "https://rat-dor.fr";   // adresse donnée aux nouveaux, même depuis l'ancienne adresse (les partages de comptes et de dépenses gardent baseUrl)
 const appInviteMsg = noVideo => {
   const T = window.ratTr;
   return T("Salut ! J'utilise Rat d'Or et j'en suis ravi(e) : c'est une appli de suivi de comptes bancaires simple, privée et sécurisée (données chiffrées, sans publicité). Je te la recommande !") + "\n\n" + T("Voici le lien :") + " " + appLink() + "\n\n" + (!noVideo && ratVideo.link() ? T("🎬 La vidéo pour découvrir l'appli :") + " " + ratVideo.link() + "\n\n" : "") +
@@ -4019,7 +4019,7 @@ const ratVideo = (() => {
     $("#intro-go").onclick = () => { pauseAll(); lsSet("rat-intro", "1"); d.hidden = true; $("#intro-vid").innerHTML = ""; done(); };
     return true;
   }
-  return { has, html, prepare, intro, link: () => has(PROMO) ? url(PROMO, "mp4") : "" };
+  return { has, html, prepare, intro, link: () => has(PROMO) ? appLink() + "/video/" + PROMO + ".mp4" : "" };
 })();
 
 /* ===================== Démarrage ===================== */
