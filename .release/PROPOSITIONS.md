@@ -4,4 +4,4 @@
 - 2026-12-22 : Répartir une opération entre plusieurs budgets (un ticket de courses partagé entre Alimentation, Shopping…)
 - 2026-12-23 : Reporter le reste d'un budget au mois suivant (option par budget) — refusée par Joris le 23/12/2026, ne pas reproposer
 - 2026-12-24 : Replier les filtres de l'onglet Opérations derrière un bouton « Filtrer » (la liste remonte sur téléphone)
-- 2026-12-25 : Les 30 prochains jours (échéances récurrentes et opérations à venir, par date, avec le solde après chacune)
+- 2026-12-25 : Les 30 prochains jours (échéances récurrentes et opérations à venir, par date, avec le solde après chacune) — mise de côté par Joris le 25/12/2026, ne pas reproposer
