@@ -142,7 +142,7 @@ function fixPending(state, today) {
   return n;
 }
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
-const AHEAD_DAYS = 3;                                  // un récurrent qui arrive d'ici 3 jours apparaît déjà dans les opérations (« solde à venir ») et compte dans les budgets
+const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et compte dans les budgets
 function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
   state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today));
   const r = state.recurring.find(x => x.id === recId); if (!r || !r.lastDone) return;
@@ -556,7 +556,14 @@ function mergeSync(st, meta, remote) {
   let cleaned = false;
   if (realR) for (const k of li) delete lents[k];
   if (realL && ri.size) { remote = { ...remote, ents: { ...rents } }; for (const k of ri) delete remote.ents[k]; cleaned = true; }
-  const mm = mergeEnts(lents, meta, remote), { ordered, stamps, dels, localChanged } = mm, remoteChanged = mm.remoteChanged || cleaned;
+  const mm = mergeEnts(lents, meta, remote), { ordered, stamps, dels } = mm;
+  let localChanged = mm.localChanged, remoteChanged = mm.remoteChanged || cleaned;
+  // Début du mois : le dernier jour choisi dans les réglages (« periodAt ») gagne toujours, même si un autre appareil a changé un autre réglage après
+  const S = "s:settings", lset = lents[S] || {}, rset = (rents[S] && rents[S].val) || {}, pick = (+rset.periodAt || 0) > (+lset.periodAt || 0) ? rset : lset;
+  if (pick.periodAt && ordered[S] && ordered[S].periodAt !== pick.periodAt) {
+    ordered[S] = { ...ordered[S], periodStart: pick.periodStart, periodAt: pick.periodAt }; stamps[S] = (stamps[S] || 0) + 1;
+    localChanged = remoteChanged = true;
+  }
   const state = buildFromEntities(ordered, st);
   const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
   return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
@@ -571,6 +578,9 @@ function syncPayload(st, meta) {
 function isPristine(st) {
   return !st.transactions.length && !st.recurring.length && st.accounts.length <= 1 && st.accounts.every(a => !a.opening) && !Object.keys(st.budgets || {}).length;
 }
+// Tant que la première synchronisation d'un appareil n'est pas allée au bout, ses réglages et ses catégories ne sont que ceux d'origine :
+// ils ne doivent jamais remplacer ceux du compte.
+function yieldDefaults(meta) { for (const k of Object.keys(meta.stamps || {})) if (k === "s:settings" || k[0] === "c") meta.stamps[k] = 0; }
 function syncMetaLoad() { try { return JSON.parse(localStorage.getItem(SYNC_LS)) || null; } catch (e) { return null; } }
 const meId = () => { const m = syncMetaLoad(); return m && m.email ? String(m.email).toLowerCase() : ""; };   // identité affichée aux personnes avec qui un compte est partagé
 function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)); } catch (e) {} }
@@ -703,6 +713,7 @@ function shareSubset(st, ids) {
 
 /* ===================== Interface ===================== */
 if (typeof document !== "undefined") {
+window.RAT_PRET = 1;                                                 // écran de chargement (index.html) : le programme est bien arrivé
 const $ = s => document.querySelector(s);
 
 // --- Appareil : téléphone ou tablette (le système, dev-ios ou dev-android, est toujours détecté) ---
@@ -773,7 +784,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122603";
+const APP_VERSION = "0.26122611";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1192,7 +1203,11 @@ function txHit(t, q) {
   const num = q.replace(/[\s\u00a0€+-]/g, "").replace(".", ",");
   return /^\d+(,\d*)?$/.test(num) && Math.abs(t.amount).toFixed(2).replace(".", ",").includes(num);
 }
+let upOpen = false;                                                               // « À venir » : réduit à chaque ouverture de l'appli, un toucher le déplie
 let txPage = 0, txSig = ""; const TX_PAGE = 10;
+const isUp = (t, t0 = today()) => t.date > t0;                                    // pas encore faite : affichée dans « À venir », ne peut pas être pointée
+const canPoint = t => !!t.cleared || !isUp(t);                                    // (une opération déjà pointée peut toujours être dépointée)
+const upMsg = d => `Pas encore faite : à pointer à partir du ${fmtDate(d)}`;
 function renderTransactions() {
   me0 = meId(); renderAccChips();
   const q = $("#f-search").value.trim();
@@ -1200,25 +1215,30 @@ function renderTransactions() {
   const savIds = new Set(state.accounts.filter(a => a.kind === "epargne").map(a => a.id)), hasCur = state.accounts.some(a => a.kind !== "epargne");
   const accOk = t => fa === SAV ? savIds.has(t.account) : fa ? t.account === fa : !(hasCur && savIds.has(t.account));      // sans compte touché : l'épargne reste à part (onglet Épargne)
   const sig = [q, fa, fc, fp, onlyOpen, onlyHidden, viewKey].join("|"); if (sig !== txSig) { txSig = sig; txPage = 0; }
-  const all = state.transactions
-    .filter(t => txHit(t, q) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+  const t0 = today(), soon = periodKey(state, t0) === viewKey ? addDays(t0, AHEAD_DAYS) : "";      // les prochains jours restent visibles même s'ils tombent sur la période suivante
+  const found = state.transactions
+    .filter(t => txHit(t, q) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey) || (isUp(t, t0) && t.date <= soon)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a) || (b.id > a.id ? 1 : -1));
+  const up = found.filter(t => isUp(t, t0)), all = found.filter(t => !isUp(t, t0));      // « À venir » est à part : ni dans le total, ni dans les pages
   const sum = round2(all.reduce((s, t) => s + t.amount, 0));                    // somme exacte des lignes filtrées (virements compris)
   const pages = Math.max(1, Math.ceil(all.length / TX_PAGE)); txPage = Math.min(txPage, pages - 1);
   const list = all.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
-  $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}`;
+  $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}${up.length ? ` · ${up.length} à venir` : ""}`;
   { const pg = $("#tx-pager"); pg.hidden = pages <= 1; pg.innerHTML = pages <= 1 ? "" : `<button type="button" data-pg="-1"${txPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${txPage + 1} / ${pages}</span><button type="button" data-pg="1"${txPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button>`; }
   const acc = fa && state.accounts.find(a => a.id === fa);
-  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
+  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared && !isUp(t, t0)).reduce((s, t) => s + t.amount, 0)))}` : "";
   $("#f-open").setAttribute("aria-pressed", onlyOpen);
   const nh = state.transactions.filter(t => t.hidden).length;
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
-  const t0 = today();
-  const dayTot = {}; all.forEach(t => { dayTot[t.date] = round2((dayTot[t.date] || 0) + t.amount); });   // total de chaque jour (toutes les opérations filtrées)
+  const dayTot = {}; found.forEach(t => { dayTot[t.date] = round2((dayTot[t.date] || 0) + t.amount); });   // total de chaque jour (toutes les opérations filtrées)
   const showAcc = !fa || fa === SAV;                                            // un seul compte touché : son nom n'est pas répété sur chaque ligne
   const dayHead = d => `<li class="tx-day"><span>${dayLabel(d, t0)}</span><span>${dayTot[d] >= 0 ? "+" : ""}${eur(dayTot[d])}</span></li>`;
-  $("#tx-list").innerHTML = list.length
-    ? list.map((t, k) => `${k === 0 || list[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${t.date > t0 ? "<span class='soon'>(solde à venir)</span> · " : ""}${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small>${t.note ? `<small class="tx-note" data-notr>📝 ${esc(t.note)}</small>` : ""}</div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+  const row = (t, k, l) => `${k === 0 || l[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}" class="${isUp(t, t0) ? "tx-up" : ""}${selMode && selIds.has(t.id) ? " sel-on" : ""}">${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">${t.cleared ? "✓ Dépointer" : canPoint(t) ? "✓ Pointer" : "À venir"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small>${t.note ? `<small class="tx-note" data-notr>📝 ${esc(t.note)}</small>` : ""}</div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`;
+  const upSum = round2(up.reduce((s, t) => s + t.amount, 0)), upEnd = acc && !q && !fc ? accountBalance(state, acc.id) : null;      // même « Solde à venir » que sur l'accueil
+  const showUp = upOpen || !!q;                                                  // une recherche montre toujours ce qu'elle a trouvé
+  const upHtml = up.length && txPage === 0 ? `<li class="tx-uphead"><button type="button" data-upfold aria-expanded="${showUp}"><span><b>À venir <i class="up-chev" aria-hidden="true">${showUp ? "▾" : "▸"}</i></b><small>${pl(up.length, "opération")}</small></span><span><b>${upSum >= 0 ? "+" : ""}${eur(upSum)}</b>${upEnd === null ? "" : `<small>Solde à venir ${eur(upEnd)}</small>`}</span></button></li>${showUp ? up.map(row).join("") + (list.length ? `<li class="tx-upend">Opérations passées</li>` : "") : ""}` : "";
+  $("#tx-list").innerHTML = list.length || upHtml
+    ? upHtml + list.map(row).join("")
     : q ? `<li class="empty no-hit"><b>Rien trouvé pour « <span data-notr>${esc(q)}</span> »</b><span class="muted">Vérifiez l'orthographe, ou cherchez un montant (ex. 45).</span><button type="button" class="btn ghost" data-clear-search>Effacer la recherche</button></li>`
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
@@ -1398,31 +1418,23 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Inviter un proche", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
+/* Rubriques réunies : une seule ligne dans les Réglages, puis des onglets en haut de la page */
+const PANE_GROUPS = [
+  { t: "Affichage & période", p: { affichage: "Affichage", periode: "Période" } },
+  { t: "Budgets & outils", p: { budgets: "Budgets", outils: "Outils" } },
+  { t: "Sécurité", p: { securite: "Verrouillage", confid: "Confidentialité" } },
+  { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
+  { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
+];
 let curPane = "home";
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
   set("home-acct-title", on && m.email ? m.email : "Mon compte");
   set("home-acct-sub", on ? "Synchronisé" + (m.lastSync ? " le " + new Date(m.lastSync).toLocaleString(numLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") + " · mot de passe, déconnexion" : "Non connecté · se connecter ou créer un compte");
   try {                                                                 // (appelée tôt au démarrage : certaines fonctions ne sont pas encore prêtes)
-  const sd = startDay(state);
-  set("home-per-sub", sd === 1 ? "Début le 1er du mois (mois civil)" : "Début le " + sd + " de chaque mois");
-  const dev = devicePref();
-  set("home-aff-sub", (DEVICES[dev] || DEVICES.auto) + (dev === "auto" ? " (" + DEVICES[detectDevice()] + ")" : "") + " · montants " + (discreet ? "masqués" : "visibles"));
   set("home-notif-sub", pushLabel());
-  const nCat = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
-  set("home-bud-sub", "Comparer " + (state.settings.budCmp === "avg" ? "à la moyenne de 3 mois" : "au mois précédent") + " · " + nCat + " catégorie" + (nCat > 1 ? "s" : ""));
-  let nT = 0; try { const tp = JSON.parse(localStorage.getItem("rat-tools") || "null"); nT = tp && Array.isArray(tp.on) ? tp.on.length : 3; } catch (_) { nT = 3; }
-  set("home-tools-sub", nT + " outil" + (nT > 1 ? "s" : "") + " affiché" + (nT > 1 ? "s" : ""));
-  const nS = shGet().length;
-  set("home-share-sub", nS ? nS + " compte" + (nS > 1 ? "s" : "") + " partagé" + (nS > 1 ? "s" : "") : "");
-  const last = +lsGet("rat-last-backup") || 0, ec = encCfg(), days = last ? Math.floor((Date.now() - last) / 864e5) : null;
-  set("home-bk-sub", "Dernier fichier : " + (last ? (days ? "il y a " + days + " j" : "aujourd'hui") : "jamais") + (ec && ec.on ? " · chiffré" : ""));
-  set("home-imp-sub", state.settings && state.settings.lastImport ? "Dernier import annulable" : "");
-  const lc = lockCfg();
-  set("home-lock-sub", !lc ? "Désactivé" : lc.mode === "bio" ? "Visage, empreinte ou code de l'appareil" : "Code propre à l'appli");
   } catch (_) {}
-  set("home-about-sub", "Version " + APP_VERSION + (isBeta() ? " · bêta" : ""));
 }
 /* Réglages › Affichage : solde total, mode discret, carte « Reste à dépenser » */
 function renderAffichage() {
@@ -1481,7 +1493,7 @@ $("#guide").addEventListener("click", e => {
   const k = b.dataset.g;
   if (k === "go" && cur >= 0 && steps[cur].go) steps[cur].go();
   else if (k === "skip" && cur >= 0) { g.skip = [...(g.skip || []), cur]; guideSet(g); renderGuide(); }
-  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel & guide.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
+  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Aide › Tutoriel.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
   else if (k === "end") { guideSet({ off: true, skip: [] }); renderGuide(); toast("Guide terminé. Bonne gestion !"); }
 });
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
@@ -1519,12 +1531,16 @@ function renderAbout() {
 function showPane(p) {
   curPane = PANES[p] || p === "home" ? p : "home";
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
-  $("#settings-title").textContent = curPane === "home" ? "Réglages" : PANES[curPane];
+  const grp = PANE_GROUPS.find(g => g.p[curPane]), tabs = $("#settings-tabs");
+  $("#settings-title").textContent = curPane === "home" ? "Réglages" : grp ? grp.t : PANES[curPane];
+  tabs.hidden = !grp;
+  tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
+window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
@@ -1551,7 +1567,7 @@ $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
-  state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
+  state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
 };
 
@@ -1755,7 +1771,7 @@ let txNoClick = 0;
       if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
       else {
         li.classList.remove("pt-open", "pt-left"); body(li).style.transform = "";
-        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t && !canPoint(t)) toast(upMsg(t.date)); else if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
       }
     }
     li = null; mode = null; setTimeout(() => { window.__hswipe = false; }, 50);
@@ -1772,6 +1788,7 @@ let txNoClick = 0;
 }
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
+  if (e.target.closest("[data-upfold]")) { if (!$("#f-search").value.trim()) { upOpen = !upOpen; renderTransactions(); $("#tx-list [data-upfold]").focus({ preventScroll: true }); } return; }
   if (e.target.closest("[data-clear-search]")) { const f = $("#f-search"); f.value = ""; f.dispatchEvent(new Event("input")); return; }
   if (selMode) { const l = e.target.closest("[data-tx]"); if (l) { const id = l.dataset.tx; selIds.has(id) ? selIds.delete(id) : selIds.add(id); renderTransactions(); } return; }
   if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
@@ -1799,9 +1816,10 @@ $("#sel-close").onclick = () => setSelMode(false);
 $("#sel-all").onclick = () => { const v = visibleIds(); const all = v.every(id => selIds.has(id)); v.forEach(id => all ? selIds.delete(id) : selIds.add(id)); renderTransactions(); };
 const selTx = () => state.transactions.filter(t => selIds.has(t.id));
 $("#sel-clear").onclick = () => {
-  const l = selTx(), to = !l.every(t => t.cleared);
+  const sel = selTx(), l = sel.filter(canPoint), skip = sel.length - l.length, to = !l.every(t => t.cleared);
+  if (!l.length) return toast(sel.length === 1 ? upMsg(sel[0].date) : "Ces opérations ne sont pas encore faites : elles ne peuvent pas être pointées");
   l.forEach(t => { if (to) t.cleared = true; else delete t.cleared; });
-  save(); render(); toast(to ? "Opérations pointées" : "Opérations dépointées");
+  save(); render(); toast((to ? "Opérations pointées" : "Opérations dépointées") + (skip ? `, sauf ${skip} à venir` : ""));
 };
 $("#sel-del").onclick = () => {
   const n = selIds.size; if (!n) return;
@@ -1849,7 +1867,7 @@ formTx.onsubmit = e => {
   const amt = round2(Math.abs(evalAmount(f.amount.value)));
   if (!amt) { f.amount.focus(); return toast("Montant incorrect"); }
   const note = f.note.value.trim();
-  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; }
+  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; if (isUp(editingTx)) delete editingTx.cleared; }      // reportée à plus tard : plus pointée
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
     state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
@@ -2697,7 +2715,7 @@ $("#btn-undo-import").onclick = () => {
   delete state.settings.lastImport; save(); render(); toast("Import annulé");
 };
 $("#btn-reset").onclick = () => {
-  if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }
+  if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); state.settings.periodAt = Date.now(); viewKey = periodKey(state, today()); save(); render(); }
 };
 
 /* ===================== Copie de secours automatique ===================== */
@@ -2972,16 +2990,18 @@ function acctGone(m) {
 async function acctExists(m) {
   try { await idt("lookup", { idToken: (await fbToken({ ...m, exp: 0 })).idToken }); return true; } catch (e) { return e.code !== "USER_NOT_FOUND"; }
 }
+const chAvance = v => { if (window.RAT_CHARGE) RAT_CHARGE.avance(v); };   // tas de pièces de la première synchronisation
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
   syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
-    m = await fbToken(m);
+    m = await fbToken(m); chAvance(.3);
+    if (!m.lastSync) { first = true; stampSync(m, state, Date.now()); yieldDefaults(m); }      // première synchro, ou première synchro interrompue (page rechargée, réseau coupé)
     for (let attempt = 0; attempt < 4; attempt++) {
       stampSync(m, state, Date.now());
-      const rem = await fsRead(m);
+      const rem = await fsRead(m); chAvance(.65);
       if (!rem.payload && m.lastSync && !(await acctExists(m))) { const e = new Error("Compte supprimé."); e.code = "USER_NOT_FOUND"; throw e; }   // rien en ligne alors qu'il y avait des données
       let push = false;
       if (first && rem.payload && isPristine(state)) {
@@ -2996,7 +3016,7 @@ async function syncNow(first) {
       if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
       break;
     }
-    const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
+    chAvance(.85); const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
     m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) {
@@ -3158,7 +3178,7 @@ function gateInit() {
   $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : gone ? "Votre compte en ligne a été supprimé, mais les données de cet appareil sont toujours là. Pour les ouvrir, créez de nouveau un compte avec la même adresse." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
   $("#gate-create").hidden = linked;
 }
-function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(!!first); }
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); if (window.RAT_BETA) RAT_BETA(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
 async function gateSubmit(create) {
   const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
   if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe
@@ -3197,7 +3217,7 @@ async function doLogout() {
 function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -3528,7 +3548,7 @@ async function serializeBackup(obj, pretty) {
   const c = encCfg();
   if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
   const key = await encKey();
-  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes)");
+  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes & fichiers)");
   return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
 }
 async function parseBackup(text) {
@@ -4121,11 +4141,12 @@ const ratVideo = (() => {
   function prepare() {
     const b = $("#inv-video"), hint = $("#inv-video-hint");
     b.hidden = hint.hidden = !(has(PROMO) && canFiles());
+    const s = $("#inv-send"); s.classList.toggle("ghost", !b.hidden); s.textContent = b.hidden ? "Partager" : "Autre application…";   // sans la vidéo, ce bouton devient le principal
     if (b.hidden || file || loading) return;
     b.disabled = true; b.textContent = "Préparation de la vidéo…";
     loading = fetch(url(PROMO, "mp4")).then(r => { if (!r.ok) throw new Error("vidéo absente"); return r.blob(); })
       .then(x => { file = new File([x], "Rat-d-Or.mp4", { type: "video/mp4" }); })
-      .catch(() => { b.hidden = hint.hidden = true; })                   // hors ligne : il reste le lien
+      .catch(() => { b.hidden = hint.hidden = true; $("#inv-send").classList.remove("ghost"); $("#inv-send").textContent = "Partager"; })                   // hors ligne : il reste le lien
       .then(() => { loading = null; b.disabled = false; b.textContent = "Partager"; });
   }
   $("#inv-video").onclick = async () => {
@@ -4156,7 +4177,8 @@ renderReminders();
 renderBackupInfo();
 dbxLegacyCleanup();
 { const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }
-renderLock(); renderEnc(); renderShares(); renderAcct(); syncNow(false);
+renderLock(); renderEnc(); renderShares(); renderAcct();
+{ const p = syncNow(false), m = syncMetaLoad(); if (window.RAT_CHARGE && syncBusy && m && !m.lastSync) RAT_CHARGE.attend(p); }   // comptes pas encore reçus sur cet appareil
 if (lockCfg()) lockShow(false);
 // Toute première ouverture (ni compte, ni données, ni réglage) : la vidéo de présentation d'abord, la question du verrouillage ensuite
 setTimeout(() => {
@@ -4174,9 +4196,14 @@ if (!hadStored && window.indexedDB) {
     }
   }).catch(() => {});
 }
+let shownDay = today();
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { if (fixPending(state, today()) + materialize(state, today())) { save(); render(); } renderReminders(); }
+  if (document.visibilityState === "visible") {
+    const made = fixPending(state, today()) + materialize(state, today()), newDay = shownDay !== today(); shownDay = today();
+    if (made) save(); if (made || newDay) render();                              // nouveau jour : ce qui était « à venir » peut être arrivé
+    renderReminders();
+  }
 });
 
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
