@@ -113,8 +113,8 @@ async function texte(im, r) {
 /* ---------- 3. comprendre le ticket ---------- */
 const simple = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PRIX = /(?:^|[^\d.,])(-?\d{1,3}(?:[ .,]\d{3})+[.,]\d{2}|-?\d{1,5}\s?[.,]\s?\d{2})(?![\d%]|[.,]\d|\s?%)/g;
-function prix(s) {                                                             // montants d'une ligne, en centimes
-  const o = []; let m; s = s.replace(/(\d)\s*[€$£](\d\d)\b/g, "$1,$2"); s = s.replace(/(\d)[)\]}'"]\s?([.,]\d\d)\b/g, "$1$2"); PRIX.lastIndex = 0;
+function prix(s) {                                                             // montants d'une ligne, en centimes ; un numéro de téléphone n'en est pas un
+  const o = []; let m; s = s.replace(/\b0\s?\d(\s*[.,\/ -]\s*\d\d){4}(?!\d)/g, " ").replace(/(\d)\s*[€$£](\d\d)\b/g, "$1,$2"); s = s.replace(/(\d)[)\]}'"]\s?([.,]\d\d)\b/g, "$1$2"); PRIX.lastIndex = 0;
   while ((m = PRIX.exec(s))) { const t = m[1].replace(/\s/g, ""); o.push(Math.round(parseFloat(t.slice(0, -3).replace(/[.,]/g, "") + "." + t.slice(-2)) * 100)); PRIX.lastIndex--; }
   return o;
 }
@@ -245,7 +245,7 @@ function comprendreRangees(R, auj) {
 /* ---------- 4. lecture en direct : plusieurs images du même ticket réunies ---------- */
 /* TOUT = rangées déjà lues, de haut en bas : { t, h, s, v } avec v = lectures vues { texte: [fois, confiance] }.
    Une image suivante confirme des rangées, ou en ajoute plus bas ou plus haut si le ticket ne tient pas dans l'image. */
-let TOUT = null;
+let TOUT = null, perdu = false;                                               // perdu : la dernière image n'a rien de commun avec ce qui est déjà lu
 const cle = t => simple(t).replace(/[^a-z0-9]/g, "");
 function pareil(a, b) {                                                        // deux lectures de la même rangée ? de 0 (non) à 1
   if (a === b) return a.length > 1 ? 1 : 0; const n = Math.max(a.length, b.length), m = Math.min(a.length, b.length); if (m < 3 || m < n * .6) return 0;
@@ -263,7 +263,7 @@ function reunir(A, R) {
   const n = A.length, m = B.length, S = A.map(a => B.map(b => pareil(a.k, b.k))), D = Array.from({ length: n + 1 }, () => new Float32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = Math.max(D[i + 1][j], D[i][j + 1], S[i][j] ? S[i][j] + D[i + 1][j + 1] : 0);
   const P = []; for (let i = 0, j = 0; i < n && j < m;) { if (S[i][j] && D[i][j] === Math.fround(S[i][j] + D[i + 1][j + 1])) P.push([i++, j++]); else if (D[i + 1][j] >= D[i][j + 1]) i++; else j++; }
-  if (P.length < 2) return m > n * 1.5 ? B : A;                                 // rien de commun : autre chose que ce ticket, ou première image ratée
+  perdu = P.length < 2; if (perdu) return m > n * 1.5 ? B : A;                                 // rien de commun : autre chose que ce ticket, ou première image ratée
   const conf = L => L.reduce((s, r) => s + r.s, 0) / (L.length || 1), O = []; let i0 = 0, j0 = 0;
   P.concat([[n, m]]).forEach(([i, j], k) => {
     const a = A.slice(i0, i), b = B.slice(j0, j);                              // rangées sans équivalent entre deux rangées reconnues : on n'en garde qu'un côté, pour ne rien compter deux fois
@@ -289,16 +289,19 @@ function etat(r) {
   fois = avant && achats && avant.total === r.total && avant.bons === r.bons ? fois + 1 : 1; avant = r;
   calme = TOUT.length > taille + 1 ? 0 : calme + 1; taille = TOUT.length;       // calme : images de suite sans rien de nouveau
   const compte = achats > 0 && som === achats, montant = achats > 0 && (r.preuve ? fois > 1 : fois > (r.bons ? 4 : 2) || fois > 1 && r.sous > 1 && !r.bons);
-  const sur = r.preuve && compte || montant && calme >= (r.magasin || r.date ? 1 : 2);
+  // le haut du ticket est vu si le nom ou l'adresse du magasin est lu avant le premier prix ; sinon, quand on commence par le bas, on attend la suite
+  const N = TOUT.map(a => simple(a.t).replace(/\s/g, "")), p1 = TOUT.findIndex(a => prix(a.t).length), tete = N.slice(0, p1 < 0 ? N.length : p1), haut = !!enseigne(TOUT.slice(0, Math.max(0, p1)).map(a => simple(a.t))) || tete.some(n => /^\D{0,2}\d{5}[a-z]{3}|^\W*tel\W*\d|caisse|siret|\d[/.-]\d{1,2}[/.-]\d{2}/.test(n)) || r.recu;
+  const sur = r.preuve && compte || montant && haut && calme >= 1;
+  if (!haut && !compte) r.magasin = "";                                       // au milieu d'un ticket, la première ligne n'est pas le magasin
   const n = (TOUT.length > 4 ? 10 : 0) + (r.magasin ? 10 : 0) + (r.date ? 10 : 0) + (achats ? 30 : 0) + (r.preuve ? 20 : 0) + (compte ? 15 : 0);
-  return { n: sur ? 100 : n, sur: !!sur };
+  return { n: sur ? 100 : n, sur: !!sur, haut, perdu, attend: montant && !haut && calme >= 2 };
 }
 
 onmessage = async e => {
   const m = e.data;
   try {
     if (m.base) { prepare = prepare || preparer(m.base); await prepare; return postMessage({ pret: 1 }); }
-    if (m.neuf) { TOUT = avant = null; fois = 1; calme = taille = 0; return; }
+    if (m.neuf) { TOUT = avant = null; fois = 1; calme = taille = 0; perdu = false; return; }
     await prepare; const im = { px: m.px, w: m.w, h: m.h }, L = [], B = (await boites(im)).filter(r => Math.max(r.l, r.h) > 1.25 * Math.min(r.l, r.h));   // un chiffre isolé (code de TVA) n'apprend rien
     if (m.direct && B.length < 5) { im.px.fill(0); return postMessage({ r: null, vide: 1 }); }                                             // pas de ticket devant l'appareil
     for (let i = 0; i < B.length; i++) { L.push(await texte(im, B[i])); if (m.direct && i % 4 === 3) postMessage({ k: (i + 1) / B.length }); }

@@ -70,7 +70,7 @@ window.RAT_TICKET = (function () {
     var euros = function (c) { return (c / 100).toFixed(2).replace(".", ",") + " €"; };
     var montre = function (x) { pct = Math.max(pct, Math.round(x)); pc.firstChild.textContent = pct + " %"; pc.querySelector("em").style.width = pct + "%"; pc.setAttribute("aria-valuenow", pct); };
     pc.hidden = q("i").hidden = false; montrer(false, false, false); montre(0); W.postMessage({ neuf: 1 });
-    avance = function (p) { if (!pret && p < 100) dire(Date.now() - ouvert < 1500 ? "Préparation du lecteur…" : "Première fois : téléchargement du lecteur, " + (p || 0) + " %. Ensuite, il reste sur l'appareil."); else if (!dernier && !vides) dire("Montrez tout le ticket, bien à plat et bien éclairé. La lecture se fait toute seule."); };
+    avance = function (p) { if (!pret && p < 100) dire(Date.now() - ouvert < 1500 ? "Préparation du lecteur…" : "Première fois : téléchargement du lecteur, " + (p || 0) + " %. Ensuite, il reste sur l'appareil."); else if (!dernier && !vides) dire("Montrez tout le ticket, bien à plat. S'il est long, parcourez-le doucement, de haut en bas ou de bas en haut."); };
     avance(pret ? 100 : 0);
     function envoyer() {                                                        // une image nette part au lecteur ; elle est effacée dès qu'elle est lue
       var w = v.videoWidth, h = v.videoHeight, m = Math.max(w, h), k = m > 2560 ? 2560 / m : m < 1100 ? 1100 / m : 1, c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
@@ -102,7 +102,8 @@ window.RAT_TICKET = (function () {
           return setTimeout(function () { if (n === essai && fin) fermer(d.r); }, 450);
         }
         var t = d.r.total; if (!q(".tk-ok").hidden) secoursLecture();
-        dire(!t && !d.r.bons ? "Je ne vois pas encore le total. Montrez aussi le bas du ticket." : !d.r.preuve ? "Je vois " + euros(t) + ". Montrez le bas du ticket, jusqu'au paiement." : !d.r.date && !d.r.magasin ? "Montant trouvé : " + euros(t) + ". Remontez doucement vers le haut du ticket." : "Je vois " + euros(t) + " payés. Je vérifie encore, ne bougez pas.");
+if (d.etat.attend && q(".tk-ok").hidden) secoursLecture();           // haut du ticket coupé ou perdu : on peut garder ce qui est lu
+        dire(d.etat.perdu ? "J'ai perdu la suite. Revenez un peu en arrière, puis avancez plus doucement." : !t && !d.r.bons ? "Continuez doucement vers le bas du ticket, jusqu'au paiement." : !d.etat.haut ? "Montant trouvé : " + euros(t) + ". Remontez doucement jusqu'en haut du ticket." : !d.r.preuve ? "Je vois " + euros(t) + ". Continuez vers le bas du ticket, jusqu'au paiement." : "Je vois " + euros(t) + " payés. Je vérifie encore, ne bougez pas.");
       }
     };
   }
