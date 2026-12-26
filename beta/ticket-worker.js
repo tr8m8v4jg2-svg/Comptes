@@ -117,38 +117,78 @@ function rangees(L) {                                                          /
 }
 const NON = /sous.?tot|sub.?tot|s\/total|\bht\b|hors taxe|h\.t|tva|t\.v\.a|\btax\b|taxe|vat\b|mwst|remise|discount|saving|economi|fidel|points|articles?\b|items?\b|qty|rendu|change\b|monnaie|tip\b|pourboire|gratuity|avantage/;
 const FORT = /total\s*(a payer|ttc|du|t\.t\.c|eur)|net ?a ?payer|a ?payer|montant (du|reel|ttc)|amount due|balance due|grand total|total due|total amount|zu zahlen|gesamt|te betalen/;
-const TOT = /\btota[l1i]\b|totaal|\bttc\b|summe|\bmontant\b|\bamount\b|balance|^total|t0tal|tota[il]/;
+const TOT = /\b[a-z0-9]?ota[l1i]\b|totaal|\bttc\b|summe|\bmontant\b|\bamount\b|balance|^total|t0tal|tota[il]/;
 const PAYE = /carte|\bcb\b|visa|mastercard|especes|cash|sans ?contact|\bcard\b|debit|credit|amex|cheque|ticket.?rest/;
 const RECU = /carte ?bancaire|sans ?contact|contactless|n.? ?autoris|autorisation|auth(orisation)? code|\bapproval|a ?conserver|ticket ?client|commercant|debit\b.*(eur|€)|[*x•#]{4,}\s?\d{3,4}|\baid\b|\btvr\b|merchant id|terminal id/;
+/* Paiements, sous le total. BON = réglé autrement qu'avec son argent (bon d'achat, carte cadeau, avoir, compte client…) ; ARGENT = carte, espèces, chèque.
+   PLUSTARD = avantage gagné pour une prochaine fois, ou solde d'une carte : pas un paiement */
+const BON = /bons? (d.?)?achat|bon (de )?(reduc|remise)|bon cadeau|ch(e|è)ques? ?(cadeau|lire|culture|vacances)|cheq.{0,3}cadeau|cartes? ?(cadeau|kdo|fidel)|gift ?card|voucher|\bavoir\b|clients? en comp|compte ?client|en compte|coupon|cagnott|fidelit|tickets? ?rest|titres? ?rest|\btr\b|swile|edenred|kadeos|illicado|wedoogift|glady/;
+const ARGENT = /\bcb\b|^\W*(c\W?[b8]|[(il1]\W?b)\b|carte ?banc|\bcarte\b|visa|master ?card|\bamex\b|sans ?contact|\bcard\b|especes?|\bcash\b|cheques?\b|paypal|apple ?pay|google ?pay|reste a (payer|regler)|\bvirement\b/;
+const PLUSTARD = /prochain|valoir|valable|cumul|solde|gagn|nouveau|disponible|restant|points|avantage|obtenu|credite|offre/;
+const RENDU = /rendu|monnaie|\bchange\b|a rendre/;
+const PASARTICLE = /\bdont\b|c.ntribut|prix hors|\bdeee\b|\bd3e\b|\bdea\b|eco.?(part|tax)|garantie/;
 const ADR = /\b(rue|avenue|av|bd|boulevard|place|quai|chemin|route|zac|zi|cedex|street|st|road|rd|blvd|tel|fax|siret|siren|rcs|tva|www|http|caisse|ticket|facture|bienvenue|welcome|merci|thank|date|heure|table|serveur|client|duplicata|receipt|invoice|check|order|carte ?bancaire|sans ?contact|cb)\b|\.com|\.fr|@/;
 const NUMERO = /\d[\d .\-]{5,}\d|[*•#]{2,}|x{3,}\s?\d/i;                        // numéro de carte, de téléphone, SIRET… : jamais gardé
 const nomPropre = s => /[a-zà-ÿ]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s'’\-.&])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|Et|Au|Aux|En|Sur|A|À)(?= )/g, m => m.toLowerCase());
 function comprendre(L, auj) {
   const R = rangees(L), N = R.map(r => simple(r.t).replace(/\s+/g, " ")), P = R.map(r => prix(r.t)), tout = P.flat().filter(p => p > 0), max = Math.max(0, ...tout); let best = null;
   for (let i = 0; i < R.length; i++) {
-    let s = FORT.test(N[i]) ? 6 : TOT.test(N[i]) ? 4 : 0; if (!s || NON.test(N[i].replace(/total ttc|ttc/g, ""))) continue;
+    let s = FORT.test(N[i]) ? 6 : TOT.test(N[i]) ? 4 : 0; if (!s || NON.test(N[i].replace(/total ttc|ttc/g, "").replace(P[i].length ? /\b.?ota[l1i] .{0,3} ?articles?\b/ : /$^/, ""))) continue;   // « Total 1 article 175,90 » est bien un total
     let p = P[i]; if (!p.length) for (const j of [i + 1, i - 1]) if (P[j] && P[j].length && !/[a-z]{3}/.test(N[j].replace(/eur|total/g, ""))) { p = P[j]; s -= .5; break; }
     p = p.filter(x => x > 0); if (!p.length) continue; const v = p[p.length - 1];
     s += Math.min(2, tout.filter(x => x === v).length - 1) + i / R.length + (v === max ? .8 : 0); if (!best || s > best.s) best = { s, v, i };
   }
   if (!best) for (let i = 0; i < R.length; i++) if (PAYE.test(N[i]) && P[i].length) { const v = P[i][P[i].length - 1]; if (v > 0 && (!best || v > best.v)) best = { v, i }; }
-  if (!best && max) best = { v: max, i: P.findIndex(p => p.includes(max)) };
+  if (!best && max) best = { v: max, i: P.findIndex(p => p.includes(max)), max: true };
+  // ce qui a vraiment été payé : les bons d'achat et cartes cadeaux, notés sous le total, ne sortent pas du compte
+  let bons = 0;
+  if (best && !best.max) {
+    const achats = best.v, B = [], A = []; let rendu = 0;
+    for (let i = best.i + 1; i < R.length; i++) {
+      const v = Math.abs(P[i].length ? P[i][P[i].length - 1] : 0); if (!v) continue;
+      if (RENDU.test(N[i])) { if (!rendu) rendu = v; } else if (BON.test(N[i])) { if (!PLUSTARD.test(N[i])) B.push({ v, i }); }
+      else if (ARGENT.test(N[i]) && !A.some(x => x.v === v)) A.push({ v, i });    // le même montant revient souvent sur le reçu de carte, en dessous
+    }
+    const som = L => L.reduce((s, x) => s + x.v, 0), b = som(B), avant = B.filter(x => !A.length || x.i < A[0].i);
+    const juste = [som(A) - rendu, ...A.map(x => x.v)].find(x => x > 0 && x < achats && [b, som(avant)].includes(achats - x));   // le compte tombe rond
+    if (juste) bons = achats - juste;
+    else if (avant.length && !A.some(x => x.v - rendu >= achats)) {
+      if (A.length) { const x = som(A) - rendu; if (x > 0 && x < achats) bons = achats - x; }                                    // un bon mal lu : la ligne de la carte fait foi
+      else {
+        const der = avant[avant.length - 1].i, s = som(avant), suite = P.findIndex((p, i) => i > der && p.length && p[p.length - 1] > 0 && p[p.length - 1] < achats && !PLUSTARD.test(N[i]) && !NON.test(N[i]));
+        if (s === achats) bons = achats; else if (suite >= 0 && s + P[suite][P[suite].length - 1] === achats) bons = s; else if (s < achats) bons = s;
+      }
+    }
+    // « Total 175,90 », bons, puis « Reste à payer 120,90 » : le total retenu est déjà le bon, on retrouve seulement la part des bons
+    if (!bons) for (let i = 0; i < best.i; i++) {
+      if (!TOT.test(N[i]) || !P[i].length) continue; const t = P[i][P[i].length - 1]; if (t <= achats) continue;
+      const s = N.reduce((s, n, j) => j > i && j < best.i && BON.test(n) && P[j].length ? s + Math.abs(P[j][P[j].length - 1]) : s, 0);
+      if (s && t - s === achats) { bons = s; best.v = t; break; }
+    }
+  }
   // articles : lignes avec un prix, au-dessus du premier total ou sous-total
   const fin = R.findIndex((r, i) => P[i].length && (TOT.test(N[i]) || /s(o|u)(us|b).?tot|s\/total/.test(N[i]))), lim = fin >= 0 ? fin : best ? best.i : R.length, art = [];
   for (let i = 0; i < lim; i++) {
-    if (!P[i].length || NON.test(N[i].replace(/articles?|items?/g, "")) || PAYE.test(N[i])) continue;
+    if (!P[i].length || NON.test(N[i].replace(/articles?|items?/g, "")) || PAYE.test(N[i]) || PASARTICLE.test(N[i])) continue;
     let nom = R[i].t.replace(/[€$£]/g, " ").replace(/-?\d+\s?[.,]\s?\d{2}\b/g, " ").replace(/\b(eur|[a-d])\b\s*$/i, "").replace(/^\W*(\d{1,2})\s*[xX*]?\s+(?=\D)/, "$1 × ").replace(/^1 × /, "").replace(/\s+/g, " ").trim();
     if (!/\p{L}{2}/u.test(nom) && i && !P[i - 1].length) nom = R[i - 1].t.replace(/\s+/g, " ").trim();
     if (!/\p{L}{2}/u.test(nom) || NUMERO.test(nom)) continue; art.push([nom.slice(0, 40), P[i][P[i].length - 1]]);
   }
+  // un prix plus grand que le total est mal lu, souvent avec un chiffre en trop (« 1715,90 » pour 175,90) : le total permet de le retrouver
+  if (best && !best.max) {
+    const faux = art.filter(a => a[1] > best.v), reste = best.v - art.reduce((s, a) => a[1] > best.v ? s : s + a[1], 0); const lu = faux.length === 1 ? String(faux[0][1]) : ""; let k = 0;
+    if (reste > 0) { for (const c of lu) if (c === String(reste)[k]) k++; if (lu && k === String(reste).length) faux[0][1] = reste; }
+  }
   const recu = !art.length && RECU.test(N.join("\n")), hm = R.map(r => r.h).sort((a, b) => a - b)[R.length >> 1] || 1; let magasin = "", ms = -9;
+  const adr = N.findIndex(n => /\b(rue|avenue|av|bd|boulevard|place|quai|chemin|route|zac|zi)\b/.test(n)), cp = N.findIndex(n => /^\W*(?=.*\d)[\doc]{5} +[a-z]/.test(n));           // entre la rue et le code postal, tout est adresse
   R.slice(0, Math.max(3, Math.min(7, fin > 0 ? fin : 7))).forEach((r, i) => {
     const l = (r.t.match(/\p{L}/gu) || []).length, d = (r.t.match(/\d/g) || []).length; if (l < 3 || d > l || P[i].length || NUMERO.test(r.t)) return;
-    const s = r.h / hm * 1.5 - i * .6 - (ADR.test(N[i]) ? 4 : 0) - (d > 2 ? 1 : 0); if (s > ms) { ms = s; magasin = nomPropre(r.t.replace(/\s+/g, " ").trim()).slice(0, 60); }
+    const s = r.h / hm * 1.5 - i * .6 - (ADR.test(N[i]) || adr >= 0 && i > adr && i <= cp ? 4 : 0) - (d > 2 ? 1 : 0); if (s > ms) { ms = s; magasin = nomPropre(r.t.replace(/\s+/g, " ").trim()).slice(0, 60); }
   });
+  if (cp > 0 && ms < -2) magasin = "";                                         // rien que l'adresse : mieux vaut laisser le libellé vide
   let date = ""; const dm = R.map(r => r.t).join("\n").match(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d\d|\d\d)(?!\d)/);
   if (dm) { const d = `${dm[3].length < 3 ? "20" + dm[3] : dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}`, j = (Date.parse(auj) - Date.parse(d)) / 864e5; if (j >= 0 && j < 400) date = d; }   // date future ou trop ancienne : sans doute mal lue
-  return { magasin, total: best ? best.v : 0, date, articles: recu ? [] : art.slice(0, 80), recu };
+  return { magasin, total: best ? best.v - bons : 0, bons, date, articles: recu ? [] : art.slice(0, 80), recu };
 }
 
 onmessage = async e => {
