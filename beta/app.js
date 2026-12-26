@@ -556,7 +556,14 @@ function mergeSync(st, meta, remote) {
   let cleaned = false;
   if (realR) for (const k of li) delete lents[k];
   if (realL && ri.size) { remote = { ...remote, ents: { ...rents } }; for (const k of ri) delete remote.ents[k]; cleaned = true; }
-  const mm = mergeEnts(lents, meta, remote), { ordered, stamps, dels, localChanged } = mm, remoteChanged = mm.remoteChanged || cleaned;
+  const mm = mergeEnts(lents, meta, remote), { ordered, stamps, dels } = mm;
+  let localChanged = mm.localChanged, remoteChanged = mm.remoteChanged || cleaned;
+  // Début du mois : le dernier jour choisi dans les réglages (« periodAt ») gagne toujours, même si un autre appareil a changé un autre réglage après
+  const S = "s:settings", lset = lents[S] || {}, rset = (rents[S] && rents[S].val) || {}, pick = (+rset.periodAt || 0) > (+lset.periodAt || 0) ? rset : lset;
+  if (pick.periodAt && ordered[S] && ordered[S].periodAt !== pick.periodAt) {
+    ordered[S] = { ...ordered[S], periodStart: pick.periodStart, periodAt: pick.periodAt }; stamps[S] = (stamps[S] || 0) + 1;
+    localChanged = remoteChanged = true;
+  }
   const state = buildFromEntities(ordered, st);
   const snap = {}; for (const [k, v] of Object.entries(ordered)) snap[k] = entHash(v);
   return { state, meta: { ...meta, stamps, dels, snap }, localChanged, remoteChanged };
@@ -571,6 +578,9 @@ function syncPayload(st, meta) {
 function isPristine(st) {
   return !st.transactions.length && !st.recurring.length && st.accounts.length <= 1 && st.accounts.every(a => !a.opening) && !Object.keys(st.budgets || {}).length;
 }
+// Tant que la première synchronisation d'un appareil n'est pas allée au bout, ses réglages et ses catégories ne sont que ceux d'origine :
+// ils ne doivent jamais remplacer ceux du compte.
+function yieldDefaults(meta) { for (const k of Object.keys(meta.stamps || {})) if (k === "s:settings" || k[0] === "c") meta.stamps[k] = 0; }
 function syncMetaLoad() { try { return JSON.parse(localStorage.getItem(SYNC_LS)) || null; } catch (e) { return null; } }
 const meId = () => { const m = syncMetaLoad(); return m && m.email ? String(m.email).toLowerCase() : ""; };   // identité affichée aux personnes avec qui un compte est partagé
 function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)); } catch (e) {} }
@@ -773,7 +783,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122604";
+const APP_VERSION = "0.26122605";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1558,7 +1568,7 @@ $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
-  state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1));
+  state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
 };
 
@@ -2705,7 +2715,7 @@ $("#btn-undo-import").onclick = () => {
   delete state.settings.lastImport; save(); render(); toast("Import annulé");
 };
 $("#btn-reset").onclick = () => {
-  if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); viewKey = periodKey(state, today()); save(); render(); }
+  if (confirm("Effacer TOUTES les données ? Cette action est irréversible.")) { state = fresh(); state.settings.periodAt = Date.now(); viewKey = periodKey(state, today()); save(); render(); }
 };
 
 /* ===================== Copie de secours automatique ===================== */
@@ -2987,6 +2997,7 @@ async function syncNow(first) {
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
     m = await fbToken(m);
+    if (!m.lastSync) { first = true; stampSync(m, state, Date.now()); yieldDefaults(m); }      // première synchro, ou première synchro interrompue (page rechargée, réseau coupé)
     for (let attempt = 0; attempt < 4; attempt++) {
       stampSync(m, state, Date.now());
       const rem = await fsRead(m);
