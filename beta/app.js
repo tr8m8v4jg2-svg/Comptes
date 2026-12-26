@@ -740,7 +740,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122502";
+const APP_VERSION = "0.26122601";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1661,7 +1661,7 @@ const amtTxt = n => String(round2(Math.abs(n))).replace(".", ",");
 let txTicket = null;
 function renderTicket() {
   const box = $("#tx-det"), n = txTicket ? txTicket.length : 0; box.hidden = !n; if (!n) { box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="tk-h"><b>Détail du ticket (${pl(n, "article")})</b><button type="button" class="linkbtn" id="tx-detno">Retirer</button></div>` + txTicket.map(x => `<div><span>${esc(x[0])}</span><span>${eur(x[1] / 100)}</span></div>`).join("");
+  box.innerHTML = `<div class="tk-h"><b>Détail du ticket (${pl(txTicket.filter(x => x[1] >= 0).length, "article")})</b><button type="button" class="linkbtn" id="tx-detno">Retirer</button></div>` + txTicket.map(x => `<div><span>${esc(x[0])}</span><span>${eur(x[1] / 100)}</span></div>`).join("");
 }
 $("#tx-det").onclick = e => { if (e.target.closest("#tx-detno")) { txTicket = null; renderTicket(); } };
 $("#tx-cam").onclick = async () => {
@@ -1670,7 +1670,7 @@ $("#tx-cam").onclick = async () => {
   if (r.total) put(formTx.amount, (r.total / 100).toFixed(2).replace(".", ","));
   if (r.date) formTx.date.value = r.date;
   if (r.magasin) put(formTx.label, r.magasin);
-  txTicket = r.articles.length ? r.articles : null; renderTicket();
+  txTicket = r.articles.length ? window.RAT_TICKET.detail(r) : null; renderTicket();
   const b = window.RAT_TICKET.bilan(r, eur); $("#tx-lu").innerHTML = `<b>${esc(b[0])}</b>${esc(b[1])}`; $("#tx-lu").hidden = false; $("#tx-quick").hidden = true;
   dlgTx.scrollTop = formTx.scrollTop = 0;
 };

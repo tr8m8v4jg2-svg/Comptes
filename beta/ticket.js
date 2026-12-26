@@ -58,7 +58,7 @@ window.RAT_TICKET = (function () {
     var txt = function (p) { if (n === essai) dire(pret || p >= 100 ? "Lecture du ticket sur votre téléphone…" : "Première fois : téléchargement du lecteur, " + (p || 0) + " %. Ensuite, il reste sur l'appareil."); };
     avance = txt; txt(0);
     lire(copie).then(function (r) {
-      if (n !== essai || !fin) return; if (!r.total && !r.magasin) return refaire("Je n'arrive pas à lire ce ticket. Rapprochez-vous, avec plus de lumière."); fermer(r);
+      if (n !== essai || !fin) return; if (!r.total && !r.magasin && !r.bons) return refaire("Je n'arrive pas à lire ce ticket. Rapprochez-vous, avec plus de lumière."); fermer(r);
     }, function () { if (n === essai && fin) refaire(navigator.onLine === false && !pret ? "La première fois, il faut internet pour télécharger le lecteur." : "La lecture n'a pas marché. Réessayez."); });
   }
   function refaire(t) { effacer(); dire(t); montrer(false, true, false); }
@@ -68,15 +68,22 @@ window.RAT_TICKET = (function () {
     if (suite) { suite = null; if (W) W.terminate(); W = null; }                 // lecture abandonnée
     var f = fin; fin = null; repos(); if (f) f(r);
   }
-  /* ouvre l'appareil photo ; donne { magasin, total (centimes), date, articles: [[nom, centimes]], recu } ou null si on annule */
+  /* ouvre l'appareil photo ; donne { magasin, total (centimes, ce qui a vraiment été payé), bons (réglé en bons d'achat ou cartes cadeaux), date, articles: [[nom, centimes]], recu } ou null si on annule */
   function photo() { if (!boite) creer(); if (fin) fermer(null); if (document.activeElement) document.activeElement.blur(); boite.hidden = false; document.body.classList.add("tk-open"); return new Promise(function (ok) { fin = ok; viser(); }); }
   function somme(a) { return a.reduce(function (s, x) { return s + x[1]; }, 0); }
   /* phrase affichée en haut de la fiche remplie */
   function bilan(r, eur) {
-    var n = r.articles.length, s = somme(r.articles);
-    return r.recu ? ["Reçu de carte lu, photo effacée", "Seuls le magasin, la date et le total sont repris. Aucun numéro de carte n'est gardé."]
-      : ["Ticket lu, photo effacée", (r.total ? "" : "Le total n'a pas été trouvé : saisissez-le. ") + "Vérifiez, puis enregistrez." + (n && r.total ? s === r.total ? " " + (n > 1 ? "Les " + n + " articles font" : "L'article fait") + " bien " + eur(s / 100) + "." : " Les articles lus font " + eur(s / 100) + " : le détail est peut-être incomplet." : "")];
+    var n = r.articles.length, s = somme(r.articles), achats = r.total + r.bons, e = function (c) { return eur(c / 100); };
+    if (r.recu) return ["Reçu de carte lu, photo effacée", "Seuls le magasin, la date et le total sont repris. Aucun numéro de carte n'est gardé."];
+    var t = r.bons && !r.total ? "Ces " + e(achats) + " ont été réglés en entier avec des bons d'achat ou des cartes cadeaux : rien n'est sorti de votre compte. "
+      : r.bons ? e(achats) + " d'achats, dont " + e(r.bons) + " réglés avec des bons d'achat ou des cartes cadeaux. Il vous restait " + e(r.total) + " à payer. " : r.total ? "" : "Le total n'a pas été trouvé : saisissez-le. ";
+    if (!r.magasin) t += "Le magasin n'a pas été trouvé : saisissez-le. ";
+    if (r.total) t += "Vérifiez, puis enregistrez.";
+    if (n && achats && !(r.bons && s === achats)) t += s === achats ? " " + (n > 1 ? "Les " + n + " articles font" : "L'article fait") + " bien " + e(s) + "." : " Les articles lus font " + e(s) + " : le détail est peut-être incomplet.";
+    return ["Ticket lu, photo effacée", t.trim()];
   }
+  /* détail gardé avec l'opération : les articles, puis les bons d'achat en moins, pour que la somme soit bien ce qui a été payé */
+  function detail(r) { return r.articles.length && r.bons ? r.articles.concat([["Bons d'achat, cartes cadeaux", -r.bons]]) : r.articles; }
   document.querySelectorAll(".cam-btn").forEach(function (b) { b.innerHTML = CAM; });
-  return { photo: photo, bilan: bilan, somme: somme, icone: CAM };
+  return { photo: photo, bilan: bilan, detail: detail, somme: somme, icone: CAM };
 })();
