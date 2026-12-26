@@ -76,8 +76,7 @@
     document.body.appendChild(d);
     $("#xt-later").onclick = function () { d.hidden = true; };
     $("#xt-go").onclick = function () {
-      d.hidden = true; var m = $("#mascot"); if (m) m.click();
-      setTimeout(function () { var r = $('[data-go="bug"]'); if (r) r.click(); }, 450);
+      d.hidden = true; if (window.ratPane) window.ratPane("bug");
     };
     return d;
   }
