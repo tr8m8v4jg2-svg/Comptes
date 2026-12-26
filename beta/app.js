@@ -110,32 +110,65 @@ function occurrences(rec, from, to) {
   }
   return res;
 }
+/* Jours où les banques ne prélèvent pas : samedi, dimanche et jours de fermeture du système de paiement européen (T2) :
+   1er janvier, Vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre. Les autres jours fériés (14 juillet, 11 novembre…) sont prélevés normalement. */
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, k = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  return `${y}-${pad(Math.floor(k / 31))}-${pad(k % 31 + 1)}`;
+}
+function bankClosed(ds) {
+  const wd = new Date(ds + "T12:00:00").getDay(); if (wd === 0 || wd === 6) return true;
+  if (["01-01", "05-01", "12-25", "12-26"].includes(ds.slice(5))) return true;
+  const e = easter(+ds.slice(0, 4)); return ds === addDays(e, -2) || ds === addDays(e, 1);
+}
+// Seules les dépenses sont décalées : ni les revenus, ni les virements entre ses comptes, ni ce qui est payé en argent liquide
+const bankDebit = (state, r) => r.amount < 0 && !r.to && !state.accounts.some(a => a.id === r.account && a.kind === "especes");
+function payDay(state, r, due) { let d = due; if (bankDebit(state, r)) while (bankClosed(d)) d = addDays(d, 1); return d; }
+const MAX_SHIFT = 7;                                   // plus que le plus long décalage possible (4 jours à Pâques)
+/* Échéances payées entre `from` et `to` : { due: jour prévu, date: jour réel }. `due` identifie l'échéance (lastDone, id de l'opération) et ne change jamais.
+   `after` (facultatif) : seulement les échéances prévues après ce jour, c'est-à-dire pas encore créées. */
+function schedule(state, r, from, to, after) {
+  return occurrences(r, addDays(from, -MAX_SHIFT), to).filter(d => !after || d > after).map(due => ({ due, date: payDay(state, r, due) })).filter(x => x.date >= from && x.date <= to);
+}
+// Opérations à venir créées par une version précédente un jour sans prélèvement : remises au bon jour. Ce qui est passé ou déplacé à la main ne bouge pas.
+function fixPending(state, today) {
+  let n = 0;
+  for (const t of state.transactions) {
+    if (!t.recurId || t.date <= today || t.id !== t.recurId + ":" + t.date) continue;
+    const r = state.recurring.find(x => x.id === t.recurId), d = r ? payDay(state, r, t.date) : t.date;
+    if (d !== t.date) { t.date = d; n++; }
+  }
+  return n;
+}
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
 const AHEAD_DAYS = 3;                                  // un récurrent qui arrive d'ici 3 jours apparaît déjà dans les opérations (« solde à venir ») et compte dans les budgets
 function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
   state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today));
-  const r = state.recurring.find(x => x.id === recId); if (r && r.lastDone && r.lastDone > today) r.lastDone = today;
+  const r = state.recurring.find(x => x.id === recId); if (!r || !r.lastDone) return;
+  const wait = occurrences(r, addDays(today, -MAX_SHIFT), today).find(d => payDay(state, r, d) > today);      // prévue un jour sans prélèvement, pas encore arrivée : à recréer aussi
+  const last = wait ? addDays(wait, -1) : today; if (r.lastDone > last) r.lastDone = last;
 }
 function materialize(state, today) {
   let n = 0;
   const limit = addDays(today, AHEAD_DAYS);
   for (const r of state.recurring) {
-    const due = occurrences(r, r.start, limit).filter(d => !r.lastDone || d > r.lastDone);
-    for (const d of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
-      const k = r.id + ":" + d;
+    const due = schedule(state, r, r.start, limit, r.lastDone), had = new Set(due.length ? state.transactions.filter(t => t.recurId === r.id).map(t => t.id) : []);
+    for (const { due: id, date: d } of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
+      const k = r.id + ":" + id; if (had.has(k) || had.has(k + ":a")) continue;      // déjà là : jamais deux fois la même échéance
       if (r.to) {                                                                // virement récurrent : deux lignes liées
         const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
       } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}) });
       n++;
     }
-    if (due.length) r.lastDone = due[due.length - 1];
+    if (due.length) r.lastDone = due[due.length - 1].due;
   }
   return n;
 }
-function nextOccurrence(rec, today) {
-  const o = occurrences(rec, addDays(today, 1), addDays(today, 800));
-  return o[0] || null;
+function nextOccurrence(state, rec, today) {
+  for (const n of [45, 800]) { const o = schedule(state, rec, addDays(today, 1), addDays(today, n)); if (o.length) return o[0].date; }
+  return null;
 }
 
 /* Jours où une dépense récurrente est prévue, de demain à `days` jours : échéances déjà créées (elles ont pu être déplacées ou supprimées), puis suivantes.
@@ -145,7 +178,7 @@ function recurringDays(state, today, days) {
   for (const t of state.transactions) if (t.recurId && t.amount < 0 && t.date >= from && t.date <= to && (!isTransfer(t) || realCat(t.category))) res.add(t.date);
   for (const r of state.recurring) {
     if (r.to ? !realCat(r.category) : r.amount >= 0) continue;
-    for (const d of occurrences(r, r.lastDone && r.lastDone >= from ? addDays(r.lastDone, 1) : from, to)) res.add(d);
+    for (const x of schedule(state, r, from, to, r.lastDone)) res.add(x.date);
   }
   return [...res].sort();
 }
@@ -153,10 +186,11 @@ function recurringDays(state, today, days) {
 // Total des dépenses récurrentes prévues sur la période (échéances déjà passées + à venir)
 function recurringTotal(state, accId, key) {
   const [ps, pe] = periodRange(state, key);
+  const old = new Set(state.transactions.filter(t => t.recurId && t.id === t.recurId + ":" + t.date).map(t => t.id));   // déjà enregistrées le jour prévu : comptées ce jour-là
   let total = 0;
   for (const r of state.recurring) {
     if ((r.to && !realCat(r.category)) || r.amount >= 0 || (accId && r.account !== accId)) continue;
-    total += -r.amount * occurrences(r, ps, pe).length;
+    total += -r.amount * occurrences(r, addDays(ps, -MAX_SHIFT), pe).filter(d => { const p = old.has(r.id + ":" + d) ? d : payDay(state, r, d); return p >= ps && p <= pe; }).length;
   }
   return round2(total);
 }
@@ -184,16 +218,15 @@ function forecast(state, accId, key, today) {
     else { const v = -t.amount; addOut(t.category, v, fut); if (fut) outF += v; else outA += v; }
   }
   const from = addDays(ref, 1) > ps ? addDays(ref, 1) : ps;
-  const fromR = r => (r.lastDone && addDays(r.lastDone, 1) > from ? addDays(r.lastDone, 1) : from);   // échéances déjà créées (à venir) : déjà comptées dans les opérations
-  for (const r of state.recurring) {
+  for (const r of state.recurring) {                                              // après lastDone : les échéances déjà créées sont comptées dans les opérations
     if (r.to && (r.account === accId || r.to === accId)) {                       // virement : touche le solde, pas revenus/dépenses
-      const n = occurrences(r, fromR(r), pe).length, v = Math.abs(r.amount) * n;
+      const n = schedule(state, r, from, pe, r.lastDone).length, v = Math.abs(r.amount) * n;
       delta += r.to === accId ? v : -v;
       if (r.account === accId && realCat(r.category) && v) { addOut(r.category, v, true); outF += v; }   // virement rattaché à un budget
       continue;
     }
     if (r.account !== accId) continue;
-    for (const d of occurrences(r, fromR(r), pe)) {
+    for (let n = schedule(state, r, from, pe, r.lastDone).length; n > 0; n--) {
       delta += r.amount;
       if (r.amount >= 0 && !budCredit(r)) incF += r.amount; else { addOut(r.category, -r.amount, true); outF += -r.amount; }
     }
@@ -740,7 +773,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122602";
+const APP_VERSION = "0.26122603";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2146,9 +2179,8 @@ function lowPoint(state, accId, today) {
   for (const t of state.transactions) if (t.account === accId && t.date > today && t.date <= end) ev.push({ d: t.date, v: t.amount, l: t.label });
   for (const r of state.recurring) {
     if (r.account !== accId && r.to !== accId) continue;
-    const f = r.lastDone && addDays(r.lastDone, 1) > from ? addDays(r.lastDone, 1) : from;     // échéances déjà créées : comptées plus haut
     const v = r.to ? (r.to === accId ? Math.abs(r.amount) : -Math.abs(r.amount)) : r.amount;
-    for (const d of occurrences(r, f, end)) ev.push({ d, v, l: r.label });
+    for (const x of schedule(state, r, from, end, r.lastDone)) ev.push({ d: x.date, v, l: r.label });     // échéances déjà créées : comptées plus haut
   }
   ev.sort((x, y) => x.d.localeCompare(y.d) || x.v - y.v);
   for (const e of ev) { bal = round2(bal + e.v); if (bal < 0) return { d: e.d, bal, l: e.l, v: e.v }; }
@@ -2274,12 +2306,12 @@ function renderRecurring() {
   const t = today(), fa = $("#f-account").value, recs = fa === SAV ? state.recurring.filter(r => [r.account, r.to].some(id => (state.accounts.find(x => x.id === id) || {}).kind === "epargne")) : fa ? state.recurring.filter(r => r.account === fa || r.to === fa) : state.recurring;      // le compte touché dans Opérations filtre aussi les récurrents
   const q = $("#f-search").value.trim().toLowerCase(), norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const hit = r => !q || [r.label, r.category, r.payee, accName(r.account), r.to ? accName(r.to) : ""].some(s => norm(s).includes(norm(q)));
-  const list = recs.filter(hit).sort((a, b) => (nextOccurrence(a, t) || "9").localeCompare(nextOccurrence(b, t) || "9"));
+  const list = recs.filter(hit).sort((a, b) => (nextOccurrence(state, a, t) || "9").localeCompare(nextOccurrence(state, b, t) || "9"));
   const monthly = round2(recs.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
   $("#rec-summary").textContent = recs.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
   $("#rec-list").innerHTML = list.length
     ? list.map(r => {
-        const nx = nextOccurrence(r, t);
+        const nx = nextOccurrence(state, r, t);
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
         return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : r.payee ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(r.payee)}</span> · <span>${catLbl(r.category)}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
       }).join("")
@@ -2515,7 +2547,7 @@ $("#in-json").onchange = async e => {
     const s = await parseBackup(await f.text());
     if (!Array.isArray(s.accounts) || !Array.isArray(s.transactions)) throw new Error("Fichier invalide");
     if (!confirm("Remplacer toutes les données actuelles par cette sauvegarde ?")) return;
-    state = normalize(s); materialize(state, today()); viewKey = periodKey(state, today());
+    state = normalize(s); fixPending(state, today()); materialize(state, today()); viewKey = periodKey(state, today());
     save(); render(); toast("Sauvegarde restaurée");
   } catch (err) { toast(err && err.message && !(err instanceof SyntaxError) ? err.message : "Fichier invalide"); }
   e.target.value = "";
@@ -4118,7 +4150,7 @@ const hadStored = lsGet(KEY) !== null;
 state = load();
 viewKey = periodKey(state, today());
 if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
-{ const n = materialize(state, today()); if (n) { save(); setTimeout(() => toast(n > 1 ? `${n} opérations récurrentes ajoutées` : "1 opération récurrente ajoutée"), 400); } }
+{ const fixed = fixPending(state, today()), n = materialize(state, today()); if (fixed || n) save(); if (n) { setTimeout(() => toast(n > 1 ? `${n} opérations récurrentes ajoutées` : "1 opération récurrente ajoutée"), 400); } }
 render();
 renderReminders();
 renderBackupInfo();
@@ -4144,7 +4176,7 @@ if (!hadStored && window.indexedDB) {
 }
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { if (materialize(state, today())) { save(); render(); } renderReminders(); }
+  if (document.visibilityState === "visible") { if (fixPending(state, today()) + materialize(state, today())) { save(); render(); } renderReminders(); }
 });
 
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
@@ -4323,6 +4355,6 @@ setTimeout(pushAsk, 6000);
 
 }
 
-if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, materialize, nextOccurrence, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, payDay, schedule, fixPending, dropPending, materialize, nextOccurrence, lowPoint, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
 
