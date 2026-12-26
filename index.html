@@ -5,27 +5,29 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://rat-dor-code.rat-dor.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.dropboxapi.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Rat d'Or</title>
+<title>Rat d'Or : carnet de comptes et budget personnel</title>
 <meta name="theme-color" content="#00614f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rat d'Or">
-<meta name="description" content="Votre carnet de comptes personnel : simple, privé, sans publicité.">
+<meta name="description" content="Rat d'Or, votre carnet de comptes personnel : suivez vos comptes, vos budgets et votre épargne. Simple, privé, sans publicité.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rat d'Or">
 <meta property="og:title" content="Rat d'Or, votre carnet de comptes">
 <meta property="og:description" content="Suivez vos comptes et vos budgets en un coup d'œil. Simple, privé, sans publicité.">
-<meta property="og:url" content="https://tr8m8v4jg2-svg.github.io/Comptes/">
-<meta property="og:image" content="https://tr8m8v4jg2-svg.github.io/Comptes/video/apercu.jpg">
+<meta property="og:url" content="https://rat-dor.fr/">
+<meta property="og:image" content="https://rat-dor.fr/video/apercu.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rat-dor.fr/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Rat d'Or","alternateName":["Rat d’Or","Rat dor","RatdOr","rat-dor.fr"],"url":"https://rat-dor.fr/","inLanguage":"fr"}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="portrait.js"></script>
-<script>if(/\/beta\/?(index\.html)?$/.test(location.pathname))document.documentElement.classList.add("is-beta")</script>
+<script>if(/\/beta\/?(index\.html)?$/.test(location.pathname)){document.documentElement.classList.add("is-beta");/* la bêta ne doit pas sortir dans Google */document.querySelector("link[rel=canonical]").remove();document.head.insertAdjacentHTML("beforeend",'<meta name="robots" content="noindex">')}</script>
 <script>/* Version bêta : réservée au développeur (compte vérifié par empreinte, l'adresse n'apparaît pas dans le code) */
 (function(){var R=document.documentElement;if(!R.classList.contains("is-beta"))return;
 /* Appareil déjà reconnu (« rat-dev ») : la bêta reste ouverte même déconnecté, pour essayer l'écran de connexion. Un lien « #essai=… » reconnaît un appareil neuf. */
@@ -154,7 +156,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <button type="button" class="btn ghost cat-link" id="cat-go">🏷️ Gérer les catégories <span class="state" id="cat-count-b"></span></button>
     </div>
     <div id="ops-rec">
-    <h3 class="bud-h">Opérations récurrentes <span class="ib" role="button" tabindex="0" data-ib="recs" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-recs" hidden>Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ».</span>
+    <h3 class="bud-h">Opérations récurrentes <span class="ib" role="button" tabindex="0" data-ib="recs" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-recs" hidden>Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ». Une dépense prévue un samedi, un dimanche ou un jour férié bancaire est datée du jour ouvré suivant.</span>
     <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
     <ul id="rec-list" class="tx-list"></ul>
