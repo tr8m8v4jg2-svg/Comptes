@@ -51,7 +51,7 @@ window.RAT_TICKET = (function () {
     }, secours);
   }
   function prendre(src, w, h) {
-    var n = ++essai, c = q("canvas"), m = Math.max(w, h), k = m > 1600 ? 1600 / m : 1; c.width = Math.round(w * k); c.height = Math.round(h * k);
+    var n = ++essai, c = q("canvas"), m = Math.max(w, h), k = m > 2560 ? 2560 / m : m < 1100 ? 1100 / m : 1; c.width = Math.round(w * k); c.height = Math.round(h * k);
     var x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, c.width, c.height);
     eteindre(); q("video").hidden = true; c.hidden = q("i").hidden = false; montrer(false, false, false);
     var copie = document.createElement("canvas"); copie.width = c.width; copie.height = c.height; copie.getContext("2d").drawImage(c, 0, 0);
@@ -75,8 +75,8 @@ window.RAT_TICKET = (function () {
   function bilan(r, eur) {
     var n = r.articles.length, s = somme(r.articles), achats = r.total + r.bons, e = function (c) { return eur(c / 100); };
     if (r.recu) return ["Reçu de carte lu, photo effacée", "Seuls le magasin, la date et le total sont repris. Aucun numéro de carte n'est gardé."];
-    var t = r.bons && !r.total ? "Ces " + e(achats) + " ont été réglés en entier avec des bons d'achat ou des cartes cadeaux : rien n'est sorti de votre compte. "
-      : r.bons ? e(achats) + " d'achats, dont " + e(r.bons) + " réglés avec des bons d'achat ou des cartes cadeaux. Il vous restait " + e(r.total) + " à payer. " : r.total ? "" : "Le total n'a pas été trouvé : saisissez-le. ";
+    var t = r.bons && !r.total ? "Ces " + e(achats) + " ont été réglés en entier avec des bons d'achat, cartes cadeaux ou tickets restaurant : rien n'est sorti de votre compte. "
+      : r.bons ? e(achats) + " d'achats, dont " + e(r.bons) + " réglés avec des bons d'achat, cartes cadeaux ou tickets restaurant. Il vous restait " + e(r.total) + " à payer. " : r.total ? "" : "Le total n'a pas été trouvé : saisissez-le. ";
     if (!r.magasin) t += "Le magasin n'a pas été trouvé : saisissez-le. ";
     if (r.total) t += "Vérifiez, puis enregistrez.";
     if (n && achats && !(r.bons && s === achats)) t += s === achats ? " " + (n > 1 ? "Les " + n + " articles font" : "L'article fait") + " bien " + e(s) + "." : " Les articles lus font " + e(s) + " : le détail est peut-être incomplet.";
