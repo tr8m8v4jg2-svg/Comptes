@@ -647,9 +647,7 @@
     });
   }
   document.getElementById("tl-choose").addEventListener("click", function () {
-    var b = document.querySelector('[data-go="outils"]');
-    var m = document.getElementById("mascot"); if (m) m.click();
-    setTimeout(function () { var r = document.querySelector('[data-go="outils"]'); if (r) r.click(); }, 0);
+    if (window.ratPane) window.ratPane("outils");
   });
   applyPrefs();
 

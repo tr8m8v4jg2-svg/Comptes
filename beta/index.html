@@ -172,33 +172,24 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
 
   <section id="view-data" class="view">
     <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
+    <div class="seg2 ops-mode" id="settings-tabs" role="group" aria-label="Parties de cette rubrique" hidden></div>
     <div class="spane" data-pane="home">
-      <div class="scard"><button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b id="home-acct-title">Mon compte</b><small id="home-acct-sub"></small></span></button></div>
-      <h3 class="sgrp">Général</h3>
+      <button type="button" class="promo-app" data-go="inviter"><i class="sic">💌</i><span><b>Partager Rat d'Or</b><small>Envoyer l'appli à un proche</small></span></button>
       <div class="scard">
-        <button type="button" class="srow" data-go="periode"><i class="sic" style="background:#2f8fd8">📅</i><span><b>Période</b><small id="home-per-sub">Début de la période, dates</small></span></button>
-        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage</b><small id="home-aff-sub">Appareil, montants, solde total</small></span></button>
+        <button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b id="home-acct-title">Mon compte</b><small id="home-acct-sub"></small></span></button>
+      </div>
+      <div class="scard">
+        <button type="button" class="srow" data-go="affichage"><i class="sic" style="background:#2f8fd8">🖥️</i><span><b>Affichage &amp; période</b><small>Écran, montants, début du mois</small></span></button>
+        <button type="button" class="srow" data-go="budgets"><i class="sic" style="background:#2f8fd8">🎯</i><span><b>Budgets &amp; outils</b><small>Catégories, comparaison, outils</small></span></button>
         <button type="button" class="srow" data-go="notif"><i class="sic" style="background:#2f8fd8">💬</i><span><b>Notifications</b><small id="home-notif-sub">Désactivées</small></span></button>
-        <button type="button" class="srow" data-go="budgets"><i class="sic" style="background:#2f8fd8">🎯</i><span><b>Budgets &amp; catégories</b><small id="home-bud-sub">Comparaison, catégories</small></span></button>
-        <button type="button" class="srow" data-go="outils"><i class="sic" style="background:#2f8fd8">🧮</i><span><b>Boîte à outils</b><small id="home-tools-sub">Choisir mes outils</small></span></button>
       </div>
-      <h3 class="sgrp">Mes données</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Comptes partagés</b><small id="home-share-sub"></small></span></button>
-        <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Sauvegardes</b><small id="home-bk-sub">Copies, fichier, chiffrement</small></span></button>
-        <button type="button" class="srow" data-go="import"><i class="sic" style="background:#4b6f64">📥</i><span><b>Import &amp; export</b><small id="home-imp-sub"></small></span></button>
+        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Comptes partagés</b><small>Un compte commun à deux</small></span></button>
+        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Sécurité</b><small>Verrouillage, confidentialité</small></span></button>
+        <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Sauvegardes &amp; fichiers</b><small>Copies, import et export</small></span></button>
       </div>
-      <h3 class="sgrp">Sécurité</h3>
       <div class="scard">
-        <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Verrouillage de l'appli</b><small id="home-lock-sub">Visage, empreinte ou code</small></span></button>
-        <button type="button" class="srow" data-go="confid"><i class="sic" style="background:#d94f4f">🔐</i><span><b>Confidentialité</b></span></button>
-      </div>
-      <h3 class="sgrp">Aide</h3>
-      <div class="scard">
-        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Tutoriel &amp; guide</b></span></button>
-        <button type="button" class="srow" data-go="bug"><i class="sic" style="background:#d9822b">🐞</i><span><b>Signaler un problème</b></span></button>
-        <button type="button" class="srow" data-go="inviter"><i class="sic" style="background:#e0527a">💌</i><span><b>Inviter un proche</b></span></button>
-        <button type="button" class="srow" data-go="apropos"><i class="sic" style="background:#5b6b66">ℹ️</i><span><b>À propos</b><small id="home-about-sub"></small></span></button>
+        <button type="button" class="srow" data-go="tuto"><i class="sic" style="background:#0aa37f">📖</i><span><b>Aide</b><small>Tutoriel, problème, à propos</small></span></button>
       </div>
 <h3 class="sgrp" id="home-dev-h" hidden>Développeur</h3>
       <div class="scard" id="home-dev" hidden><button type="button" class="srow" data-go="bugadmin" id="home-bugadmin" hidden><i class="sic" style="background:#3b4a63">🛠️</i><span><b>Espace développeur</b><small id="home-bugadmin-sub">Signalements des utilisateurs</small></span><em class="ba-new" id="home-bugadmin-new" hidden></em></button></div>
@@ -314,12 +305,12 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </div>
     </div>
     <div class="spane" data-pane="inviter" hidden>
-      <div class="panel">
+      <div class="panel" style="margin-top:12px">
         <label class="field">Lien de l'appli <span class="ib" role="button" tabindex="0" data-ib="inv" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-inv" hidden>Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur un téléphone ou une tablette. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».<span id="inv-video-hint" hidden><br>Si l'application choisie n'envoie que la vidéo, sans le lien, touchez « Copier le message » et collez-le juste après.</span></span><input id="inv-url" readonly style="max-width:none"></label>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="inv-video" type="button" hidden>Partager</button>
-          <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-send" type="button">Autre application…</button>
+          <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-copy" type="button">Copier le message</button>
         </div>
       </div>
@@ -587,7 +578,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <p>Découvrez comment l'appli fonctionne, en une minute.</p>
     <div id="intro-vid"></div>
     <button class="btn" id="intro-go" type="button">Passer la vidéo</button>
-    <p class="intro-n">Vous la retrouverez dans Réglages › Tutoriel &amp; guide, avec une vidéo par rubrique.</p>
+    <p class="intro-n">Vous la retrouverez dans Réglages › Aide › Tutoriel, avec une vidéo par rubrique.</p>
   </div>
 </div>
 
