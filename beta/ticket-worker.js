@@ -224,8 +224,9 @@ function comprendreRangees(R, auj) {
   }
   const recu = !art.length && RECU.test(N.join("\n")), hm = R.map(r => r.h).sort((a, b) => a - b)[R.length >> 1] || 1; let magasin = "", ms = -9;
   const adr = N.findIndex(n => /\b(rue|avenue|av|bd|boulevard|place|quai|chemin|route|z?ac|zi)\b/.test(n)), cp = N.findIndex(n => /^\W*(?=.*\d)[\doc]{5} +[a-z]/.test(n));           // entre la rue et le code postal, tout est adresse
-  R.slice(0, Math.max(3, Math.min(7, fin > 0 ? fin : 7))).forEach((r, i) => {
-    const l = (r.t.match(/\p{L}/gu) || []).length, d = (r.t.match(/\d/g) || []).length; if (l < 3 || d > l || P[i].length || NUMERO.test(r.t) || /^\W*[>(*]/.test(r.t) || cp >= 0 && i > cp) return;   // rayon (« >> Épicerie »), note (« (1) Garantie ») ou suite de l'adresse
+  const p1 = P.findIndex(p => p.length);                                       // le nom du magasin est toujours avant le premier prix
+  R.slice(0, Math.min(p1 > 0 ? p1 : 7, Math.max(3, Math.min(7, fin > 0 ? fin : 7)))).forEach((r, i) => {
+    const l = (r.t.match(/\p{L}/gu) || []).length, d = (r.t.match(/\d/g) || []).length; if (l < 3 || d > l || P[i].length || NUMERO.test(r.t) || /^\W*[>(*]/.test(r.t) || cp >= 0 && i > cp || /\bt[vu]a\b/.test(N[i])) return;   // rayon (« >> Épicerie »), note (« (1) Garantie ») ou suite de l'adresse
     const s = r.h / hm * 1.5 - i * .6 - (ADR.test(N[i]) || adr >= 0 && i > adr && i <= cp ? 4 : 0) - (d > 2 ? 1 : 0); if (s > ms) { ms = s; magasin = nomPropre(r.t.replace(/\s+/g, " ").trim()).slice(0, 60); }
   });
   const ens = enseigne(N.slice(0, 8)); if (ens) magasin = ens;

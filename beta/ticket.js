@@ -25,7 +25,7 @@ window.RAT_TICKET = (function () {
 
   /* ---------- fenêtre ---------- */
   function creer() {
-    boite = document.createElement("div"); boite.className = "tk"; boite.hidden = true; boite.setAttribute("role", "dialog"); boite.setAttribute("aria-modal", "true"); boite.setAttribute("aria-label", "Photographier le ticket");
+    boite = document.createElement("div"); boite.className = "tk"; boite.hidden = true; boite.setAttribute("role", "dialog"); boite.setAttribute("aria-modal", "true"); boite.setAttribute("aria-label", "Lire le ticket");
     boite.innerHTML = '<div class="tk-vue"><video playsinline muted autoplay></video><canvas hidden></canvas><i hidden></i></div><div class="tk-pc" role="progressbar" aria-label="Lecture du ticket" aria-valuemin="0" aria-valuemax="100" hidden><b>0 %</b><span><em></em></span></div><p class="tk-dit" aria-live="polite"></p><div class="tk-bas"><button type="button" class="tk-non">Annuler</button><button type="button" class="btn tk-ok" hidden></button><button type="button" class="btn tk-re" hidden>Reprendre</button><label class="btn tk-f" hidden>Ouvrir l\'appareil photo<input type="file" accept="image/*" capture="environment"></label></div>';
     document.body.appendChild(boite);
     q(".tk-non").onclick = function () { fermer(null); };
@@ -57,7 +57,7 @@ window.RAT_TICKET = (function () {
     if (!android || !navigator.permissions) return ouvrir();
     navigator.permissions.query({ name: "camera" }).then(function (e) {
       if (n !== essai || !fin) return; if (e.state !== "prompt") return ouvrir();
-      dire("Votre téléphone va demander l'accès à la caméra. Choisissez « lors de la visite du site », et non « cette fois » : il ne le demandera plus."); bouton("Continuer", ouvrir);
+      dire("Votre téléphone va demander l'accès à la caméra. Choisissez «\u00a0lors de la visite du site\u00a0», et non «\u00a0cette fois\u00a0» : il ne le demandera plus."); bouton("Continuer", ouvrir);
     }, ouvrir);
   }
 
@@ -130,13 +130,13 @@ window.RAT_TICKET = (function () {
   /* phrase affichée en haut de la fiche remplie */
   function bilan(r, eur) {
     var n = r.articles.length, s = somme(r.articles), achats = r.total + r.bons, e = function (c) { return eur(c / 100); };
-    if (r.recu) return ["Reçu de carte lu, photo effacée", "Seuls le magasin, la date et le total sont repris. Aucun numéro de carte n'est gardé."];
+    if (r.recu) return ["Reçu de carte lu, image effacée", "Seuls le magasin, la date et le total sont repris. Aucun numéro de carte n'est gardé."];
     var t = r.doute ? "Lecture incomplète : comparez bien le montant avec le ticket. " : ""; t += r.bons && !r.total ? "Ces " + e(achats) + " ont été réglés en entier avec des bons d'achat, cartes cadeaux ou tickets restaurant : rien n'est sorti de votre compte. "
       : r.bons ? e(achats) + " d'achats, dont " + e(r.bons) + " réglés avec des bons d'achat, cartes cadeaux ou tickets restaurant. Il vous restait " + e(r.total) + " à payer. " : r.total ? "" : "Le total n'a pas été trouvé : saisissez-le. ";
     if (!r.magasin) t += "Le magasin n'a pas été trouvé : saisissez-le. ";
     if (r.total) t += "Vérifiez, puis enregistrez.";
     if (n && achats && !(r.bons && s === achats)) t += s === achats ? " " + (n > 1 ? "Les " + n + " articles font" : "L'article fait") + " bien " + e(s) + "." : " Les articles lus font " + e(s) + " : le détail est peut-être incomplet.";
-    return ["Ticket lu, photo effacée", t.trim()];
+    return ["Ticket lu, image effacée", t.trim()];
   }
   /* détail gardé avec l'opération : les articles, puis les bons d'achat en moins, pour que la somme soit bien ce qui a été payé */
   function detail(r) { return r.articles.length && r.bons ? r.articles.concat([["Bons d'achat, cartes cadeaux", -r.bons]]) : r.articles; }
