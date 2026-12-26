@@ -142,7 +142,7 @@ function fixPending(state, today) {
   return n;
 }
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
-const AHEAD_DAYS = 3;                                  // un récurrent qui arrive d'ici 3 jours apparaît déjà dans les opérations (« solde à venir ») et compte dans les budgets
+const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et compte dans les budgets
 function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
   state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today));
   const r = state.recurring.find(x => x.id === recId); if (!r || !r.lastDone) return;
@@ -1203,6 +1203,9 @@ function txHit(t, q) {
   return /^\d+(,\d*)?$/.test(num) && Math.abs(t.amount).toFixed(2).replace(".", ",").includes(num);
 }
 let txPage = 0, txSig = ""; const TX_PAGE = 10;
+const isUp = (t, t0 = today()) => t.date > t0;                                    // pas encore faite : affichée dans « À venir », ne peut pas être pointée
+const canPoint = t => !!t.cleared || !isUp(t);                                    // (une opération déjà pointée peut toujours être dépointée)
+const upMsg = d => `Pas encore faite : à pointer à partir du ${fmtDate(d)}`;
 function renderTransactions() {
   me0 = meId(); renderAccChips();
   const q = $("#f-search").value.trim();
@@ -1210,25 +1213,29 @@ function renderTransactions() {
   const savIds = new Set(state.accounts.filter(a => a.kind === "epargne").map(a => a.id)), hasCur = state.accounts.some(a => a.kind !== "epargne");
   const accOk = t => fa === SAV ? savIds.has(t.account) : fa ? t.account === fa : !(hasCur && savIds.has(t.account));      // sans compte touché : l'épargne reste à part (onglet Épargne)
   const sig = [q, fa, fc, fp, onlyOpen, onlyHidden, viewKey].join("|"); if (sig !== txSig) { txSig = sig; txPage = 0; }
-  const all = state.transactions
-    .filter(t => txHit(t, q) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
+  const t0 = today(), soon = periodKey(state, t0) === viewKey ? addDays(t0, AHEAD_DAYS) : "";      // les prochains jours restent visibles même s'ils tombent sur la période suivante
+  const found = state.transactions
+    .filter(t => txHit(t, q) && accOk(t) && (!fc || t.category === fc) && (fp !== "period" || inPeriod(state, t.date, viewKey) || (isUp(t, t0) && t.date <= soon)) && (!onlyOpen || !t.cleared) && (onlyHidden ? !!t.hidden : !t.hidden))
     .sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a) || (b.id > a.id ? 1 : -1));
+  const up = found.filter(t => isUp(t, t0)), all = found.filter(t => !isUp(t, t0));      // « À venir » est à part : ni dans le total, ni dans les pages
   const sum = round2(all.reduce((s, t) => s + t.amount, 0));                    // somme exacte des lignes filtrées (virements compris)
   const pages = Math.max(1, Math.ceil(all.length / TX_PAGE)); txPage = Math.min(txPage, pages - 1);
   const list = all.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
-  $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}`;
+  $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}${up.length ? ` · ${up.length} à venir` : ""}`;
   { const pg = $("#tx-pager"); pg.hidden = pages <= 1; pg.innerHTML = pages <= 1 ? "" : `<button type="button" data-pg="-1"${txPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${txPage + 1} / ${pages}</span><button type="button" data-pg="1"${txPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button>`; }
   const acc = fa && state.accounts.find(a => a.id === fa);
-  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared).reduce((s, t) => s + t.amount, 0)))}` : "";
+  $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared && !isUp(t, t0)).reduce((s, t) => s + t.amount, 0)))}` : "";
   $("#f-open").setAttribute("aria-pressed", onlyOpen);
   const nh = state.transactions.filter(t => t.hidden).length;
   $("#f-hidden").hidden = !nh && !onlyHidden; $("#f-hidden").textContent = `Masquées (${nh})`; $("#f-hidden").setAttribute("aria-pressed", onlyHidden);
-  const t0 = today();
-  const dayTot = {}; all.forEach(t => { dayTot[t.date] = round2((dayTot[t.date] || 0) + t.amount); });   // total de chaque jour (toutes les opérations filtrées)
+  const dayTot = {}; found.forEach(t => { dayTot[t.date] = round2((dayTot[t.date] || 0) + t.amount); });   // total de chaque jour (toutes les opérations filtrées)
   const showAcc = !fa || fa === SAV;                                            // un seul compte touché : son nom n'est pas répété sur chaque ligne
   const dayHead = d => `<li class="tx-day"><span>${dayLabel(d, t0)}</span><span>${dayTot[d] >= 0 ? "+" : ""}${eur(dayTot[d])}</span></li>`;
-  $("#tx-list").innerHTML = list.length
-    ? list.map((t, k) => `${k === 0 || list[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}"${selMode && selIds.has(t.id) ? ' class="sel-on"' : ""}>${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">✓ ${t.cleared ? "Dépointer" : "Pointer"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${t.date > t0 ? "<span class='soon'>(solde à venir)</span> · " : ""}${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small>${t.note ? `<small class="tx-note" data-notr>📝 ${esc(t.note)}</small>` : ""}</div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`).join("")
+  const row = (t, k, l) => `${k === 0 || l[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}" class="${isUp(t, t0) ? "tx-up" : ""}${selMode && selIds.has(t.id) ? " sel-on" : ""}">${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">${t.cleared ? "✓ Dépointer" : canPoint(t) ? "✓ Pointer" : "À venir"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small>${t.note ? `<small class="tx-note" data-notr>📝 ${esc(t.note)}</small>` : ""}</div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`;
+  const upSum = round2(up.reduce((s, t) => s + t.amount, 0)), upEnd = acc && !q && !fc ? accountBalance(state, acc.id) : null;      // même « Solde à venir » que sur l'accueil
+  const upHtml = up.length && txPage === 0 ? `<li class="tx-uphead"><span><b>À venir</b><small>Pas encore faites</small></span><span><b>${upSum >= 0 ? "+" : ""}${eur(upSum)}</b>${upEnd === null ? "" : `<small>Solde à venir ${eur(upEnd)}</small>`}</span></li>${up.map(row).join("")}${list.length ? `<li class="tx-upend">Opérations passées</li>` : ""}` : "";
+  $("#tx-list").innerHTML = list.length || upHtml
+    ? upHtml + list.map(row).join("")
     : q ? `<li class="empty no-hit"><b>Rien trouvé pour « <span data-notr>${esc(q)}</span> »</b><span class="muted">Vérifiez l'orthographe, ou cherchez un montant (ex. 45).</span><button type="button" class="btn ghost" data-clear-search>Effacer la recherche</button></li>`
     : `<li class="empty">Aucune opération</li>`;
   document.body.classList.toggle("sel-mode", selMode); renderSelBar(); renderSaved();
@@ -1765,7 +1772,7 @@ let txNoClick = 0;
       if (pos < -W / 2) { li.classList.add("pt-open", "pt-left"); body(li).style.transform = `translateX(${-W}px)`; }   // suppression : le bouton rouge attend un toucher
       else {
         li.classList.remove("pt-open", "pt-left"); body(li).style.transform = "";
-        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
+        if (pos > W * 0.6) { const t = state.transactions.find(x => x.id === li.dataset.tx); if (t && !canPoint(t)) toast(upMsg(t.date)); else if (t) { if (t.cleared) delete t.cleared; else t.cleared = true; save(); renderTransactions(); } }
       }
     }
     li = null; mode = null; setTimeout(() => { window.__hswipe = false; }, 50);
@@ -1809,9 +1816,10 @@ $("#sel-close").onclick = () => setSelMode(false);
 $("#sel-all").onclick = () => { const v = visibleIds(); const all = v.every(id => selIds.has(id)); v.forEach(id => all ? selIds.delete(id) : selIds.add(id)); renderTransactions(); };
 const selTx = () => state.transactions.filter(t => selIds.has(t.id));
 $("#sel-clear").onclick = () => {
-  const l = selTx(), to = !l.every(t => t.cleared);
+  const sel = selTx(), l = sel.filter(canPoint), skip = sel.length - l.length, to = !l.every(t => t.cleared);
+  if (!l.length) return toast(sel.length === 1 ? upMsg(sel[0].date) : "Ces opérations ne sont pas encore faites : elles ne peuvent pas être pointées");
   l.forEach(t => { if (to) t.cleared = true; else delete t.cleared; });
-  save(); render(); toast(to ? "Opérations pointées" : "Opérations dépointées");
+  save(); render(); toast((to ? "Opérations pointées" : "Opérations dépointées") + (skip ? `, sauf ${skip} à venir` : ""));
 };
 $("#sel-del").onclick = () => {
   const n = selIds.size; if (!n) return;
@@ -1859,7 +1867,7 @@ formTx.onsubmit = e => {
   const amt = round2(Math.abs(evalAmount(f.amount.value)));
   if (!amt) { f.amount.focus(); return toast("Montant incorrect"); }
   const note = f.note.value.trim();
-  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; }
+  if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; if (isUp(editingTx)) delete editingTx.cleared; }      // reportée à plus tard : plus pointée
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
     state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
       freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
@@ -4185,9 +4193,14 @@ if (!hadStored && window.indexedDB) {
     }
   }).catch(() => {});
 }
+let shownDay = today();
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") { if (fixPending(state, today()) + materialize(state, today())) { save(); render(); } renderReminders(); }
+  if (document.visibilityState === "visible") {
+    const made = fixPending(state, today()) + materialize(state, today()), newDay = shownDay !== today(); shownDay = today();
+    if (made) save(); if (made || newDay) render();                              // nouveau jour : ce qui était « à venir » peut être arrivé
+    renderReminders();
+  }
 });
 
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
