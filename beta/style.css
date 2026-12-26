@@ -940,10 +940,13 @@ details:not([open])>summary .ib.ib{display:none}
 #ul-help ul{margin:6px 0 10px;padding-left:18px}#ul-help li{margin:0 0 8px}#ul-zero summary{color:var(--neg)}#ul-zero .btn{width:100%}
 
 /* 0.26122604 : opérations à venir regroupées en haut de la liste */
-#tx-list li.tx-uphead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--accent-dark);color:#fff;cursor:default;-webkit-user-select:none;user-select:none}
+#tx-list li.tx-uphead{background:var(--accent-dark)}
+#tx-list .tx-uphead button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:10px 14px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+#tx-list .tx-uphead button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+#tx-list .up-chev{display:inline-block;margin-left:4px;font-style:normal}
 #tx-list .tx-uphead b,#tx-list .tx-uphead small{display:block;color:#fff}
 #tx-list .tx-uphead small{font-size:12px;font-weight:400}
-#tx-list .tx-uphead span:last-child{text-align:right;white-space:nowrap}
+#tx-list .tx-uphead button>span:last-child{text-align:right;white-space:nowrap}
 #tx-list li.tx-up{border-bottom-style:dashed}
 #tx-list .tx-up .pt-body .l b,#tx-list .tx-up .pt-body .r{font-weight:500;font-style:italic}
 #tx-list .tx-up .pt-bg{background:var(--muted)}
