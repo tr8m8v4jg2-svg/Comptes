@@ -39,7 +39,7 @@ window.RAT_CONTENT.fr = {
       "<b>3.</b> Sur l'accueil, touchez « + Ajouter un compte » pour créer votre premier compte (courant, épargne…) : donnez-lui un nom et indiquez son <b>solde actuel</b> comme solde initial.",
       "<b>4.</b> <b>Fixez vos budgets d'abord</b> : dans Opérations › Budgets, créez un plafond par catégorie (courses, loisirs…) pour chaque compte. Ainsi, chaque opération pourra être associée à son budget.",
       "<b>5.</b> Ajoutez ensuite vos opérations et vos récurrentes avec le bouton rond <b>+</b> : <b>choisissez à chaque fois leur budget</b>. <b>Inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
-      "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Tutoriel.",
+      "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Aide › Tutoriel.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
     { i: "🏦", v: "comptes-5", t: "Les comptes", p: [
       "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, argent liquide, épargne, carte, investissement) et le solde initial.",
@@ -78,18 +78,18 @@ window.RAT_CONTENT.fr = {
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
-      "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; catégories</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
+      "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
     { i: "📊", v: "suivi-5", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "La période affichée se change dans Réglages › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
-      "Le <b>jour de début de période</b> se règle dans Réglages › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
+      "La période affichée se change dans Réglages › Affichage &amp; période › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
+      "Le <b>jour de début de période</b> se règle dans Réglages › Affichage &amp; période › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", v: "import-export-5", t: "Import, export et sauvegardes", p: [
-      "<b>Importer un CSV bancaire</b> (Réglages › Import & export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
+      "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
-      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes)."] },
+      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes &amp; fichiers)."] },
     { i: "☁️", v: "synchronisation-5", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
@@ -98,7 +98,7 @@ window.RAT_CONTENT.fr = {
       "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
     { i: "🔒", v: "securite-5", t: "Sécurité", p: [
-      "<b>Verrouillage</b> : Réglages › Verrouillage de l'appli. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
+      "<b>Verrouillage</b> : Réglages › Sécurité › Verrouillage. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
       "<b>Chiffrement de bout en bout</b> : vos données sont chiffrées avant l'envoi. Seul votre mot de passe (ou votre code de récupération) les ouvre.",
       "<b>Mot de passe oublié ?</b> Touchez « Mot de passe oublié ? », saisissez le code à 6 chiffres reçu par e-mail, puis tapez deux fois votre nouveau mot de passe. Saisissez ensuite votre <b>code de récupération</b> : tout est retrouvé. Un appareil resté connecté demande seulement le nouveau mot de passe.",
       "Vous pouvez changer votre mot de passe ou générer un nouveau code de récupération dans Réglages › Mon compte."] },
@@ -111,8 +111,9 @@ window.RAT_CONTENT.fr = {
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
     { i: "⚙️", v: "preferences-6", t: "Préférences et affichage", p: [
-      "<b>Début de période</b> : le jour du mois où votre période commence.",
-      "<b>Affichage</b> : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
+      "<b>Début de période</b> (Réglages › Affichage &amp; période) : le jour du mois où votre période commence.",
+      "<b>Partager Rat d'Or</b> : le bouton vert en haut des Réglages envoie l'appli à un proche, avec le lien et la marche à suivre pour l'installer.",
+      "<b>Affichage</b> (Réglages › Affichage &amp; période) : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
@@ -122,7 +123,7 @@ window.RAT_CONTENT.fr = {
     { i: "🧮", v: "outils-5", t: "La boîte à outils", p: [
       "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
       "Le <b>partage de dépenses</b> a son propre tutoriel, juste en dessous.",
-      "Vous n'avez pas besoin de tout : dans <b>Réglages › Boîte à outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
+      "Vous n'avez pas besoin de tout : dans <b>Réglages › Budgets &amp; outils › Outils</b> (ou avec le bouton « Choisir mes outils »), cochez seulement ceux qui vous servent.",
       "Pour <b>changer l'ordre</b>, gardez le doigt appuyé sur un outil, puis glissez-le à sa place : elle est mémorisée.",
       "Les taux de change viennent de la Banque centrale européenne et sont mis à jour chaque nuit. Les résultats sont des estimations indicatives."] },
     { i: "👥", v: "partage-depenses-5", t: "Le partage de dépenses", p: [

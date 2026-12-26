@@ -948,3 +948,11 @@ details:not([open])>summary .ib.ib{display:none}
 #tx-list .tx-up .pt-body .l b,#tx-list .tx-up .pt-body .r{font-weight:500;font-style:italic}
 #tx-list .tx-up .pt-bg{background:var(--muted)}
 #tx-list li.tx-upend{display:block;padding:8px 14px;background:var(--accent-dark);color:#fff;font-size:13px;font-weight:700;cursor:default}
+
+/* Réglages : rubriques réunies, onglets en haut de la page */
+#settings-tabs{margin:12px 0 4px}#settings-tabs[hidden]{display:none}
+.spane[data-pane=home] .scard{margin-bottom:12px}.spane[data-pane=home] .srow{padding-top:9px;padding-bottom:9px}
+.promo-app{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;margin-bottom:12px;border:0;border-radius:var(--radius);background:linear-gradient(135deg,#00836a,#00614f);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
+.promo-app>span{flex:1;min-width:0}.promo-app b{display:block;font-size:17px;font-weight:700}.promo-app small{display:block;font-size:13.5px;margin-top:1px;color:#fff}
+.promo-app .sic{background:#fff}.promo-app:after{content:"›";font-size:26px;line-height:1}
+body.dev-tablet #settings-tabs{max-width:720px;margin-left:auto;margin-right:auto}
