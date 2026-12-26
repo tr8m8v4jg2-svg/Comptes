@@ -783,7 +783,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122608";
+const APP_VERSION = "0.26122609";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1202,6 +1202,7 @@ function txHit(t, q) {
   const num = q.replace(/[\s\u00a0€+-]/g, "").replace(".", ",");
   return /^\d+(,\d*)?$/.test(num) && Math.abs(t.amount).toFixed(2).replace(".", ",").includes(num);
 }
+let upOpen = false;                                                               // « À venir » : réduit à chaque ouverture de l'appli, un toucher le déplie
 let txPage = 0, txSig = ""; const TX_PAGE = 10;
 const isUp = (t, t0 = today()) => t.date > t0;                                    // pas encore faite : affichée dans « À venir », ne peut pas être pointée
 const canPoint = t => !!t.cleared || !isUp(t);                                    // (une opération déjà pointée peut toujours être dépointée)
@@ -1233,7 +1234,8 @@ function renderTransactions() {
   const dayHead = d => `<li class="tx-day"><span>${dayLabel(d, t0)}</span><span>${dayTot[d] >= 0 ? "+" : ""}${eur(dayTot[d])}</span></li>`;
   const row = (t, k, l) => `${k === 0 || l[k - 1].date !== t.date ? dayHead(t.date) : ""}<li data-tx="${t.id}" class="${isUp(t, t0) ? "tx-up" : ""}${selMode && selIds.has(t.id) ? " sel-on" : ""}">${selMode ? `<span class="sel-box" aria-hidden="true">${selIds.has(t.id) ? "✓" : ""}</span>` : ""}<div class="pt-bg">${t.cleared ? "✓ Dépointer" : canPoint(t) ? "✓ Pointer" : "À venir"}</div><button type="button" class="pt-del" data-deltx="${t.id}">Supprimer</button><div class="pt-body"><div class="l"><b data-notr>${t.cleared ? '<span class="pt-ok" aria-label="Pointée">✓</span> ' : ""}${t.recurId ? "↻ " : ""}${byBadge(t)}${esc(t.label)}</b><small>${showAcc ? `<span data-notr>${esc(accName(t.account))}</span> · ` : ""}<span>${catLbl(t.category)}</span>${payeeLbl(t)}${byAgo(t)}</small>${t.note ? `<small class="tx-note" data-notr>📝 ${esc(t.note)}</small>` : ""}</div><div class="r ${t.amount >= 0 ? "pos" : "neg"}">${t.amount >= 0 ? "+" : ""}${eur(t.amount)}</div></div></li>`;
   const upSum = round2(up.reduce((s, t) => s + t.amount, 0)), upEnd = acc && !q && !fc ? accountBalance(state, acc.id) : null;      // même « Solde à venir » que sur l'accueil
-  const upHtml = up.length && txPage === 0 ? `<li class="tx-uphead"><span><b>À venir</b><small>Pas encore faites</small></span><span><b>${upSum >= 0 ? "+" : ""}${eur(upSum)}</b>${upEnd === null ? "" : `<small>Solde à venir ${eur(upEnd)}</small>`}</span></li>${up.map(row).join("")}${list.length ? `<li class="tx-upend">Opérations passées</li>` : ""}` : "";
+  const showUp = upOpen || !!q;                                                  // une recherche montre toujours ce qu'elle a trouvé
+  const upHtml = up.length && txPage === 0 ? `<li class="tx-uphead"><button type="button" data-upfold aria-expanded="${showUp}"><span><b>À venir <i class="up-chev" aria-hidden="true">${showUp ? "▾" : "▸"}</i></b><small>${pl(up.length, "opération")}</small></span><span><b>${upSum >= 0 ? "+" : ""}${eur(upSum)}</b>${upEnd === null ? "" : `<small>Solde à venir ${eur(upEnd)}</small>`}</span></button></li>${showUp ? up.map(row).join("") + (list.length ? `<li class="tx-upend">Opérations passées</li>` : "") : ""}` : "";
   $("#tx-list").innerHTML = list.length || upHtml
     ? upHtml + list.map(row).join("")
     : q ? `<li class="empty no-hit"><b>Rien trouvé pour « <span data-notr>${esc(q)}</span> »</b><span class="muted">Vérifiez l'orthographe, ou cherchez un montant (ex. 45).</span><button type="button" class="btn ghost" data-clear-search>Effacer la recherche</button></li>`
@@ -1785,6 +1787,7 @@ let txNoClick = 0;
 }
 $("#f-hidden").onclick = () => { onlyHidden = !onlyHidden; renderTransactions(); };
 $("#tx-list").onclick = e => {
+  if (e.target.closest("[data-upfold]")) { if (!$("#f-search").value.trim()) { upOpen = !upOpen; renderTransactions(); $("#tx-list [data-upfold]").focus({ preventScroll: true }); } return; }
   if (e.target.closest("[data-clear-search]")) { const f = $("#f-search"); f.value = ""; f.dispatchEvent(new Event("input")); return; }
   if (selMode) { const l = e.target.closest("[data-tx]"); if (l) { const id = l.dataset.tx; selIds.has(id) ? selIds.delete(id) : selIds.add(id); renderTransactions(); } return; }
   if (Date.now() < txNoClick) return;                                          // un glissement ou un appui prolongé ne doit pas ouvrir la fiche
