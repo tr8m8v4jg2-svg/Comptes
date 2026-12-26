@@ -73,11 +73,11 @@ window.RAT_CHARGE=(function(){
 var E=document.getElementById("charge"),T=document.getElementById("ch-tas"),P=document.getElementById("ch-pc"),L=document.getElementById("ch-lent"),M=document.getElementById("ch-msg");
 var RANGS=[7,5,4,3,1],N=20,VU=400,ATT=12000,LENT=10000,KO={"i18n.js":2,"content.js":6,"calc.js":3,"app.js":14,"ratsay.js":6,"emo.js":2,"news.js":1,"rates.js":1,"ticket.js":4,"tools.js":9,"extras.js":5},total=0,k;
 for(k in KO)total+=KO[k];
-var calme=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,places=[],recus={},t0=0,but=0,pose=0,tic=0,lent=0,garde=0,attente=0,fini=false,visible=false;
+var calme=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches,places=[],recus={},t0=0,but=0,pose=0,tombe=0,tic=0,lent=0,garde=0,attente=0,fini=false,visible=false;
 RANGS.forEach(function(n,r){var l=[];for(var i=0;i<n;i++)l.push({x:(i-(n-1)/2)*33+[0,3,-2,2,-3][(i*2+r)%5],y:-r*14-[0,1,2][(i+r)%3],a:[-5,4,-2,7,-7,2][(i*5+r*3)%6]});
 l.sort(function(a,b){return Math.abs(a.x)-Math.abs(b.x)});places=places.concat(l)});
 function poser(){var c=places[pose],e=document.createElement("i"),fin="translate("+c.x+"px,"+c.y+"px) rotate("+c.a+"deg)";
-e.style.transform=fin;T.appendChild(e);pose++;var pc=pose*100/N+" %",d=fini?240:480;setTimeout(function(){if(e.isConnected)P.textContent=pc},calme?0:d*.86);   /* le chiffre monte quand la pièce touche le tas */
+e.style.transform=fin;T.appendChild(e);pose++;var d=fini?240:480;setTimeout(function(){if(e.isConnected)P.textContent=++tombe*100/N+" %"},calme?0:d*.86);   /* le chiffre monte quand la pièce touche le tas */
 
 if(!calme&&e.animate)e.animate([{transform:"translate(98px,-150px) rotate(-70deg)",opacity:0},{transform:"translate("+(98+(c.x-98)*.3)+"px,-168px) rotate(60deg)",opacity:1,offset:.25,easing:"cubic-bezier(.5,0,.9,.6)"},{transform:fin,offset:.86,easing:"ease-out"},{transform:"translate("+c.x+"px,"+(c.y-5)+"px) rotate("+c.a/2+"deg)",offset:.93,easing:"ease-in"},{transform:fin}],{duration:d})}
 function boucle(){tic=0;if(!visible)return;if(pose<Math.min(N,Math.floor(but*N+.001))){poser();tic=setTimeout(boucle,fini?12:85)}else if(fini)tic=setTimeout(cacher,calme?200:400)}
@@ -88,7 +88,7 @@ function finir(){if(fini||garde||!visible)return;fini=true;clearTimeout(lent);L.
 if(Date.now()-t0<VU){visible=false;clearTimeout(tic);tic=0;E.hidden=true;return}        /* le rat n'est pas encore apparu : l'appli s'ouvre tout de suite */
 clearTimeout(tic);tic=0;boucle()}
 function probleme(t){if(!visible||fini)return;M.textContent=t;L.hidden=false}
-function montrer(){clearTimeout(tic);clearTimeout(lent);tic=0;T.textContent="";P.textContent="0 %";L.hidden=true;but=pose=0;fini=false;visible=true;t0=Date.now();E.classList.remove("parti");E.hidden=false;
+function montrer(){clearTimeout(tic);clearTimeout(lent);tic=0;T.textContent="";P.textContent="0 %";L.hidden=true;but=pose=tombe=0;fini=false;visible=true;t0=Date.now();E.classList.remove("parti");E.hidden=false;
 lent=setTimeout(function(){probleme("La connexion est lente.")},LENT)}
 function recu(u){var n=String(u).split(/[?#]/)[0].split("/").pop();if(KO[n]&&!recus[n]){recus[n]=1;var s=0;for(var j in recus)s+=KO[j];avance(.05+.85*s/total)}}
 document.getElementById("ch-re").onclick=function(){location.reload()};
