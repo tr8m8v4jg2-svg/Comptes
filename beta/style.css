@@ -947,3 +947,8 @@ details:not([open])>summary .ib.ib{display:none}
 #tx-list .tx-up .pt-body .l b,#tx-list .tx-up .pt-body .r{font-weight:500;font-style:italic}
 #tx-list .tx-up .pt-bg{background:var(--muted)}
 #tx-list li.tx-upend{display:block;padding:8px 14px;background:var(--accent-dark);color:#fff;font-size:13px;font-weight:700;cursor:default}
+
+/* Réglages : rubriques réunies, onglets en haut de la page */
+#settings-tabs{margin:12px 0 4px}#settings-tabs[hidden]{display:none}
+.spane[data-pane=home] .scard{margin-bottom:14px}
+body.dev-tablet #settings-tabs{max-width:720px;margin-left:auto;margin-right:auto}
