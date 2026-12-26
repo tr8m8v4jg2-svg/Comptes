@@ -587,8 +587,9 @@ function syncMetaSave(m) { try { localStorage.setItem(SYNC_LS, JSON.stringify(m)
 function stampLocal() {                // appelé à chaque enregistrement quand un compte est connecté
   if (typeof localStorage === "undefined") return;
   const m = syncMetaLoad(); if (!m || !m.uid) return;
-  if (stampSync(m, state, Date.now())) { m.dirty = true; syncMetaSave(m); }
+  if (stampSync(m, state, Date.now())) { m.dirty = true; saisies++; syncMetaSave(m); }
 }
+let saisies = 0;      // nombre d'enregistrements : une synchronisation sait ainsi si l'on a saisi quelque chose pendant qu'elle travaillait
 
 /* ===================== État & stockage ===================== */
 const KEY = "suivi-comptes-v1";
@@ -784,7 +785,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122611";
+const APP_VERSION = "0.26122612";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2756,9 +2757,15 @@ let syncBusy = false, syncTimer = null, syncMsg = "";
 let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
 const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
 const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé.", RESET_PASSWORD_EXCEED_LIMIT: "Trop de demandes : réessayez plus tard.", TOKEN_EXPIRED: "Votre mot de passe a changé : reconnectez-vous.", INVALID_REFRESH_TOKEN: "Votre session est terminée : reconnectez-vous." };
+// Une demande sans réponse est abandonnée au bout de 90 s : sinon un réseau qui se fige bloquerait la synchronisation.
+const horsReseau = () => Object.assign(new Error("Pas de connexion internet."), { reseau: true });
+async function netFetch(url, opts) {
+  const c = new AbortController(); setTimeout(() => c.abort(), 90000);
+  try { return await fetch(url, { ...opts, signal: c.signal }); } catch (e) { throw horsReseau(); }
+}
 async function fbPost(url, body) {
-  let r; try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); } catch (e) { throw new Error("Pas de connexion internet."); }
-  const j = await r.json().catch(() => ({}));
+  const r = await netFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => { if (r.ok) throw horsReseau(); return {}; });
   if (!r.ok) { const code = ((j.error && j.error.message) || "").split(" ")[0]; const e = new Error(FB_ERR[code] || "Erreur de connexion (" + (code || r.status) + ")."); e.code = code; throw e; }
   return j;
 }
@@ -2831,19 +2838,27 @@ function tokenFrom(j, m) { return { ...m, uid: j.localId || j.user_id || m.uid, 
 async function fbToken(m) {
   if (m.idToken && Date.now() < (m.exp || 0) - 60000) return m;
   const j = await fbPost("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(fbCfg().apiKey), { grant_type: "refresh_token", refresh_token: m.refresh });
-  const n = tokenFrom(j, m); syncMetaSave(n); return n;
+  const n = tokenFrom(j, m), cur = syncMetaLoad();
+  syncMetaSave(cur && cur.uid === n.uid ? { ...cur, idToken: n.idToken, refresh: n.refresh, exp: n.exp } : n);      // une saisie faite pendant l'attente garde sa date
+  return n;
 }
 const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(fbCfg().projectId) + "/databases/(default)/documents";
-async function fsFetch(m, path, opts) {
-  let r; try { r = await fetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } }); } catch (e) { throw new Error("Pas de connexion internet."); }
-  return r;
-}
+const fsFetch = (m, path, opts) => netFetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } });
 const CHUNK = 600000;
 let dek = null, dekRaw = null;          // clé de données (en mémoire ; copie locale seulement si « rester connecté »)
 const dekReady = (async () => { try { const s = localStorage.getItem("rat-dek"); if (s) { dekRaw = b64d(s); dek = await dekKey(dekRaw); } } catch (e) {} })();
 async function setDek(raw) {
   dekRaw = raw; dek = await dekKey(raw);
   try { if (stayOn()) localStorage.setItem("rat-dek", b64e(raw)); else localStorage.removeItem("rat-dek"); } catch (e) {}
+}
+// Sans « rester connecté », le mot de passe est demandé à chaque ouverture. L'appareil garde alors la clé, chiffrée par ce mot de passe,
+// pour pouvoir le vérifier et s'ouvrir aussi sans réseau.
+const WRAP_LS = "rat-wrap";
+const wrapKeep = w => { try { if (w && !stayOn()) localStorage.setItem(WRAP_LS, JSON.stringify(w)); else localStorage.removeItem(WRAP_LS); } catch (e) {} };
+async function unlockOffline(pw) {      // true : ouvert ; false : mauvais mot de passe ; null : jamais ouvert ici avec du réseau
+  let w = null; try { w = JSON.parse(localStorage.getItem(WRAP_LS)); } catch (e) {}
+  if (!w) return null;
+  try { await setDek(await unwrapDek(w, pw)); return true; } catch (e) { return false; }
 }
 async function gzBytes(u8) {
   if (typeof CompressionStream === "undefined") return null;
@@ -2953,16 +2968,16 @@ async function ensureKey(m, pw) {
   for (let t = 0; t < 3; t++) {
     const k = await fsKeysGet(m);
     if (k) {
-      try { await setDek(await unwrapDek(k.w, pw)); return; } catch (e) {}
-      if (await deviceKeyFits(m)) { await fsKeysSet(m, await wrapDek(dekRaw, pw), k.r); return; }      // appareil resté connecté : il a déjà la clé, pas besoin du code
+      try { await setDek(await unwrapDek(k.w, pw)); wrapKeep(k.w); return; } catch (e) {}
+      if (await deviceKeyFits(m)) { const w = await wrapDek(dekRaw, pw); await fsKeysSet(m, w, k.r); wrapKeep(w); return; }      // appareil resté connecté : il a déjà la clé, pas besoin du code
       const raw = await askUnlock(k);
       if (raw === "wipe") { await fsWipe(m); continue; }
       if (!raw) throw new Error("Vos données restent verrouillées : il faut votre code de récupération pour les ouvrir.");
-      await setDek(raw); await fsKeysSet(m, await wrapDek(raw, pw), k.r); toast("Données déverrouillées"); return;
+      const w = await wrapDek(raw, pw); await setDek(raw); await fsKeysSet(m, w, k.r); wrapKeep(w); toast("Données déverrouillées"); return;
     }
-    const raw = genDek(), code = genShareCode();
-    try { await fsKeysSet(m, await wrapDek(raw, pw), await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
-    await setDek(raw); await showRecovery(code); return;
+    const raw = genDek(), code = genShareCode(), w = await wrapDek(raw, pw);
+    try { await fsKeysSet(m, w, await wrapDek(raw, normCode(code)), false); } catch (e) { if (e.conflict) continue; throw e; }
+    await setDek(raw); wrapKeep(w); await showRecovery(code); return;
   }
   throw new Error("Clé de chiffrement introuvable.");
 }
@@ -2979,7 +2994,7 @@ const sameMail = (a, b) => String(a || "").trim().toLowerCase() === String(b || 
 function acctDetach(m) {
   clearTimeout(syncTimer); syncMsg = ""; pushDrop();
   try { localStorage.setItem(GONE_LS, JSON.stringify({ uid: m.uid, email: m.email || "" })); } catch (e) {}
-  [SYNC_LS, "rat-dek", "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  [SYNC_LS, "rat-dek", WRAP_LS, "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   dek = dekRaw = null; invites = []; renderInvites(); renderShares(); renderAcct(); gateInit();
 }
 function acctGone(m) {
@@ -2991,10 +3006,13 @@ async function acctExists(m) {
   try { await idt("lookup", { idToken: (await fbToken({ ...m, exp: 0 })).idToken }); return true; } catch (e) { return e.code !== "USER_NOT_FOUND"; }
 }
 const chAvance = v => { if (window.RAT_CHARGE) RAT_CHARGE.avance(v); };   // tas de pièces de la première synchronisation
+// Pas de réseau, ou réseau coupé en route : nouvel essai tout seul (15 s, puis de plus en plus espacé, 5 min au plus), en plus du signal « réseau revenu ».
+let syncEssais = 0;
+function syncAttente() { syncMsg = "en attente de connexion internet"; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), Math.min(3e5, 15000 * 2 ** syncEssais++)); }
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
-  if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
-  syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
+  if (navigator.onLine === false) { syncAttente(); renderAcct(); return false; }
+  syncBusy = true; syncMsg = "synchronisation…"; renderAcct(); let envoye = -1;
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
     m = await fbToken(m); chAvance(.3);
@@ -3003,6 +3021,7 @@ async function syncNow(first) {
       stampSync(m, state, Date.now());
       const rem = await fsRead(m); chAvance(.65);
       if (!rem.payload && m.lastSync && !(await acctExists(m))) { const e = new Error("Compte supprimé."); e.code = "USER_NOT_FOUND"; throw e; }   // rien en ligne alors qu'il y avait des données
+      stampSync(m, state, Date.now()); envoye = saisies;      // saisies et suppressions faites pendant la lecture : datées avant la fusion, sinon elles seraient annulées
       let push = false;
       if (first && rem.payload && isPristine(state)) {
         const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
@@ -3018,17 +3037,18 @@ async function syncNow(first) {
     }
     chAvance(.85); const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
-    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; render();
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; if (envoye === saisies) delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; syncEssais = 0; render();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
-    const n = syncMetaLoad(); if (n) { n.error = e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); } syncMsg = "";
+    const n = syncMetaLoad(); if (n) { n.error = e.reseau ? "" : e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); }
+    if (e.reseau) syncAttente(); else syncMsg = "";
   }
   syncBusy = false; renderAcct();
   const R = document.documentElement.classList, mr = syncMetaLoad();
   if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
   return true;
 }
-function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 4000); }
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncBusy ? syncQueue() : syncNow(false), 4000); }
 function renderAcct() {
   const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
   const sa = $("#sec-acct"); if (sa) sa.hidden = !on; if (typeof renderHome === "function") renderHome();
@@ -3149,7 +3169,8 @@ async function acctSign(create) {
 $("#acct-form").onsubmit = e => { e.preventDefault(); acctSign(false); };
 $("#acct-create").onclick = () => acctSign(true);
 $("#acct-forgot").onclick = () => forgotOpen($("#acct-email").value.trim(), (m, p) => { $("#acct-email").value = m; $("#acct-pass").value = p; acctSign(false); });
-$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
+const wrapFetch = async () => { try { const k = await fsKeysGet(await fbToken(syncMetaLoad())); if (k) wrapKeep(k.w); } catch (e) {} };      // sans réseau : gardée à la prochaine connexion
+$("#acct-stay").onchange = e => { try { localStorage.setItem("rat-stay", e.target.checked ? "1" : "0"); if (e.target.checked && dekRaw) localStorage.setItem("rat-dek", b64e(dekRaw)); else if (!e.target.checked) localStorage.removeItem("rat-dek"); } catch (_) {} wrapKeep(null); if (!e.target.checked) wrapFetch(); toast(e.target.checked ? "Vous restez connecté" : "Mot de passe demandé à chaque ouverture"); };
 const dlgRcode = $("#dlg-rcode"); let recRes = null; const recClose = dlgRcode.close;
 dlgRcode.close = () => {};      // ne se ferme pas en touchant à côté : il faut confirmer
 showRecovery = code => new Promise(res => { $("#rcode-code").textContent = code; recRes = res; openDlg(dlgRcode); });
@@ -3167,7 +3188,7 @@ $("#acct-pw").onclick = async () => {
   try {
     const t = await fbToken(m); const k = await fsKeysGet(t);
     const j = await idt("update", { idToken: t.idToken, password: v[0], returnSecureToken: true });
-    syncMetaSave(tokenFrom(j, t)); await fsKeysSet(tokenFrom(j, t), await wrapDek(dekRaw, v[0]), k.r); toast("Mot de passe changé");
+    syncMetaSave(tokenFrom(j, t)); const w = await wrapDek(dekRaw, v[0]); await fsKeysSet(tokenFrom(j, t), w, k.r); wrapKeep(w); toast("Mot de passe changé");
   } catch (e) { toast(e.message); }
 };
 function gateInit() {
@@ -3191,6 +3212,12 @@ async function gateSubmit(create) {
       await ensureKey(m2, pw);
       $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false);
     } catch (err) {
+      if (err.reseau) {
+        const ok = sameMail(email, m.email) && await unlockOffline(pw);
+        if (ok) { $("#gate-pass").value = ""; msg.textContent = ""; gateOpen(false); }
+        else msg.textContent = ok === null ? "Pas de connexion internet. Connectez-vous une première fois avec du réseau : ensuite, l'appli s'ouvrira aussi sans internet." : FB_ERR.INVALID_PASSWORD;
+        return;
+      }
       // le serveur répond « incorrect » même si le compte n'existe plus : on le lui demande avant de l'afficher
       if (sameMail(email, m.email) && err.code && !(await acctExists(m))) { $("#gate-pass").value = ""; msg.textContent = ""; acctDetach(m); return; }
       msg.textContent = err.message;
@@ -3217,7 +3244,7 @@ async function doLogout() {
 function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -3257,8 +3284,8 @@ $("#form-acctdel").onsubmit = async e => {
   } catch (err) { statusMsg(msg, "err", err.message); }
   finally { ok.disabled = false; syncBusy = false; }
 };
-document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && Date.now() - (m.lastSync || 0) > 30000) syncNow(false); });
-window.addEventListener("online", () => syncQueue());
+document.addEventListener("visibilitychange", () => { const m = syncMetaLoad(); if (document.visibilityState === "visible" && m && m.uid && (m.dirty || Date.now() - (m.lastSync || 0) > 30000)) syncNow(false); });
+window.addEventListener("online", () => { syncEssais = 0; syncQueue(); });
 // Comptes partagés : tant que l'appli est ouverte, on regarde toutes les 30 s si l'autre personne a ajouté quelque chose
 setInterval(() => { if (document.visibilityState === "visible" && shGet().length && !syncBusy && !gated && !document.querySelector("dialog[open]") && !selMode) syncNow(false); }, 30000);
 
@@ -3715,6 +3742,7 @@ async function shareSyncOne(m, rec) {
     let meta = syncMetaLoad() || m; meta.shared = [...new Set(shGet().map(x => x.acc))];
     stampSync(meta, state, Date.now());
     const rem = await fsRead(m, root, key);
+    stampSync(meta, state, Date.now());      // saisies faites pendant la lecture
     const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
     if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
     syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
