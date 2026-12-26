@@ -174,6 +174,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <div class="settings-head"><button type="button" class="btn ghost" id="settings-back">← Retour</button><b id="settings-title">Réglages</b></div>
     <div class="seg2 ops-mode" id="settings-tabs" role="group" aria-label="Parties de cette rubrique" hidden></div>
     <div class="spane" data-pane="home">
+      <button type="button" class="promo-app" data-go="inviter"><i class="sic">💌</i><span><b>Partager Rat d'Or</b><small>Envoyer l'appli à un proche</small></span></button>
       <div class="scard">
         <button type="button" class="srow" data-go="compte"><i class="sic" style="background:#00836a">👤</i><span><b id="home-acct-title">Mon compte</b><small id="home-acct-sub"></small></span></button>
       </div>
@@ -183,7 +184,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
         <button type="button" class="srow" data-go="notif"><i class="sic" style="background:#2f8fd8">💬</i><span><b>Notifications</b><small id="home-notif-sub">Désactivées</small></span></button>
       </div>
       <div class="scard">
-        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Partage</b><small>Comptes partagés, inviter un proche</small></span></button>
+        <button type="button" class="srow" data-go="partage"><i class="sic" style="background:#8a5cf6">👥</i><span><b>Comptes partagés</b><small>Un compte commun à deux</small></span></button>
         <button type="button" class="srow" data-go="securite"><i class="sic" style="background:#d94f4f">🔒</i><span><b>Sécurité</b><small>Verrouillage, confidentialité</small></span></button>
         <button type="button" class="srow" data-go="stockage"><i class="sic" style="background:#4b6f64">💾</i><span><b>Sauvegardes &amp; fichiers</b><small>Copies, import et export</small></span></button>
       </div>
@@ -304,12 +305,12 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
       </div>
     </div>
     <div class="spane" data-pane="inviter" hidden>
-      <div class="panel">
+      <div class="panel" style="margin-top:12px">
         <label class="field">Lien de l'appli <span class="ib" role="button" tabindex="0" data-ib="inv" aria-expanded="false" aria-label="Explication">i</span><span class="ibx" id="ib-inv" hidden>Faites découvrir Rat d'Or à un proche : il installe l'appli et crée son propre compte, avec ses propres données privées. Le message envoyé présente l'appli et explique comment l'installer sur un téléphone ou une tablette. Pour partager un compte avec lui, utilisez ensuite « Comptes partagés ».<span id="inv-video-hint" hidden><br>Si l'application choisie n'envoie que la vidéo, sans le lien, touchez « Copier le message » et collez-le juste après.</span></span><input id="inv-url" readonly style="max-width:none"></label>
         <div class="stack" style="margin-top:12px">
           <button class="btn" id="inv-video" type="button" hidden>Partager</button>
-          <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-send" type="button">Autre application…</button>
+          <button class="btn ghost" id="inv-sms" type="button">💬 Envoyer par SMS</button>
           <button class="btn ghost" id="inv-copy" type="button">Copier le message</button>
         </div>
       </div>
@@ -577,7 +578,7 @@ setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitycha
     <p>Découvrez comment l'appli fonctionne, en une minute.</p>
     <div id="intro-vid"></div>
     <button class="btn" id="intro-go" type="button">Passer la vidéo</button>
-    <p class="intro-n">Vous la retrouverez dans Réglages › Tutoriel &amp; guide, avec une vidéo par rubrique.</p>
+    <p class="intro-n">Vous la retrouverez dans Réglages › Aide › Tutoriel, avec une vidéo par rubrique.</p>
   </div>
 </div>
 

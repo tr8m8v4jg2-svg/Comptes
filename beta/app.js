@@ -783,7 +783,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122605";
+const APP_VERSION = "0.26122606";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1415,12 +1415,11 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Inviter un proche", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
 /* Rubriques réunies : une seule ligne dans les Réglages, puis des onglets en haut de la page */
 const PANE_GROUPS = [
   { t: "Affichage & période", p: { affichage: "Affichage", periode: "Période" } },
   { t: "Budgets & outils", p: { budgets: "Budgets", outils: "Outils" } },
-  { t: "Partage", p: { partage: "Comptes partagés", inviter: "Inviter un proche" } },
   { t: "Sécurité", p: { securite: "Verrouillage", confid: "Confidentialité" } },
   { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
   { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
@@ -1491,7 +1490,7 @@ $("#guide").addEventListener("click", e => {
   const k = b.dataset.g;
   if (k === "go" && cur >= 0 && steps[cur].go) steps[cur].go();
   else if (k === "skip" && cur >= 0) { g.skip = [...(g.skip || []), cur]; guideSet(g); renderGuide(); }
-  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Tutoriel & guide.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
+  else if (k === "ign") { if (confirm("Ignorer le guide de prise en main ?\n\nVous pourrez le relancer depuis Réglages › Aide › Tutoriel.")) { guideSet({ off: true, skip: [] }); renderGuide(); } }
   else if (k === "end") { guideSet({ off: true, skip: [] }); renderGuide(); toast("Guide terminé. Bonne gestion !"); }
 });
 $("#guide-restart").onclick = () => { guideSet({ off: false, skip: [] }); renderGuide(); openSettings(false); const b = document.querySelector(".tabs [data-view=dashboard]"); if (b) b.click(); toast("Guide relancé"); };
@@ -1538,6 +1537,7 @@ function showPane(p) {
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
+window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
@@ -3543,7 +3543,7 @@ async function serializeBackup(obj, pretty) {
   const c = encCfg();
   if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
   const key = await encKey();
-  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes)");
+  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes & fichiers)");
   return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
 }
 async function parseBackup(text) {
@@ -4136,11 +4136,12 @@ const ratVideo = (() => {
   function prepare() {
     const b = $("#inv-video"), hint = $("#inv-video-hint");
     b.hidden = hint.hidden = !(has(PROMO) && canFiles());
+    const s = $("#inv-send"); s.classList.toggle("ghost", !b.hidden); s.textContent = b.hidden ? "Partager" : "Autre application…";   // sans la vidéo, ce bouton devient le principal
     if (b.hidden || file || loading) return;
     b.disabled = true; b.textContent = "Préparation de la vidéo…";
     loading = fetch(url(PROMO, "mp4")).then(r => { if (!r.ok) throw new Error("vidéo absente"); return r.blob(); })
       .then(x => { file = new File([x], "Rat-d-Or.mp4", { type: "video/mp4" }); })
-      .catch(() => { b.hidden = hint.hidden = true; })                   // hors ligne : il reste le lien
+      .catch(() => { b.hidden = hint.hidden = true; $("#inv-send").classList.remove("ghost"); $("#inv-send").textContent = "Partager"; })                   // hors ligne : il reste le lien
       .then(() => { loading = null; b.disabled = false; b.textContent = "Partager"; });
   }
   $("#inv-video").onclick = async () => {
