@@ -19,21 +19,31 @@ async function copie(req) {
   const o = { ignoreSearch: true };
   return await (await caches.open(CACHE)).match(req, o) || caches.match(req, o);
 }
+// L'appli du développeur s'ouvre par la page publique, qui envoie vers la bêta : la bêta garde aussi une copie de cette page,
+// car une version publique d'avant la correction peut avoir perdu la sienne.
+const ENTREE = FAMILLE === "comptes-beta-" ? ["../", "../index.html"] : [];
 // Copie incomplète (effacée par l'appareil ou par une ancienne version) : remise en état dès qu'il y a du réseau
-let complete = false;
+let encours = false;
 async function completer() {
-  if (complete) return; complete = true;
+  if (encours) return; encours = true;
   try {
     const c = await caches.open(CACHE), la = new Set((await c.keys()).map(r => r.url));
-    await c.addAll(FILES.filter(f => !la.has(new URL(f, location.href).href)).map(frais));
-  } catch (x) { complete = false; }
+    await c.addAll([...FILES, ...ENTREE].filter(f => !la.has(new URL(f, location.href).href)).map(frais));
+  } catch (x) {}
+  encours = false;
 }
+self.addEventListener("message", e => { if (e.data === "completer") e.waitUntil(completer()); });
+// Aucune copie et pas de réseau : une page claire, à la place de l'erreur du navigateur
+const absente = () => new Response(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rat d'Or</title>
+<body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center;font:17px system-ui,sans-serif;color:#fff;background:#00614f">
+<b style="font-size:22px">Pas de connexion internet</b><span>Ouvrez Rat d'Or une fois avec du réseau. Ensuite, l'appli s'ouvrira aussi sans internet.</span>
+<button onclick="location.reload()" style="justify-self:center;font:inherit;font-weight:700;padding:12px 22px;border:0;border-radius:12px;color:#00614f;background:#fff">Réessayer</button>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
 async function page(e) {
   const local = await copie(e.request), net = fetch(e.request, { cache: "no-cache" }).catch(() => null);
   const r = await (local ? Promise.race([net, new Promise(ok => setTimeout(ok, LENT))]) : net);
   if (r && (r.ok || !local)) { e.waitUntil(completer()); return r; }
   if (e.resultingClientId) surCopie.add(e.resultingClientId);
-  return local || await copie("index.html") || Response.error();
+  return local || await copie("index.html") || absente();
 }
 async function fichier(e) {
   if (surCopie.has(e.clientId)) { const local = await copie(e.request); if (local) return local; }

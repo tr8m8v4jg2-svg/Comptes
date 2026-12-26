@@ -4259,6 +4259,8 @@ if (!storageOk) alert("Le stockage du navigateur est bloqué : les données ne s
 /* ===================== Hors ligne ===================== */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (/\/beta\/(index\.html)?$/.test(location.pathname)) navigator.serviceWorker.register("../sw.js").catch(() => {});      // l'icône ouvre la page publique, qui part vers la bêta avant d'avoir pu s'installer
+  setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage("completer")).catch(() => {}), 10000);      // copie hors ligne vérifiée peu après l'ouverture
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 /* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
