@@ -713,6 +713,7 @@ function shareSubset(st, ids) {
 
 /* ===================== Interface ===================== */
 if (typeof document !== "undefined") {
+window.RAT_PRET = 1;                                                 // écran de chargement (index.html) : le programme est bien arrivé
 const $ = s => document.querySelector(s);
 
 // --- Appareil : téléphone ou tablette (le système, dev-ios ou dev-android, est toujours détecté) ---
@@ -783,7 +784,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122609";
+const APP_VERSION = "0.26122610";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2989,17 +2990,18 @@ function acctGone(m) {
 async function acctExists(m) {
   try { await idt("lookup", { idToken: (await fbToken({ ...m, exp: 0 })).idToken }); return true; } catch (e) { return e.code !== "USER_NOT_FOUND"; }
 }
+const chAvance = v => { if (window.RAT_CHARGE) RAT_CHARGE.avance(v); };   // tas de pièces de la première synchronisation
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncMsg = "en attente de connexion internet"; renderAcct(); return false; }
   syncBusy = true; syncMsg = "synchronisation…"; renderAcct();
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
-    m = await fbToken(m);
+    m = await fbToken(m); chAvance(.3);
     if (!m.lastSync) { first = true; stampSync(m, state, Date.now()); yieldDefaults(m); }      // première synchro, ou première synchro interrompue (page rechargée, réseau coupé)
     for (let attempt = 0; attempt < 4; attempt++) {
       stampSync(m, state, Date.now());
-      const rem = await fsRead(m);
+      const rem = await fsRead(m); chAvance(.65);
       if (!rem.payload && m.lastSync && !(await acctExists(m))) { const e = new Error("Compte supprimé."); e.code = "USER_NOT_FOUND"; throw e; }   // rien en ligne alors qu'il y avait des données
       let push = false;
       if (first && rem.payload && isPristine(state)) {
@@ -3014,7 +3016,7 @@ async function syncNow(first) {
       if (push) { try { await fsWrite(m, syncPayload(state, m), rem); } catch (e) { if (e.conflict) continue; throw e; } }
       break;
     }
-    const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
+    chAvance(.85); const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
     m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; render();
   } catch (e) {
@@ -3176,7 +3178,7 @@ function gateInit() {
   $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : gone ? "Votre compte en ligne a été supprimé, mais les données de cet appareil sont toujours là. Pour les ouvrir, créez de nouveau un compte avec la même adresse." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
   $("#gate-create").hidden = linked;
 }
-function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); syncNow(!!first); }
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
 async function gateSubmit(create) {
   const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
   if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe
@@ -4175,7 +4177,8 @@ renderReminders();
 renderBackupInfo();
 dbxLegacyCleanup();
 { const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }
-renderLock(); renderEnc(); renderShares(); renderAcct(); syncNow(false);
+renderLock(); renderEnc(); renderShares(); renderAcct();
+{ const p = syncNow(false), m = syncMetaLoad(); if (window.RAT_CHARGE && syncBusy && m && !m.lastSync) RAT_CHARGE.attend(p); }   // comptes pas encore reçus sur cet appareil
 if (lockCfg()) lockShow(false);
 // Toute première ouverture (ni compte, ni données, ni réglage) : la vidéo de présentation d'abord, la question du verrouillage ensuite
 setTimeout(() => {
