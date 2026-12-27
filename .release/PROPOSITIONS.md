@@ -7,3 +7,4 @@
 - 2026-12-25 : Les 30 prochains jours (échéances récurrentes et opérations à venir, par date, avec le solde après chacune) — mise de côté par Joris le 25/12/2026, ne pas reproposer
 - 2026-12-26 : Dupliquer une opération (bouton dans la fiche, nouvelle opération déjà remplie à la date du jour)
 - 2026-12-27 : Vérifier mon solde (saisir le solde de la banque, voir l'écart avec le solde pointé et les opérations non pointées)
+- 2026-12-28 : Montant conseillé pour un budget (à la création, proposer la moyenne dépensée dans la catégorie sur les 3 derniers mois)
