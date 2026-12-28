@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-5": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-5": 26.9,
-  "suivi-6": 24.9, "import-export-6": 27.8, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-7": 33.2, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "suivi-6": 24.9, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-7": 33.2, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -85,7 +85,7 @@ window.RAT_CONTENT.fr = {
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "La période affichée se change dans Réglages › Affichage &amp; période › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage &amp; période › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
-    { i: "📥", v: "import-export-6", t: "Import, export et sauvegardes", p: [
+    { i: "📥", v: "import-export-7", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "<b>Sauvegarde automatique</b> : chaque jour où vous l'ouvrez, l'appli fait une copie sur l'appareil, sans rien vous demander. Elle garde les 7 dernières. Pour revenir en arrière : Réglages › Sauvegardes &amp; fichiers, choisissez le jour, puis « Restaurer cette copie ».",
