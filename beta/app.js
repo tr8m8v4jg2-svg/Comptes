@@ -1469,6 +1469,10 @@ function adjEnd(l) {                                                          //
     save(); render(); toast("C'est annulé");
   });
 }
+function openAdj() {                                                          // ouvre l'écran depuis n'importe où (adjTodo().length : nombre de budgets à ajuster)
+  if (document.body.classList.contains("in-settings")) openSettings(false);
+  document.querySelector(".tabs button[data-view=transactions]").click(); setOpsMode("bud"); renderAdj(); if (adjList.length) showAdj(true);
+}
 $("#budadj-go").onclick = () => showAdj(true);
 $("#adj-back").onclick = () => showAdj(false);
 $("#adj-keep").onclick = () => adjEnd([]);
