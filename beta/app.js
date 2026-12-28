@@ -786,7 +786,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122616";
+const APP_VERSION = "0.26122901";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2753,14 +2753,21 @@ const idb = {
   keys() { return this.run("readonly", s => s.getAllKeys()); },
 };
 let lastSaved = 0, protectedStorage = null;
+const snapKeys = async () => ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort();
+let copie = "";                                    // ce que contient la dernière copie : rien n'est réécrit si rien n'a changé
 async function mirrorSave() {
-  const raw = JSON.stringify(state);
+  const raw = JSON.stringify(state), vide = isPristine(state), sceau = today() + raw;
+  if (sceau === copie) return;
   await idb.set("state", raw);
-  await idb.set("snap-" + today(), raw);
-  const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort();
-  while (snaps.length > 7) await idb.del(snaps.shift());
-  renderBackupInfo();
+  if (!vide) {                                     // une appli vide ne remplace jamais une vraie copie
+    await idb.set("snap-" + today(), raw); lsSet("rat-snap-at", String(Date.now()));
+    const snaps = await snapKeys();
+    while (snaps.length > 7) await idb.del(snaps.shift());
+  }
+  copie = sceau; renderBackupInfo();
 }
+// Copie du jour sans rien demander : à l'ouverture, au retour dans l'appli et après une synchronisation, même si rien n'est saisi.
+function copieDuJour() { if (window.indexedDB && !isPristine(state)) mirrorSave().catch(() => {}); }
 
 /* ===================== Compte & synchronisation (Firebase : e-mail + mot de passe) ===================== */
 const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId: "rat-d-or" };   // projet Firebase « rat-d-or » (valeurs publiques)
@@ -3009,10 +3016,13 @@ function acctDetach(m) {
   try { localStorage.setItem(GONE_LS, JSON.stringify({ uid: m.uid, email: m.email || "" })); } catch (e) {}
   [SYNC_LS, "rat-dek", WRAP_LS, "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   dek = dekRaw = null; invites = []; renderInvites(); renderShares(); renderAcct(); gateInit();
+  // pas d'appli sans compte : l'écran de connexion revient, les données restent sur l'appareil en attendant
+  document.querySelectorAll(".modal").forEach(d => { d.hidden = true; }); document.body.style.overflow = "";
+  gated = true; document.documentElement.classList.add("gated"); $("#gate").hidden = false;
 }
 function acctGone(m) {
   acctDetach(m);
-  setTimeout(() => alert("Votre compte en ligne a été supprimé.\n\nLes données de cet appareil sont toujours là, mais elles ne sont plus synchronisées. Pour les retrouver sur vos autres appareils, créez de nouveau un compte avec la même adresse e-mail."), 50);
+  setTimeout(() => alert("Votre compte en ligne a été supprimé.\n\nLes données de cet appareil sont toujours là. Pour les rouvrir, créez de nouveau un compte avec la même adresse e-mail."), 50);
 }
 // Le serveur connaît-il encore ce compte ? Dans le doute (pas de réseau, autre erreur), on répond oui.
 async function acctExists(m) {
@@ -3050,7 +3060,7 @@ async function syncNow(first) {
     }
     chAvance(.85); const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
-    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; if (envoye === saisies) delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; syncEssais = 0; render();
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; if (envoye === saisies) delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; syncEssais = 0; render(); copieDuJour();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
     const n = syncMetaLoad(); if (n) { n.error = e.reseau ? "" : e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); }
@@ -3084,7 +3094,10 @@ async function completeSign(j, email, pw, msg) {
     if (sameMail(gone.email, mail)) owner = null;      // même personne, compte recréé : ses données de l'appareil sont reprises
     else if (!confirm(`Cet appareil contient encore les données de l'ancien compte ${gone.email}.\n\nLes effacer et continuer avec ${mail} ?`)) { msg.textContent = "Connexion annulée."; return false; }
   }
-  if (owner && owner !== j.localId) { state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  if (owner && owner !== j.localId) {
+    state = fresh(); try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.removeItem("rat-snap-at"); } catch (e) {}
+    try { await idb.del("state"); for (const k of await snapKeys()) await idb.del(k); } catch (e) {}      // ni ses copies automatiques
+  }
   const m = tokenFrom(j, { email: j.email || email, stamps: {}, dels: {}, snap: {} });
   syncMetaSave(m); try { localStorage.setItem("rat-owner", m.uid); } catch (e) {}
   msg.textContent = "Chiffrement…";
@@ -3257,7 +3270,7 @@ async function doLogout() {
 function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", "rat-snooze", "rat-trend", "rat-last-backup", "rat-snap-at", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -3293,7 +3306,7 @@ $("#form-acctdel").onsubmit = async e => {
     await acctDelete(t);
     dlgDel.close(); $("#del-pass").value = "";
     if ($("#del-wipe").checked) { alert("Votre compte est supprimé, et cet appareil est vidé."); return wipeDevice(); }
-    acctDetach(t); toast("Compte supprimé. Les données restent sur cet appareil.");
+    acctDetach(t); toast("Compte supprimé");
   } catch (err) { statusMsg(msg, "err", err.message); }
   finally { ok.disabled = false; syncBusy = false; }
 };
@@ -3309,26 +3322,21 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const hhmm = t => new Date(t).toLocaleTimeString(numLocale(), { hour: "2-digit", minute: "2-digit" });
 
 async function renderBackupInfo() {
-  const last = +lsGet("rat-last-backup") || 0;
-  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  const last = +lsGet("rat-last-backup") || 0, snapAt = +lsGet("rat-snap-at") || 0;
+  const jour = t => { const d = new Date(t), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return n <= 0 ? "aujourd'hui" : n === 1 ? "hier" : d.toLocaleDateString(numLocale()); };
   $("#backup-info").innerHTML =
-    `<div>✅ Enregistrement automatique actif${lastSaved ? ` <span class="muted">(dernière modification enregistrée à ${hhmm(lastSaved)})</span>` : ""}</div>` +
-    `<div class="muted small" style="margin-top:6px">Stockage protégé par le téléphone : <b>${protectedStorage === null ? "inconnu" : protectedStorage ? "oui" : "non"}</b></div>` +
-    `<div style="margin-top:8px">Dernière sauvegarde exportée : <b>${last ? new Date(last).toLocaleDateString(numLocale()) + (days ? ` (il y a ${days} j)` : " (aujourd'hui)") : "jamais"}</b></div>`;
+    `<div>✅ <b>Sauvegarde automatique active</b></div>` +
+    `<div class="muted small" style="margin-top:6px">Une copie par jour d'utilisation, sur cet appareil. Les 7 dernières sont gardées, les plus anciennes s'effacent toutes seules.</div>` +
+    `<div style="margin-top:8px">Dernière copie : <b>${snapAt ? `${jour(snapAt)} à ${hhmm(snapAt)}` : "à votre première opération"}</b></div>` +
+    `<div class="muted small" style="margin-top:6px">Stockage protégé par l'appareil : ${protectedStorage === null ? "inconnu" : protectedStorage ? "oui" : "non"}${last ? ` · Dernier fichier enregistré : ${jour(last)}` : ""}</div>`;
   // copies automatiques
   try {
     const sel = $("#auto-snaps"), prev = sel.value;
-    const snaps = ((await idb.keys()) || []).filter(k => String(k).startsWith("snap-")).sort().reverse();
+    const snaps = (await snapKeys()).reverse();
     sel.innerHTML = snaps.length ? snaps.map(k => `<option value="${k}">${fmtDate(String(k).slice(5))}</option>`).join("") : `<option value="">Aucune</option>`;
     if (snaps.includes(prev)) sel.value = prev;
     $("#btn-restore-snap").disabled = !snaps.length;
   } catch (e) {}
-  // bandeau de rappel : jamais exporté ou plus de 7 jours, et des données à protéger
-  const snoozed = lsGet("rat-snooze") === today();
-  const anyLast = last, anyDays = anyLast ? Math.floor((Date.now() - anyLast) / 864e5) : null;
-  const need = state.transactions.length > 0 && !snoozed && (!anyLast || anyDays >= 7);
-  $("#backup-banner").hidden = !need;
-  if (need) $("#backup-msg").textContent = last ? `Dernière sauvegarde exportée il y a ${days} jours. Pensez à en faire une.` : "Vous n'avez encore jamais exporté de sauvegarde. Faites-en une pour ne rien perdre.";
 }
 async function exportBackup() {
   const name = `rat-dor-${today()}.json`;
@@ -3374,8 +3382,6 @@ document.querySelectorAll("details[data-fold]").forEach(d => {
   try { d.open = localStorage.getItem("rat-fold-" + d.dataset.fold) === "1"; } catch (_) {}
   d.addEventListener("toggle", () => { try { localStorage.setItem("rat-fold-" + d.dataset.fold, d.open ? "1" : "0"); } catch (_) {} });
 });
-$("#bk-now").onclick = exportBackup;
-$("#bk-later").onclick = () => { lsSet("rat-snooze", today()); renderBackupInfo(); };
 $("#btn-restore-snap").onclick = async () => {
   const k = $("#auto-snaps").value; if (!k) return;
   if (!confirm(`Remplacer les données actuelles par la copie automatique du ${fmtDate(k.slice(5))} ?`)) return;
@@ -4237,12 +4243,13 @@ if (!hadStored && window.indexedDB) {
     }
   }).catch(() => {});
 }
+copieDuJour();
 let shownDay = today();
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 const nouveauJour = () => {
   if (document.visibilityState === "visible") {
     const made = fixPending(state, today()) + materialize(state, today()), newDay = shownDay !== today(); shownDay = today();
-    if (made) save(); if (made || newDay) render();                              // nouveau jour : ce qui était « à venir » peut être arrivé
+    if (made) save(); if (made || newDay) render(); if (newDay) copieDuJour();                              // nouveau jour : ce qui était « à venir » peut être arrivé
     renderReminders();
   }
 };
