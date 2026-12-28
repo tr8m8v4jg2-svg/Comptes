@@ -144,25 +144,29 @@ function fixPending(state, today) {
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
 const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et compte dans les budgets
 function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
-  state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today));
-  const r = state.recurring.find(x => x.id === recId); if (!r || !r.lastDone) return;
+  const r = state.recurring.find(x => x.id === recId);
+  const passee = t => { const due = t.id.startsWith(recId + ":") && t.id.slice(recId.length + 1, recId.length + 11); return !!(r && due) && payDay(state, r, due) <= today; };      // échéance passée, reportée à la main : elle reste
+  state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today) || passee(t));
+  if (!r || !r.lastDone) return;
   const wait = occurrences(r, addDays(today, -MAX_SHIFT), today).find(d => payDay(state, r, d) > today);      // prévue un jour sans prélèvement, pas encore arrivée : à recréer aussi
   const last = wait ? addDays(wait, -1) : today; if (r.lastDone > last) r.lastDone = last;
 }
-function materialize(state, today) {
+const recAvant = new WeakMap();                          // récurrente → son empreinte avant que l'appli n'avance seule sa dernière échéance (voir stampSync)
+function materialize(state, today, dels) {             // `dels` (facultatif) : suppressions connues, pour ne pas recréer une échéance supprimée sur un autre appareil
   let n = 0;
   const limit = addDays(today, AHEAD_DAYS);
   for (const r of state.recurring) {
     const due = schedule(state, r, r.start, limit, r.lastDone), had = new Set(due.length ? state.transactions.filter(t => t.recurId === r.id).map(t => t.id) : []);
     for (const { due: id, date: d } of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
       const k = r.id + ":" + id; if (had.has(k) || had.has(k + ":a")) continue;      // déjà là : jamais deux fois la même échéance
+      if (dels && (dels["t:" + k] || dels["t:" + k + ":a"])) continue;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
         const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
-      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}) });
+      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}), ...(id === due[0].due ? r.first : {}) });      // « first » : note et ticket saisis à la création, pour la première échéance
       n++;
     }
-    if (due.length) r.lastDone = due[due.length - 1].due;
+    if (due.length) { recAvant.set(r, entHash(r)); r.lastDone = due[due.length - 1].due; delete r.first; }
   }
   return n;
 }
@@ -411,10 +415,20 @@ const entHash = v => hashStr(JSON.stringify(v));
 function stampSync(meta, st, now) {
   meta.stamps = meta.stamps || {}; meta.dels = meta.dels || {}; meta.snap = meta.snap || {};
   const cur = entitiesOf(st); let changed = false;
+  /* Ce que l'appli fait seule (créer une échéance, avancer la dernière date d'une récurrente) garde la date de la récurrente :
+     un appareil ouvert plus tard n'annule donc jamais ce qui a été saisi, corrigé ou supprimé sur un autre. */
+  const seule = (k, v) => k[0] === "r" && meta.snap[k] !== undefined && recAvant.has(v) && recAvant.get(v) === meta.snap[k];
+  const quand = (k, v) => {
+    if (seule(k, v)) return meta.stamps[k] || 0;
+    if (k[0] !== "t" || meta.snap[k] !== undefined || meta.dels[k] || !v.recurId || !String(v.id).startsWith(v.recurId + ":")) return now;
+    const rk = "r:" + v.recurId, rv = cur[rk]; if (!rv) return now;
+    return meta.snap[rk] === entHash(rv) || seule(rk, rv) ? meta.stamps[rk] || 0 : now;
+  };
+  const dates = {}; for (const [k, v] of Object.entries(cur)) dates[k] = quand(k, v);
   const shr = new Set(meta.shared || []), own = meta.own || (meta.own = {}), dOwn = meta.dOwn || (meta.dOwn = {});
   for (const [k, v] of Object.entries(cur)) {
     const h = entHash(v);
-    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = now; delete meta.dels[k]; delete dOwn[k]; changed = true; }
+    if (meta.snap[k] !== h) { meta.snap[k] = h; meta.stamps[k] = dates[k]; delete meta.dels[k]; delete dOwn[k]; changed = true; }
     if (shr.size) { const o = entAcc(k, v); if (o && shr.has(o)) own[k] = o; else delete own[k]; }
   }
   for (const k of Object.keys(meta.snap)) if (!(k in cur)) {
@@ -503,6 +517,7 @@ function mergeEnts(lents, meta, remote) {
     const lAlive = lts >= ldel && lv !== undefined, rAlive = rts >= rdel && rv !== undefined;
     let win;
     if (lbest > rbest) win = "l"; else if (rbest > lbest) win = "r";
+    else if (k[0] === "r" && lAlive && rAlive) win = (rv.lastDone || "") > (lv.lastDone || "") ? "r" : "l";      // même récurrente : la plus avancée
     else win = (lAlive ? 1 : 0) >= (rAlive ? 1 : 0) ? "l" : "r";     // égalité : on garde la donnée vivante
     if (win === "l") {
       if (lAlive) { out[k] = lv; stamps[k] = lts; } else dels[k] = ldel;
@@ -511,6 +526,12 @@ function mergeEnts(lents, meta, remote) {
       if (rAlive) { out[k] = rv; stamps[k] = rts; } else dels[k] = rdel;
       if (!(lbest === rbest && lAlive === rAlive && (!lAlive || entHash(rv) === entHash(lv)))) localChanged = true;
     }
+  }
+  // échéance créée ici d'après une récurrente que l'autre appareil avait déjà modifiée ou supprimée : retirée (recréée avec les nouvelles valeurs s'il le faut)
+  for (const [k, v] of Object.entries(out)) {
+    if (k[0] !== "t" || !v.recurId || rents[k] || !String(v.id).startsWith(v.recurId + ":")) continue;
+    const rk = "r:" + v.recurId, avant = (meta.stamps || {})[rk];
+    if (lents[rk] !== undefined && avant === stamps[k] && Math.max(rents[rk] ? rents[rk].ts : -1, rdels[rk] || 0) > avant) { delete out[k]; delete stamps[k]; localChanged = true; }
   }
   // ordre : éléments locaux d'abord (ordre conservé), puis les nouveaux
   const ordered = {}; for (const k of Object.keys(lents)) if (k in out) ordered[k] = out[k]; for (const k of Object.keys(out)) if (!(k in ordered)) ordered[k] = out[k];
@@ -1876,7 +1897,7 @@ formTx.onsubmit = e => {
   if (editingTx) { txInBud(Object.assign(editingTx, { date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt }), f, type); if (note) editingTx.note = note; else delete editingTx.note; if (txTicket) editingTx.ticket = txTicket; else delete editingTx.ticket; if (isUp(editingTx)) delete editingTx.cleared; }      // reportée à plus tard : plus pointée
   else if (f.rec.checked) {                                                       // récurrent : l'échéance du jour est créée par la récurrence elle-même
     state.recurring.push(txInBud({ id: uid(), label: f.label.value.trim(), amount: type === "in" ? amt : -amt, account: f.account.value, category: txCat(f, type),
-      freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null }, f, type));
+      freq: f.freq.value, day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: null, lastDone: null, ...(note || txTicket ? { first: { ...(note ? { note } : {}), ...(txTicket ? { ticket: txTicket } : {}) } } : {}) }, f, type));
     const n = materialize(state, today());
     save(); render(); dlgTx.close(); return toast(`Récurrent enregistré${n ? " · " + pl(n, "échéance créée", "échéances créées") : ""}`);
   } else state.transactions.push(txInBud({ id: uid(), date: f.date.value, label: f.label.value, account: f.account.value, category: txCat(f, type), amount: type === "in" ? amt : -amt, ts: Date.now(), ...(note ? { note } : {}), ...(txTicket ? { ticket: txTicket } : {}), ...(meId() ? { by: meId(), at: Date.now() } : {}) }, f, type));
@@ -2032,7 +2053,8 @@ $("#vir-delete").onclick = () => {
 const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
 /* Une synchronisation remplace les données par de nouveaux objets : la fenêtre restée ouverte doit suivre le sien, sinon « Enregistrer » écrirait dans l'ancien et la modification serait perdue. */
-function reprendre() {
+function reprendre(dels) {
+  materialize(state, today(), dels);
   const de = (l, x) => x && l.find(y => y.id === x.id) || x;
   editingAcc = de(state.accounts, editingAcc); projAcc = de(state.accounts, projAcc);
   editingTx = de(state.transactions, editingTx); editingVir = de(state.transactions, editingVir);
@@ -3040,8 +3062,8 @@ async function syncNow(first) {
         const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
       } else {
         const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
-        m = r.meta; if (r.localChanged) { state = normalize(r.state); reprendre(); }
-        push = r.remoteChanged || !rem.payload || !!rem.legacy;
+        m = r.meta; if (r.localChanged) { state = normalize(r.state); reprendre(m.dels); }
+        push = (r.localChanged && stampSync(m, state, Date.now())) || r.remoteChanged || !rem.payload || !!rem.legacy;
         if (rem.payload && dropEmptyTwins(state, Date.now())) { stampSync(m, state, Date.now()); push = true; }   // copies vides : supprimées partout
       }
       syncMetaSave(m); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -3757,7 +3779,7 @@ async function shareSyncOne(m, rec) {
     const rem = await fsRead(m, root, key);
     stampSync(meta, state, Date.now());      // saisies faites pendant la lecture
     const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
-    if (r.localChanged) { state = normalize(r.state); reprendre(); }
+    if (r.localChanged) { state = normalize(r.state); reprendre(r.meta.dels); }
     syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     rec.vu = rem.updateTime || "";                                              // dernière version du partage vue ici : inutile de la notifier
     if (r.remoteChanged || !rem.payload) { try { await fsWrite(m, r.payload, rem, root, key); } catch (e) { if (e.conflict) continue; throw e; } }
@@ -4212,7 +4234,7 @@ const hadStored = lsGet(KEY) !== null;
 state = load();
 viewKey = periodKey(state, today());
 if (guideGet() === null && state.transactions.length) guideSet({ off: true, skip: [] });   // déjà installé : pas de guide automatique
-{ const fixed = fixPending(state, today()), n = materialize(state, today()); if (fixed || n) save(); if (n) { setTimeout(() => toast(n > 1 ? `${n} opérations récurrentes ajoutées` : "1 opération récurrente ajoutée"), 400); } }
+{ const fixed = fixPending(state, today()), n = materialize(state, today(), (syncMetaLoad() || {}).dels); if (fixed || n) save(); if (n) { setTimeout(() => toast(n > 1 ? `${n} opérations récurrentes ajoutées` : "1 opération récurrente ajoutée"), 400); } }
 render();
 renderReminders();
 renderBackupInfo();
@@ -4241,7 +4263,7 @@ let shownDay = today();
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
 const nouveauJour = () => {
   if (document.visibilityState === "visible") {
-    const made = fixPending(state, today()) + materialize(state, today()), newDay = shownDay !== today(); shownDay = today();
+    const made = fixPending(state, today()) + materialize(state, today(), (syncMetaLoad() || {}).dels), newDay = shownDay !== today(); shownDay = today();
     if (made) save(); if (made || newDay) render();                              // nouveau jour : ce qui était « à venir » peut être arrivé
     renderReminders();
   }
