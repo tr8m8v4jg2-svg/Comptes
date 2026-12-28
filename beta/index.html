@@ -212,11 +212,18 @@ garde:garder
     <div id="tx-pager" class="pager" hidden></div>
     <div id="ops-bud">
     <h3 class="bud-h">Budget de la période <span class="ib" role="button" tabindex="0" data-ib="bud" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-bud" hidden>Montant prévu par catégorie et par compte, reconduit chaque période. Le « réel » est calculé tout seul à partir de vos opérations. Glissez une ligne vers la gauche pour supprimer un budget.</span>
+    <div id="budadj" class="budadj" hidden><b id="budadj-t"></b><p class="muted">Vos dépenses des 3 derniers mois s'écartent du montant prévu.</p><button type="button" class="btn" id="budadj-go">Mettre à jour ces budgets ›</button></div>
     <div id="budget-alert" class="alert" hidden></div>
     <ul id="budget-alert-list" class="alert-list" hidden></ul>
     <div id="aclasser-box" class="aclasser-box" hidden></div>
     <div id="budgets"></div>
     <button type="button" class="btn ghost cat-link" id="cat-go">🏷️ Gérer les catégories <span class="state" id="cat-count-b"></span></button>
+    </div>
+    <div id="ops-adj">
+    <div class="settings-head"><button type="button" class="btn ghost" id="adj-back">‹ Budgets</button><b>Mettre à jour</b></div>
+    <p class="muted">Cochez les budgets à changer. Touchez un montant pour le modifier.</p>
+    <div id="adj-list"></div>
+    <div class="stack"><button type="button" class="btn" id="adj-ok">Mettre à jour</button><button type="button" class="btn ghost" id="adj-keep">Garder mes budgets</button></div>
     </div>
     <div id="ops-rec">
     <h3 class="bud-h">Opérations récurrentes <span class="ib" role="button" tabindex="0" data-ib="recs" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-recs" hidden>Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ». Une dépense prévue un samedi, un dimanche ou un jour férié bancaire est datée du jour ouvré suivant.</span>
@@ -321,6 +328,7 @@ garde:garder
         <label class="vrow"><span><b>Noter mes dépenses <span class="ib" role="button" tabindex="0" data-ib="note" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="nt-note" class="vsel"><option value="">Jamais</option><option value="day">Chaque jour</option><option value="week">Le dimanche</option></select><span class="ibx" id="ib-note" hidden>Un rappel vers 19 h, même quand l'appli est fermée. « Chaque jour » : pas de rappel si vous avez déjà noté quelque chose dans la journée. Ce choix vaut pour cet appareil.</span></label>
         <label class="tgrow"><span><b>Comptes partagés <span class="ib" role="button" tabindex="0" data-ib="ntsh" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-shared"><span class="ibx" id="ib-ntsh" hidden>Un message quand l'autre personne modifie un compte partagé : un par heure au plus, entre 8 h et 22 h, avec parfois un peu de retard. Il ne montre ni montant, ni nom de compte : vos données sont chiffrées, le serveur ne peut pas les lire. Ce choix vaut pour cet appareil.</span></label>
         <label class="tgrow"><span><b>Dépenses récurrentes <span class="ib" role="button" tabindex="0" data-ib="ntrec" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-rec"><span class="ibx" id="ib-ntrec" hidden>Un message la veille, dans la journée, quand une dépense récurrente est prévue le lendemain. Il ne montre ni son nom, ni son montant : ouvrez l'appli pour les voir. Pour cela, le serveur reçoit seulement les jours concernés des 3 prochains mois ; ils sont mis à jour quand vous ouvrez l'appli. Ce choix vaut pour cet appareil.</span></label>
+        <label class="tgrow"><span><b>Budgets à ajuster <span class="ib" role="button" tabindex="0" data-ib="ntbud" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-bud"><span class="ibx" id="ib-ntbud" hidden>Un message par mois au plus, dans la journée, quand des budgets peuvent être mis à jour. Il ne montre ni leur nom, ni leur montant. Pour cela, le serveur reçoit seulement le jour où vous prévenir. Il part le lendemain d'une ouverture de l'appli, sauf si vous avez déjà répondu. Ce choix vaut pour cet appareil.</span></label>
       </div>
     </div>
     <div class="spane" data-pane="budgets" hidden>
@@ -712,6 +720,7 @@ garde:garder
     <label>Catégorie<select id="bud-cat"></select></label>
     <label id="bud-new-row" hidden>Nom du nouveau budget<input id="bud-new" maxlength="40" placeholder="Ex. Sport"></label>
     <label>Montant prévu (<span class="cur">€</span>)<input id="bud-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <div id="bud-tip" class="bud-tip" hidden><span id="bud-tip-t"></span><button type="button" class="btn" id="bud-tip-go"></button></div>
     <div class="actions"><button type="button" class="btn ghost" id="bud-cancel">Annuler</button><button type="submit" class="btn">Ajouter</button></div>
   </form>
 </div>
@@ -822,7 +831,7 @@ garde:garder
   <div class="sheet">
     <h3>💬 Un petit rappel le soir&nbsp;?</h3>
     <p>Vers 19 h, Rat d'Or vous rappelle de noter vos dépenses, sauf si vous l'avez déjà fait dans la journée.</p>
-    <p>Vous recevez aussi un message quand un compte partagé est modifié, et la veille d'une dépense récurrente.</p>
+    <p>Vous recevez aussi un message quand un compte partagé est modifié, la veille d'une dépense récurrente, et quand un budget peut être ajusté.</p>
     <p class="muted small">Touchez « Activer », puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.</p>
     <div class="actions"><button type="button" class="btn ghost" id="nt-later">Plus tard</button><button type="button" class="btn" id="nt-go">Activer</button></div>
   </div>
