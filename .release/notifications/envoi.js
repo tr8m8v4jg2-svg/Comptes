@@ -1,11 +1,12 @@
 /* Envoi des notifications de Rat d'Or, lancé toutes les 15 minutes par .github/workflows/notifications.yml.
-   Trois messages seulement : le rappel « noter ses dépenses », « compte partagé modifié » et « dépense récurrente demain ».
+   Quatre messages seulement : le rappel « noter ses dépenses », « compte partagé modifié », « dépense récurrente demain » et « budgets à ajuster ».
    Le journal des actions GitHub est public : n'y écrire que des nombres, jamais d'identifiant ni d'adresse. */
 const crypto = require("crypto");
 const MSG = {
   note: { t: "Rat d'Or", b: "Pense à noter tes dépenses", tag: "note" },
   shared: { t: "Rat d'Or", b: "Ton compte partagé a été modifié", tag: "shared" },
   rec: { t: "Rat d'Or", b: "Dépense récurrente prévue demain : ouvre l'appli pour voir le détail", tag: "rec" },
+  bud: { t: "Rat d'Or", b: "Des budgets peuvent être ajustés : ouvre l'appli pour choisir", tag: "bud" },
   essai: { t: "Rat d'Or", b: "Notification de test : tout fonctionne !", tag: "essai" },
 };
 const H = 3600e3, NOTE_H = 19, NOTE_END = 23, DAY_START = 8, DAY_END = 22, REC_H = 10;
@@ -23,7 +24,7 @@ const pairs = s => Object.fromEntries(String(s || "").split(",").filter(Boolean)
 
 /* Décide quoi envoyer à un appareil. d : son document ; lastSync : dernière écriture des données de la personne (ms) ;
    shares : [{ sid, by, updateTime }] ; vu : versions déjà vues sur l'un de ses appareils. Renvoie { kinds, patch }. */
-function decide(d, { uid, now, lastSync, shares, vu, saisi }) {
+function decide(d, { uid, now, lastSync, shares, vu, saisi, budOk = new Set() }) {
   const l = local(now, d.tz), kinds = [], patch = {};
   if ((d.note === "day" || d.note === "week" && l.wd === "Sun") && l.h >= NOTE_H && l.h < NOTE_END && d.lastNote !== l.day) {
     // déjà noté aujourd'hui : jour écrit par l'appli ; avant la version qui l'écrit, à défaut, dernière écriture des données
@@ -32,6 +33,9 @@ function decide(d, { uid, now, lastSync, shares, vu, saisi }) {
   }
   // la veille d'une dépense récurrente : d.rec liste les jours prévus, écrits par l'appli
   if (d.rec && l.h >= REC_H && l.h < DAY_END && d.lastRec !== l.day && String(d.rec).split(",").includes(lendemain(l.day))) { kinds.push("rec"); patch.lastRec = l.day; }
+  // budgets à ajuster : d.bud = « période:jour », une fois par période, sauf si la personne a déjà répondu sur l'un de ses appareils
+  const [bk, bj] = String(d.bud || "").split(":");
+  if (/^\d{4}-\d\d-\d\d$/.test(bj || "") && l.h >= REC_H && l.h < DAY_END && l.day >= bj && Date.parse(l.day) - Date.parse(bj) <= 10 * 24 * H && d.lastBud !== bk && !budOk.has(bk)) { kinds.push("bud"); patch.lastBud = bk; }
   if (d.shared && l.h >= DAY_START && l.h < DAY_END && now - (+d.lastShared || 0) >= H) {
     const sent = pairs(d.sent), fresh = shares.filter(s => s.by && s.by !== uid && s.updateTime !== sent[s.sid] && !vu.has(s.sid + "=" + s.updateTime));
     if (fresh.length) {
@@ -104,10 +108,11 @@ async function run({ db, webpush, now, log }) {
     }
     const vu = new Set(devs.flatMap(d => String(d.vu || "").split(",")));
     const saisi = devs.map(d => d.saisi || "").sort().pop();                 // « - » (rien noté) passe avant toute date
+    const budOk = new Set(devs.map(d => String(d.bud || "")).filter(x => x.endsWith(":ok")).map(x => x.slice(0, -3)));
     for (const d of devs) {
       n.appareils++;
       if (!hostOk(d.endpoint)) { await db.del(d.name); n.effaces++; continue; }
-      const { kinds, patch } = decide(d, { uid, now, lastSync: meta ? Date.parse(meta.updateTime) : 0, shares, vu, saisi });
+      const { kinds, patch } = decide(d, { uid, now, lastSync: meta ? Date.parse(meta.updateTime) : 0, shares, vu, saisi, budOk });
       if (!kinds.length) continue;
       await db.patch(d.name, patch);                                       // noté AVANT l'envoi : en cas de panne, un message manque plutôt que de se répéter
       for (const k of kinds) try {

@@ -2,8 +2,8 @@
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
-  "premiers-pas-5": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-5": 26.9,
-  "suivi-6": 24.9, "import-export-6": 27.8, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-7": 33.2, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "premiers-pas-6": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-6": 38.8,
+  "suivi-6": 24.9, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-8": 43.1, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -14,7 +14,7 @@ window.RAT_CONTENT.fr = {
       ["Simple", "Comptes, opérations, budgets, récurrents, épargne : l'essentiel, présenté clairement, pensé pour le téléphone et la tablette. En français et en euros."],
       ["Privé", "Vos chiffres vous appartiennent. Aucune publicité, aucun pistage, aucune revente."],
       ["Partout", "Même compte sur votre téléphone et votre tablette. L'appli fonctionne aussi sans connexion internet."],
-      ["Toujours à jour", "L'appli se met à jour automatiquement, et une fenêtre « Nouveautés » vous explique chaque changement."]
+      ["Toujours à jour", "L'appli se met à jour automatiquement, et une ligne dans vos notifications vous explique chaque changement."]
     ],
     secTitle: "Une sécurité de niveau bancaire",
     sec: [
@@ -23,16 +23,16 @@ window.RAT_CONTENT.fr = {
       ["👤 Un espace par personne", "Chaque utilisateur a son propre espace, fermé par des règles serveur : personne ne peut ouvrir l'espace d'un autre. L'adresse e-mail est vérifiée à la création du compte."],
       ["🔒 Verrouillage de l'appli", "Visage, empreinte, code de l'appareil ou code propre à l'appli : demandé à l'ouverture de l'appli (quand elle était fermée) ; en y revenant depuis une autre appli, rien à refaire."],
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
-      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix, le jour de votre dernière saisie (pour ne pas vous rappeler de noter ce qui l'est déjà) et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant). Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
+      ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix, le jour de votre dernière saisie (pour ne pas vous rappeler de noter ce qui l'est déjà) et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant) et, pour les budgets à ajuster, seulement le jour où vous prévenir. Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
-      ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
+      ["💾 Vos sauvegardes, vos règles", "L'appli garde sur votre appareil une copie de chacun de vos 7 derniers jours d'utilisation. Vous pouvez aussi exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
     host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse.",
     ver: "Version"
   },
   tuto: [
-    { i: "🚀", v: "premiers-pas-5", t: "Premiers pas", p: [
+    { i: "🚀", v: "premiers-pas-6", t: "Premiers pas", p: [
       "<b>1.</b> Créez votre compte : touchez « Créer un compte », saisissez votre e-mail et votre mot de passe (deux fois), puis validez votre adresse en touchant le lien reçu par e-mail.",
       "<b>2.</b> Notez votre <b>code de récupération</b> affiché ensuite : il vous sauvera si vous oubliez votre mot de passe.",
       "<b>Un rappel le soir ?</b> L'appli vous propose de vous rappeler vers 19 h de noter vos dépenses : touchez <b>« Activer »</b>, puis acceptez la demande de votre appareil. Vous pouvez changer d'avis dans Réglages › Notifications.",
@@ -73,10 +73,13 @@ window.RAT_CONTENT.fr = {
       "Les banques ne prélèvent ni le <b>samedi</b>, ni le <b>dimanche</b>, ni certains jours fériés (1er janvier, Vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre). Une dépense prévue un de ces jours est datée du <b>jour ouvré suivant</b>. Les revenus, les virements entre vos comptes et l'argent liquide gardent leur date.",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé.",
       "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Dépenses récurrentes</b>."] },
-    { i: "🎯", v: "budgets-5", t: "Budgets et catégories", p: [
+    { i: "🎯", v: "budgets-6", t: "Budgets et catégories", p: [
       "Dans l'onglet <b>Opérations</b>, touchez <b>« Budgets »</b> en haut : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
+      "Quand vous ajoutez un budget, l'appli affiche ce que vous avez dépensé <b>en moyenne</b> dans cette catégorie, sur les 3 derniers mois au plus : touchez <b>« Mettre … € »</b> pour utiliser ce montant.",
+      "<b>Budgets à ajuster</b> : une fois par mois, si la moyenne des 3 derniers mois s'écarte d'un budget d'au moins 5 % et 10 €, une pastille apparaît sur Budgets. Touchez <b>« Mettre à jour ces budgets »</b>, cochez ceux à changer, puis validez. Rien ne change sans vous : <b>« Garder mes budgets »</b> laisse tout en place jusqu'au mois suivant.",
+      "Pour en être prévenu même appli fermée : <b>Réglages › Notifications › Budgets à ajuster</b>.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
     { i: "📊", v: "suivi-6", t: "Suivi et graphiques", p: [
@@ -85,17 +88,17 @@ window.RAT_CONTENT.fr = {
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "La période affichée se change dans Réglages › Affichage &amp; période › Période : flèches pour passer d'une période à l'autre, nom du mois pour choisir un mois et une année, ou dates libres (ex. du 5 janvier au 20 février).",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage &amp; période › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
-    { i: "📥", v: "import-export-6", t: "Import, export et sauvegardes", p: [
+    { i: "📥", v: "import-export-7", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
-      "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
+      "<b>Sauvegarde automatique</b> : chaque jour où vous l'ouvrez, l'appli fait une copie sur l'appareil, sans rien vous demander. Elle garde les 7 dernières. Pour revenir en arrière : Réglages › Sauvegardes &amp; fichiers, choisissez le jour, puis « Restaurer cette copie ».",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes &amp; fichiers)."] },
     { i: "☁️", v: "synchronisation-6", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
       "<b>Après 6 mois sans connexion</b>, le compte est supprimé du serveur. Un e-mail vous prévient chaque semaine pendant le dernier mois : il suffit d'ouvrir l'appli et de vous connecter pour le garder.",
-      "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
+      "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil ; pour les rouvrir ensuite, il faut recréer un compte avec la même adresse.",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
     { i: "🔒", v: "securite-6", t: "Sécurité", p: [
       "<b>Verrouillage</b> : Réglages › Sécurité › Verrouillage. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",
@@ -106,20 +109,20 @@ window.RAT_CONTENT.fr = {
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
-      "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",
+      "<b>3.</b> Dans son appli, un <b>ruban doré</b> annonce l'invitation. Elle le touche, puis « Répondre », saisit le code, et le compte apparaît chez elle. Elle peut aussi passer par « Rejoindre un partage ».",
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-7", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-8", t: "Préférences et affichage", p: [
       "<b>Début de période</b> (Réglages › Affichage &amp; période) : le jour du mois où votre période commence.",
       "<b>Partager Rat d'Or</b> : le bouton vert en haut des Réglages envoie l'appli à un proche, avec le lien et la marche à suivre pour l'installer.",
       "<b>Affichage</b> (Réglages › Affichage &amp; période) : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
       "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
-      "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, ou un <b>message la veille d'une dépense récurrente</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
+      "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, un <b>message la veille d'une dépense récurrente</b>, ou un <b>message quand un budget peut être ajusté</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
       "L'appli est en <b>français et en euros</b>.",
-      "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
+      "<b>Le ruban doré</b> : il apparaît sous le haut de l'écran quand il y a quelque chose à voir (budget dépassé, solde qui passerait dans le rouge, invitation de partage, nouveautés après une mise à jour…). Touchez-le : tout est dans une seule liste, avec un bouton pour agir. Une ligne disparaît quand c'est réglé, et la croix ✕ l'enlève tout de suite."] },
     { i: "🧮", v: "outils-6", t: "La boîte à outils", p: [
       "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
       "Le <b>partage de dépenses</b> a son propre tutoriel, juste en dessous.",
