@@ -14,7 +14,7 @@ window.RAT_CONTENT.fr = {
       ["Simple", "Comptes, opérations, budgets, récurrents, épargne : l'essentiel, présenté clairement, pensé pour le téléphone et la tablette. En français et en euros."],
       ["Privé", "Vos chiffres vous appartiennent. Aucune publicité, aucun pistage, aucune revente."],
       ["Partout", "Même compte sur votre téléphone et votre tablette. L'appli fonctionne aussi sans connexion internet."],
-      ["Toujours à jour", "L'appli se met à jour automatiquement, et une fenêtre « Nouveautés » vous explique chaque changement."]
+      ["Toujours à jour", "L'appli se met à jour automatiquement, et une ligne dans vos notifications vous explique chaque changement."]
     ],
     secTitle: "Une sécurité de niveau bancaire",
     sec: [
@@ -109,7 +109,7 @@ window.RAT_CONTENT.fr = {
       "Un compte commun (avec votre conjoint, par exemple) se partage depuis <b>Réglages › Comptes partagés</b>. Vos autres comptes restent privés.",
       "<b>1.</b> Touchez « Partager un compte », choisissez le compte et saisissez l'<b>adresse e-mail</b> de la personne : elle doit avoir son propre compte Rat d'Or.",
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
-      "<b>3.</b> Elle touche « Rejoindre un partage », saisit le code, et le compte apparaît chez elle.",
+      "<b>3.</b> Dans son appli, un <b>ruban doré</b> annonce l'invitation. Elle le touche, puis « Répondre », saisit le code, et le compte apparaît chez elle. Elle peut aussi passer par « Rejoindre un partage ».",
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
@@ -122,7 +122,7 @@ window.RAT_CONTENT.fr = {
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
       "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, un <b>message la veille d'une dépense récurrente</b>, ou un <b>message quand un budget peut être ajusté</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
       "L'appli est en <b>français et en euros</b>.",
-      "Après une mise à jour, une fenêtre <b>« Nouveautés »</b> vous présente une seule fois ce qui change et comment s'en servir."] },
+      "<b>Le ruban doré</b> : il apparaît sous le haut de l'écran quand il y a quelque chose à voir (budget dépassé, solde qui passerait dans le rouge, invitation de partage, nouveautés après une mise à jour…). Touchez-le : tout est dans une seule liste, avec un bouton pour agir. Une ligne disparaît quand c'est réglé, et la croix ✕ l'enlève tout de suite."] },
     { i: "🧮", v: "outils-6", t: "La boîte à outils", p: [
       "L'onglet <b>Outils</b> réunit de petits calculateurs : simulateur de crédit, capacité d'emprunt, remboursement anticipé, épargne, brut/net, convertisseur de devises (dans les deux sens), partage de dépenses, etc. Rien n'y est enregistré dans vos comptes, sauf si vous le demandez dans le partage de dépenses.",
       "Le <b>partage de dépenses</b> a son propre tutoriel, juste en dessous.",

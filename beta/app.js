@@ -1494,6 +1494,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 // Réglages : un appui sur le logo ouvre/ferme la page (anciennement l'onglet « Données »)
 let beforeSettings = "dashboard";
 function openSettings(open) {
+  openNotifs(false);
   const cur = document.querySelector(".view.active");
   if (open) { if (cur && cur.id !== "view-data") beforeSettings = cur.id.slice(5); }
   if (open) showPane("home");
@@ -2369,7 +2370,7 @@ function notifsCompute(off = notifOff()) {
     for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c] && !vu(`bud|${key}|${acc.id}|${c}`)) over.push({ k: `bud|${key}|${acc.id}|${c}`, acc: acc.name, c, s: spent[c], l: bud[c] });
   }
   if (over.length) red.push({ keys: over.map(o => o.k), lvl: "red", t: over.length > 1 ? `${over.length} budgets dépassés` : `Budget <span data-notr>${esc(over[0].c)}</span> dépassé`, s: over.slice(0, 3).map(o => `${over.length > 1 ? `<span data-notr>${esc(o.c)}</span> ` : ""}<span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} sur ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
-  for (const i of invites) todo.push({ inv: i.sid, t: "Invitation de partage", s: `<span data-notr>${esc(i.ownerEmail)}</span> vous invite à partager ${i.label && !i.label.startsWith(LBL) ? `le compte <span data-notr>« ${esc(i.label)} »</span>` : "un de ses comptes"}. Il vous faut son code d'invitation.`, act: "inv", label: "Répondre" });
+  for (const i of invites) todo.push({ inv: i.sid, t: "Invitation de partage", s: `<span data-notr>${esc(i.ownerEmail)}</span> vous invite à partager ${i.label && !i.label.startsWith(LBL) ? `le compte <span data-notr>« ${esc(i.label)} »</span>` : "un de ses comptes"}.`, act: "inv", label: "Répondre" });
   const cl = toClassify(key).flatMap(g => g.txs);
   if (cl.some(t => !vu("cls|" + t.id))) todo.push({ keys: cl.map(t => "cls|" + t.id), t: `${cl.length} opération${cl.length > 1 ? "s" : ""} sans budget`, s: "Associez-les pour un suivi complet.", act: "cls", label: "Associer" });
   const adj = adjTodo().length, ak = "adj|" + key;
@@ -2394,9 +2395,19 @@ function renderNotifs() {
   const bloc = (t, l) => l.length ? `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(row).join("")}</div>` : "";
   box.innerHTML = n ? bloc("À faire", todo) + bloc("À savoir", info) + `<p class="nt-foot">Une ligne disparaît quand c'est réglé. La croix l'enlève tout de suite.</p>`
     : `<div class="nt-vide"><img src="mascot-accueil.png" alt=""><b>Rien à voir pour le moment</b><small>Vos rappels, invitations et nouveautés s'afficheront ici.</small></div>`;
-  document.querySelectorAll("[data-notif-n]").forEach(b => { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); });
-  document.querySelectorAll("[data-notif-btn]").forEach(b => b.setAttribute("aria-label", n ? `Notifications : ${n} à voir` : "Notifications"));
+  $("#ruban-t").textContent = n > 1 ? `${n} notifications à voir` : "1 notification à voir";
+  $("#ruban").hidden = !n;
 }
+// Le ruban doré, sous l'en-tête de chaque onglet, ouvre la liste ; « Retour » ramène là où on était
+let beforeNotifs = "dashboard";
+function openNotifs(open) {
+  const cur = document.querySelector(".view.active").id.slice(5);
+  if (open) { if (cur !== "notifs") beforeNotifs = cur; renderNotifs(); } else if (cur !== "notifs") return;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + (open ? "notifs" : beforeNotifs)));
+  renderTotal(); RAT_VUE.aller(0);
+}
+$("#ruban").onclick = () => openNotifs(true);
+$("#notifs-back").onclick = () => openNotifs(false);
 function notifGo(r) {
   const a = r.act;
   if (a === "vir") $("#btn-transfer").click();
