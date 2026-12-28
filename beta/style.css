@@ -972,3 +972,22 @@ body.dev-tablet #settings-tabs{max-width:720px;margin-left:auto;margin-right:aut
 @keyframes ch-vient{from{opacity:0}to{opacity:1}}
 @keyframes ch-compte{from{transform:rotate(-1.2deg)}to{transform:rotate(1.4deg) translateY(2px)}}
 @media (prefers-reduced-motion:reduce){.ch-rat{animation:none}}
+
+/* Budgets à ajuster : pastille avec le nombre, encadré, puis écran où l'on coche les budgets à changer */
+.adj-n{display:inline-grid;place-items:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d9a02b;color:#1c1400;font:700 12px/1 system-ui,sans-serif;margin-left:7px;vertical-align:middle}
+#ops-mode button{position:relative}#ops-mode .adj-n{position:absolute;top:3px;right:3px;margin:0;min-width:17px;height:17px;padding:0 4px;font-size:11px}
+.tabs button .adj-n{position:absolute;top:3px;left:calc(50% + 10px);margin:0;min-width:18px;height:18px;font-size:11px}
+.tabs button.alert-warn:has(.adj-n)::after,.tabs button.alert-over:has(.adj-n)::after{left:calc(50% - 24px)}
+.budadj{background:var(--card);border-radius:16px;border-left:4px solid #d9a02b;padding:14px;margin:0 0 12px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.budadj[hidden]{display:none}.budadj p{margin:3px 0 12px;font-size:14px}.budadj .btn{width:100%}
+#ops-adj{display:none}#ops-adj .stack{margin-top:16px}#view-transactions.adj-mode>*{display:none!important}#view-transactions.adj-mode>#ops-adj{display:block!important}
+body:has(#view-transactions.active.adj-mode) .fab{display:none}
+.adj-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}.adj-row+.adj-row{border-top:1px solid var(--line)}
+.adj-row label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;cursor:pointer}.adj-row label>span{min-width:0;overflow-wrap:anywhere}
+.adj-row input[type=checkbox]{width:24px;height:24px;margin:0;flex:none;accent-color:var(--accent)}
+.adj-row small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.adj-to{flex:none;text-align:right}.adj-to s{display:block;color:var(--muted);font-size:13px;margin-bottom:2px}.adj-to>span{display:flex;align-items:center;gap:5px;font-weight:700}
+.adj-to input{width:92px;text-align:right;font-weight:700;color:var(--accent)}
+.adj-row:has([data-adj]:not(:checked)) .adj-to{opacity:.45}
+.bud-tip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0 0 14px;border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.35}
+.bud-tip[hidden]{display:none}.bud-tip .btn{flex:none;width:auto;white-space:nowrap;padding:10px 14px}

@@ -183,6 +183,36 @@ function recurringDays(state, today, days) {
   return [...res].sort();
 }
 
+/* ---- Budgets à ajuster ----
+   Moyenne dépensée par catégorie sur les 3 dernières périodes terminées. n : périodes suivies en entier (une petite marge,
+   un quart de la période, pour un relevé importé à partir du 2 ou 3), comme dans prevCompare. */
+function budgetAverage(state, accId, today) {
+  let first = null; for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
+  const key = periodKey(state, today), sum = {}; let n = 0;
+  while (first && n < 3) {
+    const k = shiftPeriod(key, -n - 1), [a, b] = periodRange(state, k), span = Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+    if (first > addDays(a, Math.floor(span / 4))) break;
+    const s = spentByCat(state, accId, k); for (const c in s) sum[c] = (sum[c] || 0) + s[c]; n++;
+  }
+  const avg = {}; for (const c in sum) avg[c] = round2(sum[c] / n);
+  return { n, avg };
+}
+const budgetRound = v => v < 100 ? Math.max(5, Math.round(v / 5) * 5) : Math.round(v / 10) * 10;      // montant proposé : un chiffre rond
+// Budgets qui s'écartent de la moyenne d'au moins 5 % et 10 €, à la hausse comme à la baisse
+function budgetAdvice(state, today) {
+  const out = [];
+  for (const a of state.accounts) {
+    if (a.kind === "epargne") continue;
+    const bud = state.budgets[a.id] || {}, m = budgetAverage(state, a.id, today); if (m.n < 3) continue;
+    for (const c of Object.keys(bud)) {
+      const b = bud[c], v = m.avg[c] || 0, d = Math.abs(round2(v - b));
+      if (!(b > 0) || !(v > 0) || INCOME_CATS.includes(c) || !state.categories.includes(c) || d < 10 || d / b < .05 || budgetRound(v) === b) continue;
+      out.push({ acc: a.id, c, b, avg: v, to: budgetRound(v) });
+    }
+  }
+  return out;
+}
+
 // Total des dépenses récurrentes prévues sur la période (échéances déjà passées + à venir)
 function recurringTotal(state, accId, key) {
   const [ps, pe] = periodRange(state, key);
@@ -786,7 +816,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122901";
+const APP_VERSION = "0.26122902";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -799,15 +829,19 @@ function toast(msg) {
 }
 // Suppression sans « Êtes-vous sûr ? » : le message propose « Annuler » pendant quelques secondes et remet les opérations telles quelles
 function toastUndo(msg, removed) {
-  const t = $("#toast"); if (!removed.length) return toast(msg);
-  t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo">Annuler</button><i class="toast-bar"></i>`;
-  t.classList.remove("has-undo"); void t.offsetWidth; t.classList.add("has-undo"); t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; t.classList.remove("has-undo"); }, 6000);
-  t.querySelector(".toast-undo").onclick = () => {
+  if (!removed.length) return toast(msg);
+  toastBack(msg, () => {
     const have = new Set(state.transactions.map(x => x.id));
     state.transactions.push(...removed.filter(x => !have.has(x.id)));
     save(); render(); toast("Suppression annulée");
-  };
+  });
+}
+function toastBack(msg, back) {
+  const t = $("#toast");
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo">Annuler</button><i class="toast-bar"></i>`;
+  t.classList.remove("has-undo"); void t.offsetWidth; t.classList.add("has-undo"); t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; t.classList.remove("has-undo"); }, 6000);
+  t.querySelector(".toast-undo").onclick = back;
 }
 window.toast = toast;
 // Fenêtres modales maison : mêmes méthodes que <dialog> (showModal / close), sans dépendre du navigateur
@@ -1395,8 +1429,60 @@ function renderBudgets() {
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
   $("#cat-manage").innerHTML = sortedCats().filter(c => !INCOME_CATS.includes(c)).map(c => `<span class="chip">${esc(c)}<button data-delcat="${esc(c)}" aria-label="Supprimer">×</button></span>`).join("");
   $("#cat-count").textContent = $("#cat-count-b").textContent = state.categories.filter(c => !INCOME_CATS.includes(c)).length;
-  renderAClasser();
+  renderAClasser(); renderAdj();
 }
+/* « Budgets à ajuster » : une fois par période, jusqu'à la réponse (réglage budAdj = période déjà traitée, suivie par les autres appareils) */
+let adjList = [], adjShown = [];                                              // adjShown : liste figée à l'ouverture de l'écran (une synchronisation peut changer adjList)
+const adjTodo = () => { const k = periodKey(state, today()); return state.settings.budAdj === k ? [] : budgetAdvice(state, today()); };
+function renderAdj() {
+  adjList = adjTodo(); const n = adjList.length;
+  for (const el of [document.querySelector(".tabs button[data-view=transactions]"), document.querySelector("#ops-mode [data-opsmode=bud]")]) {
+    let b = el.querySelector(".adj-n"); if (!n) { if (b) b.remove(); continue; }
+    if (!b) { b = document.createElement("span"); b.className = "adj-n"; el.appendChild(b); }
+    b.textContent = n; b.setAttribute("aria-label", n > 1 ? `${n} budgets à ajuster` : "1 budget à ajuster");
+  }
+  $("#budadj").hidden = !n;
+  $("#budadj-t").textContent = n > 1 ? `${n} budgets peuvent être ajustés` : "1 budget peut être ajusté";
+  $("#budadj-go").textContent = n > 1 ? "Mettre à jour ces budgets ›" : "Mettre à jour ce budget ›";
+  if (!n && opsMode === "bud") showAdj(false);
+}
+function showAdj(on) {
+  const v = $("#view-transactions"); if (v.classList.contains("adj-mode") === on) return;
+  v.classList.toggle("adj-mode", on);
+  if (on) {
+    adjShown = adjList;
+    const accs = state.accounts.filter(a => adjShown.some(x => x.acc === a.id));
+    $("#adj-list").innerHTML = accs.map(a => `<h3 class="sgrp" data-notr>${esc(a.name)}</h3><div class="scard">${adjShown.map((x, i) => x.acc !== a.id ? "" :
+      `<div class="adj-row"><label><input type="checkbox" data-adj="${i}" checked><span><b data-notr>${esc(x.c)}</b><small>Moyenne ${eur(x.avg)} par mois</small></span></label><span class="adj-to"><s>${eur(x.b)}</s><span><input type="number" min="1" step="0.01" inputmode="decimal" data-adjv="${i}" value="${x.to}" aria-label="Nouveau montant pour ${esc(x.c)}"> <span class="cur">€</span></span></span></div>`).join("")}</div>`).join("");
+    applyCur(); adjCount();
+  }
+  RAT_VUE.aller(0);
+}
+const adjPicked = () => [...$("#adj-list").querySelectorAll("[data-adj]:checked")].map(x => ({ ...adjShown[+x.dataset.adj], v: round2(parseFloat($("#adj-list").querySelector(`[data-adjv="${x.dataset.adj}"]`).value)) }));
+function adjCount() {
+  const l = adjPicked(), n = l.length;
+  $("#adj-ok").textContent = n > 1 ? `Mettre à jour ${n} budgets` : n ? "Mettre à jour 1 budget" : "Mettre à jour"; $("#adj-ok").disabled = !n || l.some(x => !(x.v > 0));
+}
+function adjEnd(l) {                                                          // l : budgets à changer ; vide = tout garder
+  l = l.filter(x => state.budgets[x.acc] && state.budgets[x.acc][x.c] > 0);      // budget supprimé entre-temps sur un autre appareil
+  const old = l.map(x => [x.acc, x.c, state.budgets[x.acc][x.c]]), was = state.settings.budAdj;
+  for (const x of l) state.budgets[x.acc][x.c] = x.v;
+  state.settings.budAdj = periodKey(state, today()); showAdj(false); save(); render();
+  toastBack(l.length > 1 ? `${l.length} budgets mis à jour` : l.length ? "Budget mis à jour" : "Budgets gardés", () => {
+    for (const [a, c, v] of old) if (state.budgets[a]) state.budgets[a][c] = v;
+    if (was) state.settings.budAdj = was; else delete state.settings.budAdj;
+    save(); render(); toast("C'est annulé");
+  });
+}
+function openAdj() {                                                          // ouvre l'écran depuis n'importe où (adjTodo().length : nombre de budgets à ajuster)
+  if (document.body.classList.contains("in-settings")) openSettings(false);
+  document.querySelector(".tabs button[data-view=transactions]").click(); setOpsMode("bud"); renderAdj(); if (adjList.length) showAdj(true);
+}
+$("#budadj-go").onclick = () => showAdj(true);
+$("#adj-back").onclick = () => showAdj(false);
+$("#adj-keep").onclick = () => adjEnd([]);
+$("#adj-ok").onclick = () => { const l = adjPicked(); if (l.length && l.every(x => x.v > 0)) adjEnd(l); };
+$("#adj-list").addEventListener("change", adjCount); $("#adj-list").addEventListener("input", adjCount);
 
 /* ===================== Navigation ===================== */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
@@ -1406,6 +1492,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#mascot .m").forEach(i => i.classList.toggle("on", i.dataset.m === b.dataset.view));
   document.body.classList.remove("in-settings");
   if (b.dataset.view === "savings") renderSavings();
+  showAdj(false);
   if (b.dataset.view === "transactions") budgetAlerts();
   renderTotal(); RAT_VUE.aller(0);
 });
@@ -2350,6 +2437,7 @@ function renderRecurring() {
 }
 let opsMode = "ops";
 function setOpsMode(m) {                                                      // Opérations | Récurrentes : même onglet, le compte touché reste sélectionné
+  showAdj(false);
   opsMode = m; $("#view-transactions").classList.toggle("rec-mode", m === "rec"); $("#view-transactions").classList.toggle("bud-mode", m === "bud");
   if (m === "bud") { alertOpen = false; openBud.clear(); openCatDet.clear(); $("#cat-menu").open = false; renderBudgets(); budgetAlerts(); }   // Budgets : tout replié à l'arrivée
   document.querySelectorAll("#ops-mode button").forEach(b => { const on = b.dataset.opsmode === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
@@ -2445,10 +2533,16 @@ function openBudDlg(accId, preCat) {
   // catégories pas encore budgétées pour ce compte + création d'un nouveau budget
   $("#bud-cat").innerHTML = free.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__new">+ Nouveau budget…</option>`;
   const sync = () => { const nw = $("#bud-cat").value === "__new"; $("#bud-new-row").hidden = !nw; $("#bud-new").required = nw; if (nw) setTimeout(() => $("#bud-new").focus(), 50); };
-  $("#bud-cat").onchange = sync;
+  // moyenne déjà dépensée dans la catégorie : un repère, et un toucher pour l'utiliser
+  const m = budgetAverage(state, accId, today()), tip = () => {
+    const v = m.avg[$("#bud-cat").value] || 0, on = m.n > 0 && v > 0; $("#bud-tip").hidden = !on; if (!on) return;
+    $("#bud-tip-t").innerHTML = m.n > 1 ? `En moyenne <b>${eur(v)}</b> par mois sur les ${m.n} derniers mois` : `<b>${eur(v)}</b> le mois dernier`;
+    $("#bud-tip-go").textContent = `Mettre ${budgetRound(v)} €`; $("#bud-tip-go").onclick = () => { $("#bud-amount").value = budgetRound(v); };
+  };
+  $("#bud-cat").onchange = () => { sync(); tip(); };
   $("#bud-new").value = ""; $("#bud-amount").value = "";
   if (preCat && free.includes(preCat)) $("#bud-cat").value = preCat;
-  sync();
+  sync(); tip();
   openDlg(dlgBud); if (free.length) setTimeout(() => $("#bud-amount").focus(), 80);
 }
 $("#bud-cancel").onclick = () => dlgBud.close();
@@ -4313,7 +4407,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
    Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
    L'envoi est fait par .release/notifications/envoi.js. Il ne connaît ni soldes ni budgets (tout est chiffré) :
    seulement la date de la dernière synchronisation, celle de la dernière modification d'un partage et, si la personne
-   demande ce rappel, les jours de ses prochaines dépenses récurrentes (ni nom, ni montant, ni nombre). */
+   demande ces rappels, les jours de ses prochaines dépenses récurrentes (ni nom, ni montant, ni nombre) et le fait qu'un
+   budget peut être ajusté ce mois-ci (ni lequel, ni montant, ni nombre). */
 const PUSH_LS = "rat-push" + (isBeta() ? "-beta" : "");                    // la bêta et la version publique ont chacune leur abonnement
 const PUSH_ASK = PUSH_LS + "-ask";                                         // proposition de la première ouverture : déjà répondue
 const pushGet = () => { try { return JSON.parse(lsGet(PUSH_LS)) || null; } catch (e) { return null; } };
@@ -4323,6 +4418,13 @@ const pushDoc = (m, id) => "projects/" + fbCfg().projectId + "/databases/(defaul
 const pushVu = () => shGet().filter(r => r.vu).map(r => r.sid + "=" + r.vu).sort().join(",");
 const REC_DAYS = 90;                                                         // l'appli ouverte une fois tous les 3 mois suffit à garder les rappels à jour
 const pushRec = p => p.rec ? recurringDays(state, today(), REC_DAYS).join(",") : "";
+// Budgets à ajuster : « période:jour », le message part ce jour-là (le lendemain de la découverte) ; « période:ok » : déjà traité
+function pushBud(p) {
+  if (!p.bud) return "";
+  const k = periodKey(state, today()); if (state.settings.budAdj === k) return k + ":ok";
+  if (!adjTodo().length) return "";
+  return String(p.budSent || "").startsWith(k + ":2") ? p.budSent : k + ":" + addDays(today(), 1);
+}
 // Dernier jour où la personne a elle-même noté une opération (« - » : aucun) : c'est la seule chose qui annule le rappel du soir de ce jour-là.
 function lastEntryDay(state, me) {
   let t = 0; for (const x of state.transactions) if (+x.ts > t && !(x.by && me && x.by !== me)) t = +x.ts;
@@ -4332,7 +4434,7 @@ const pushSaisi = () => lastEntryDay(state, meId());
 let pushKey = null;                                                          // clé publique d'envoi, publiée par le programme d'envoi
 function pushLabel() {
   const p = pushGet(); if (!p || !pushOk() || Notification.permission !== "granted") return "Désactivées";
-  return [p.note === "day" ? "Rappel le soir" : p.note === "week" ? "Rappel le dimanche" : "", p.shared ? "comptes partagés" : "", p.rec ? "dépenses récurrentes" : ""].filter(Boolean).join(" · ") || "Désactivées";
+  return [p.note === "day" ? "Rappel le soir" : p.note === "week" ? "Rappel le dimanche" : "", p.shared ? "comptes partagés" : "", p.rec ? "dépenses récurrentes" : "", p.bud ? "budgets" : ""].filter(Boolean).join(" · ") || "Désactivées";
 }
 async function pushKeyLoad() {
   if (pushKey) return pushKey;
@@ -4344,10 +4446,10 @@ async function pushKeyLoad() {
 async function pushSub() { const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
 async function pushSave(p) {                                                 // appareil + choix : seuls ces champs sont écrits, ceux du programme d'envoi restent
   const m = await fbToken(syncMetaLoad()), sub = await pushSub(); if (!sub) throw new Error("Notifications refusées par l'appareil.");
-  const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), saisi = pushSaisi(), sv = v => ({ stringValue: String(v || "") });
-  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec), saisi: sv(saisi) };
+  const j = sub.toJSON(), vu = pushVu(), rec = pushRec(p), bud = pushBud(p), saisi = pushSaisi(), sv = v => ({ stringValue: String(v || "") });
+  const fields = { endpoint: sv(j.endpoint), p256dh: sv(j.keys.p256dh), auth: sv(j.keys.auth), note: sv(p.note), shared: { booleanValue: !!p.shared }, tz: sv(Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris"), vu: sv(vu), rec: sv(rec), bud: sv(bud), saisi: sv(saisi) };
   await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields }, updateMask: { fieldPaths: Object.keys(fields) } }]);
-  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec, saisi });
+  pushSet({ ...p, uid: m.uid, ep: j.endpoint, vu, recSent: rec, budSent: bud, saisi });
 }
 async function pushDrop() {                                                  // oublie l'abonnement de cet appareil ; le serveur efface les adresses mortes
   pushSet(null); try { const s = pushOk() && await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
@@ -4363,8 +4465,8 @@ async function pushWipe(m) {                                                 // 
 }
 async function pushSeen(m) {                                                 // après une synchronisation : ce qui vient d'être vu n'a plus à être notifié, et les échéances ont pu changer
   const p = pushGet(); if (!p || p.uid !== m.uid) return;
-  const vu = pushVu(), rec = pushRec(p), saisi = pushSaisi(); if (vu === p.vu && rec === (p.recSent || "") && saisi === p.saisi) return;
-  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu }, rec: { stringValue: rec }, saisi: { stringValue: saisi } } }, updateMask: { fieldPaths: ["vu", "rec", "saisi"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec, saisi }); } catch (e) {}
+  const vu = pushVu(), rec = pushRec(p), bud = pushBud(p), saisi = pushSaisi(); if (vu === p.vu && rec === (p.recSent || "") && bud === (p.budSent || "") && saisi === p.saisi) return;
+  try { await shCommit(m, [{ update: { name: pushDoc(m, p.id), fields: { vu: { stringValue: vu }, rec: { stringValue: rec }, bud: { stringValue: bud }, saisi: { stringValue: saisi } } }, updateMask: { fieldPaths: ["vu", "rec", "bud", "saisi"] }, currentDocument: { exists: true } }]); pushSet({ ...pushGet(), vu, recSent: rec, budSent: bud, saisi }); } catch (e) {}
 }
 // À l'ouverture : l'adresse d'envoi peut avoir changé, ou l'autorisation avoir été retirée dans les réglages du téléphone
 async function pushCheck() {
@@ -4386,36 +4488,37 @@ function pushWhyNot() {
 }
 function renderPush(err) {
   const p = pushGet(), on = !!(p && pushOk() && Notification.permission === "granted"), why = err || pushWhyNot() || (pushKey ? "" : "Les notifications ne sont pas encore ouvertes : revenez un peu plus tard.");
-  $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared); $("#nt-rec").checked = !!(on && p.rec);
-  $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = !!why && !on;
+  $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared); $("#nt-rec").checked = !!(on && p.rec); $("#nt-bud").checked = !!(on && p.bud);
+  ntLock(!!why && !on);
   $("#nt-msg").textContent = why; $("#nt-msg").hidden = !why;
 }
+const ntLock = v => { for (const i of ["note", "shared", "rec", "bud"]) $("#nt-" + i).disabled = v; };
 async function pushOpen() {
-  $("#nt-msg").hidden = true; $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = true;
+  $("#nt-msg").hidden = true; ntLock(true);
   let err = ""; if (!pushWhyNot()) try { await pushKeyLoad(); } catch (e) { err = e.message; }
   renderPush(err);
 }
 let pushBusy = false;
-async function pushEnable(note, shared, rec) {
+async function pushEnable(note, shared, rec, bud) {
   if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") throw new Error(pushWhyNot() || "Autorisation non donnée. Vous pourrez la donner dans Réglages › Notifications.");
   if (!await pushSub()) await pushSubscribe(await pushKeyLoad());
-  await pushSave({ id: (pushGet() || {}).id || shGenChars(12), note, shared, rec });
+  const p = pushGet() || {}; await pushSave({ id: p.id || shGenChars(12), budSent: p.budSent, note, shared, rec, bud });
 }
 async function pushChange() {
   if (pushBusy) return; pushBusy = true;
-  const note = $("#nt-note").value, shared = $("#nt-shared").checked, rec = $("#nt-rec").checked; let err = ""; lsSet(PUSH_ASK, "1");
-  $("#nt-note").disabled = $("#nt-shared").disabled = $("#nt-rec").disabled = true;
+  const note = $("#nt-note").value, shared = $("#nt-shared").checked, rec = $("#nt-rec").checked, bud = $("#nt-bud").checked; let err = ""; lsSet(PUSH_ASK, "1");
+  ntLock(true);
   try {
-    if (!note && !shared && !rec) { await pushOff(); toast("Notifications désactivées"); }
+    if (!note && !shared && !rec && !bud) { await pushOff(); toast("Notifications désactivées"); }
     else {
-      await pushEnable(note, shared, rec); toast("C'est enregistré");
+      await pushEnable(note, shared, rec, bud); toast("C'est enregistré");
     }
   } catch (e) { err = e.message; }
   pushBusy = false; renderPush(err); renderHome();
 }
-$("#nt-note").onchange = $("#nt-shared").onchange = $("#nt-rec").onchange = pushChange;
+$("#nt-note").onchange = $("#nt-shared").onchange = $("#nt-rec").onchange = $("#nt-bud").onchange = pushChange;
 setTimeout(pushCheck, 5000);
-/* Première ouverture : les trois notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :
+/* Première ouverture : les quatre notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :
    rien ne peut être activé sans toucher « Activer ». Une seule fois par appareil, jamais après un choix fait dans les Réglages. */
 const dlgNt = $("#dlg-notif"), ntClose = dlgNt.close;
 dlgNt.close = () => { lsSet(PUSH_ASK, "1"); ntClose(); };
@@ -4432,7 +4535,7 @@ async function pushAsk() {
 $("#nt-later").onclick = () => { dlgNt.close(); toast("Vous pourrez les activer dans Réglages › Notifications"); };
 $("#nt-go").onclick = async () => {
   const ok = $("#nt-go"); if (pushBusy) return; pushBusy = ok.disabled = true;
-  try { await pushEnable("day", true, true); dlgNt.close(); toast("Notifications activées"); }
+  try { await pushEnable("day", true, true, true); dlgNt.close(); toast("Notifications activées"); }
   catch (e) { dlgNt.close(); toast(e.message); }
   pushBusy = ok.disabled = false; renderHome();
 };
@@ -4440,6 +4543,6 @@ setTimeout(pushAsk, 6000);
 
 }
 
-if (typeof module !== "undefined") module.exports = { recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, payDay, schedule, fixPending, dropPending, materialize, nextOccurrence, lowPoint, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+if (typeof module !== "undefined") module.exports = { budgetAverage, budgetAdvice, recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, payDay, schedule, fixPending, dropPending, materialize, nextOccurrence, lowPoint, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
 
