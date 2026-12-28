@@ -526,6 +526,8 @@
   setInterval(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 58000) spQuiet(); }, 5000);
   function spWake() { setTimeout(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 4000) spQuiet(); }, 60); }
   document.addEventListener("visibilitychange", spWake); $("#tl-split").addEventListener("toggle", spWake); window.addEventListener("online", spWake);
+  function spReste() { if (spDirty()) spSoon(3000); }                          // dépenses notées sans réseau : envoyées dès son retour, même si l'outil est fermé
+  window.addEventListener("online", spReste); setTimeout(spReste, 5000);
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.tabs [data-view="tools"]')) spWake(); });
 
   function spHead() {

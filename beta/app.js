@@ -281,8 +281,8 @@ function forecast(state, accId, key, today) {
 
 /* ---- Import CSV ---- */
 function parseAmount(s) {
-  let v = String(s).trim().replace(/[€\s ]/g, "");
-  if (v.includes(",") && v.includes(".")) v = v.replace(/\./g, "").replace(",", ".");
+  let v = String(s).trim().replace(/[€\s ]/g, "").replace(/[−–]/g, "-");
+  if (v.includes(",") && v.includes(".")) v = v.lastIndexOf(".") > v.lastIndexOf(",") ? v.replace(/,/g, "") : v.replace(/\./g, "").replace(",", ".");      // « 1.234,56 » ou « 1,234.56 » : le dernier signe est celui des centimes
   else v = v.replace(",", ".");
   const n = parseFloat(v);
   return isNaN(n) ? null : n;
@@ -294,6 +294,7 @@ function parseDate(s) {
   m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
   if (m) {
     const y = m[3].length === 2 ? "20" + m[3] : m[3];
+    if (+m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > daysIn(+y, +m[2])) return null;      // « 12/28/2026 » : pas une date française
     return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   return null;
@@ -815,7 +816,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122801";
+const APP_VERSION = "0.26122903";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -899,7 +900,11 @@ function fitTotal() {
 }
 new MutationObserver(fitTotal).observe($("#total"), { childList: true });
 
+let nowKey;            // période en cours au dernier affichage
 function renderPeriodBar() {
+  const k = periodKey(state, today());
+  if (viewKey === nowKey && k !== nowKey) viewKey = k;                          // l'appli est restée ouverte jusqu'à la période suivante : on suit. Une autre période choisie à la main reste affichée
+  nowKey = k;
   const [s, e] = periodRange(state, viewKey);
   $("#p-label").textContent = periodLabel(viewKey);
   $("#p-range").textContent = `du ${fmtDate(s)} au ${fmtDate(e)}`;
@@ -2114,6 +2119,13 @@ $("#vir-delete").onclick = () => {
 /* ===================== Comptes ===================== */
 const dlgAcc = $("#dlg-acc"), formAcc = $("#form-acc");
 let editingAcc = null;
+/* Une synchronisation remplace les données par de nouveaux objets : la fenêtre restée ouverte doit suivre le sien, sinon « Enregistrer » écrirait dans l'ancien et la modification serait perdue. */
+function reprendre() {
+  const de = (l, x) => x && l.find(y => y.id === x.id) || x;
+  editingAcc = de(state.accounts, editingAcc); projAcc = de(state.accounts, projAcc);
+  editingTx = de(state.transactions, editingTx); editingVir = de(state.transactions, editingVir);
+  editingRec = de(state.recurring, editingRec); editingVirRec = de(state.recurring, editingVirRec);
+}
 const syncGoalRow = () => {};
 formAcc.kind.addEventListener("change", syncGoalRow);
 formAcc.kind.addEventListener("change", () => {                                   // argent liquide : le nom est proposé, et retiré si on change d'avis
@@ -2758,6 +2770,7 @@ $("#in-csv").onchange = async e => {
   const rows = parseCSV(text);
   if (!rows.length) return showCsvHelp("Aucune ligne reconnue. Voici le début du fichier (chiffres masqués) : envoyez-le à Claude pour adapter la lecture.", csvPreview(text));
   const secs = rows.sections.filter(s => s.rows.length);
+  if (!state.accounts.length && !(secs.length && secs.every(s => s.ref))) return toast("Créez d'abord un compte");
   const targets = [];                                                           // { rows, accId }
   const kindOf = t => /livret|ldd|epargne|épargne|pel\b/i.test(t) ? "epargne" : "courant";
   const names = () => state.accounts.map(a => "• " + a.name).join("\n");
@@ -3162,7 +3175,7 @@ async function syncNow(first) {
         const a = adoptRemote(rem.payload); state = a.state; m = { ...m, stamps: a.stamps, dels: a.dels, snap: a.snap }; viewKey = periodKey(state, today()); push = !!rem.legacy;
       } else {
         const r = rem.payload ? mergeSync(state, m, rem.payload) : { state, meta: m, localChanged: false, remoteChanged: true };
-        m = r.meta; if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+        m = r.meta; if (r.localChanged) { state = normalize(r.state); reprendre(); }
         push = r.remoteChanged || !rem.payload || !!rem.legacy;
         if (rem.payload && dropEmptyTwins(state, Date.now())) { stampSync(m, state, Date.now()); push = true; }   // copies vides : supprimées partout
       }
@@ -3875,7 +3888,7 @@ async function shareSyncOne(m, rec) {
     const rem = await fsRead(m, root, key);
     stampSync(meta, state, Date.now());      // saisies faites pendant la lecture
     const r = shareApply(state, meta, rec.acc, rem.payload, Date.now());
-    if (r.localChanged) { state = normalize(r.state); viewKey = periodKey(state, today()); }
+    if (r.localChanged) { state = normalize(r.state); reprendre(); }
     syncMetaSave(r.meta); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     rec.vu = rem.updateTime || "";                                              // dernière version du partage vue ici : inutile de la notifier
     if (r.remoteChanged || !rem.payload) { try { await fsWrite(m, r.payload, rem, root, key); } catch (e) { if (e.conflict) continue; throw e; } }
@@ -4349,13 +4362,15 @@ if (!hadStored && window.indexedDB) {
 copieDuJour();
 let shownDay = today();
 // rafraîchit à la réouverture de l'appli (nouveau jour, échéances dépassées)
-document.addEventListener("visibilitychange", () => {
+const nouveauJour = () => {
   if (document.visibilityState === "visible") {
     const made = fixPending(state, today()) + materialize(state, today()), newDay = shownDay !== today(); shownDay = today();
     if (made) save(); if (made || newDay) render(); if (newDay) copieDuJour();                              // nouveau jour : ce qui était « à venir » peut être arrivé
     renderNotifs();
   }
-});
+};
+document.addEventListener("visibilitychange", nouveauJour);
+setInterval(() => { if (shownDay !== today()) nouveauJour(); }, 60000);          // minuit passé avec l'appli à l'écran
 
 /* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
 {
