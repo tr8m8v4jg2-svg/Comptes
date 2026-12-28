@@ -28,6 +28,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <!-- Tous les programmes sont demandés en même temps : sinon Chrome les attend un par un, et l'ouverture est lente -->
+<link rel="preload" as="image" href="mascot-accueil.png">
 <link rel="preload" as="script" href="portrait.js">
 <link rel="preload" as="script" href="i18n.js">
 <link rel="preload" as="script" href="content.js">
@@ -86,19 +87,25 @@ function boucle(){tic=0;if(!visible)return;if(pose<Math.min(N,Math.floor(but*N+.
 function pousser(){if(!tic)boucle()}
 function avance(v){if(v>but){but=v;pousser()}}
 function cacher(){if(!visible)return;visible=false;clearTimeout(tic);clearTimeout(lent);tic=0;E.classList.add("parti");setTimeout(function(){if(!visible)E.hidden=true},200)}
-function finir(){if(fini||garde||!visible)return;fini=true;clearTimeout(lent);L.hidden=true;but=1;
+function finir(){if(fini||garde||attente||!images||!visible)return;fini=true;clearTimeout(lent);L.hidden=true;but=1;
 if(Date.now()-t0<VU){visible=false;clearTimeout(tic);tic=0;E.hidden=true;return}        /* le rat n'est pas encore apparu : l'appli s'ouvre tout de suite */
 clearTimeout(tic);tic=0;boucle()}
 function probleme(t){if(!visible||fini)return;M.textContent=t;L.hidden=false}
 function montrer(){clearTimeout(tic);clearTimeout(lent);tic=0;T.textContent="";P.textContent="0 %";L.hidden=true;but=pose=tombe=0;fini=false;visible=true;t0=Date.now();E.classList.remove("parti");E.hidden=false;
 lent=setTimeout(function(){probleme("La connexion est lente.")},LENT)}
+/* le rat de l'en-tête et ceux des onglets : prêts avant de montrer l'accueil (4 s au plus) ; une image manquée est redemandée */
+var images=0;
+function rats(){var l=[].slice.call(document.querySelectorAll("#mascot img")),n=l.length,pret=function(){if(!images){images=1;finir()}};if(!n)return pret();setTimeout(pret,4000);
+l.forEach(function(i){var src=i.getAttribute("src"),k=0,vu=0,ok=function(){if(!vu){vu=1;if(!--n)pret()}},voir=function(){if(!i.naturalWidth)return rate();if(i.decode)i.decode().then(ok,ok);else ok()},
+rate=function(){if(k<4)setTimeout(function(){i.src=src+"?"+k},[300,1500,5000,15000][k++])};
+i.addEventListener("load",voir);i.addEventListener("error",rate);window.addEventListener("online",function(){if(i.complete&&!i.naturalWidth){k=0;rate()}});if(i.complete)voir()})}
 function garder(){garde=1;setTimeout(function(){garde=0;finir()},8000)}
 function recu(u){var n=String(u).split(/[?#]/)[0].split("/").pop();if(KO[n]&&!recus[n]){recus[n]=1;var s=0;for(var j in recus)s+=KO[j];avance(.05+.85*s/total)}}
 document.getElementById("ch-re").onclick=function(){location.reload()};
 montrer();avance(.05);
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){recu(e.name)})}).observe({type:"resource",buffered:true})}catch(_){}
 document.addEventListener("load",function(e){if(e.target.tagName==="SCRIPT"&&e.target.src)recu(e.target.src)},true);
-document.addEventListener("DOMContentLoaded",function(){if(!window.RAT_PRET)probleme("Rat d'Or n'a pas pu se charger. Vérifiez votre connexion internet.");else if(!attente)finir()});
+document.addEventListener("DOMContentLoaded",function(){if(!window.RAT_PRET)probleme("Rat d'Or n'a pas pu se charger. Vérifiez votre connexion internet.");else rats()});
 if(window.RAT_REDIR)garder();
 return{
 avance:function(v){if(attente)avance(v)},
