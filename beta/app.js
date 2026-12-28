@@ -3199,7 +3199,7 @@ function gateInit() {
   $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : gone ? "Votre compte en ligne a été supprimé, mais les données de cet appareil sont toujours là. Pour les ouvrir, créez de nouveau un compte avec la même adresse." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
   $("#gate-create").hidden = linked;
 }
-function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); if (window.RAT_BETA) RAT_BETA(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); if (window.RAT_BETA) RAT_BETA(); pingSoon(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
 async function gateSubmit(create) {
   const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
   if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe
@@ -4264,7 +4264,9 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 /* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
+let pinging = false;
 async function visitPing() {
+  if (pinging || document.visibilityState !== "visible") return; pinging = true;
   try {
     if (isBeta() || gated || !fbReady()) return;
     const m0 = syncMetaLoad(); if (!m0 || !m0.refresh && !m0.idToken) return;
@@ -4277,9 +4279,13 @@ async function visitPing() {
       body: JSON.stringify({ writes: [{ transform: { document: doc, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } }] })
     });
     if (r.ok) lsSet("rat-ping", day);
-  } catch (e) {}
+  } catch (e) {} finally { pinging = false; }
 }
-setTimeout(visitPing, 6000);
+// À l'ouverture, mais aussi après le mot de passe (gateOpen), au retour dans l'appli restée ouverte (souvent un autre jour) et au retour du réseau
+const pingSoon = () => setTimeout(visitPing, 2000);
+setTimeout(visitPing, 6000);                                                 // second essai ; les essais automatiques s'accrochent à cette ligne
+pingSoon(); window.addEventListener("online", pingSoon);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pingSoon(); });
 
 /* ===================== Notifications =====================
    Chaque appareil qui les active enregistre son adresse d'envoi dans users/{uid}/push/{appareil}, avec ses choix.
