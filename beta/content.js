@@ -25,7 +25,7 @@ window.RAT_CONTENT.fr = {
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
       ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix, le jour de votre dernière saisie (pour ne pas vous rappeler de noter ce qui l'est déjà) et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant). Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
-      ["💾 Vos sauvegardes, vos règles", "Vous pouvez exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
+      ["💾 Vos sauvegardes, vos règles", "L'appli garde sur votre appareil une copie de chacun de vos 7 derniers jours d'utilisation. Vous pouvez aussi exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
     host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse.",
@@ -88,14 +88,14 @@ window.RAT_CONTENT.fr = {
     { i: "📥", v: "import-export-6", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
-      "L'appli garde aussi <b>une copie automatique par jour pendant 7 jours</b> sur l'appareil, restaurable en un geste.",
+      "<b>Sauvegarde automatique</b> : chaque jour où vous l'ouvrez, l'appli fait une copie sur l'appareil, sans rien vous demander. Elle garde les 7 dernières. Pour revenir en arrière : Réglages › Sauvegardes &amp; fichiers, choisissez le jour, puis « Restaurer cette copie ».",
       "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes &amp; fichiers)."] },
     { i: "☁️", v: "synchronisation-6", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
       "« Synchroniser maintenant » force une mise à jour ; « Se déconnecter » retire les données de l'appareil (elles restent dans votre compte).",
       "<b>Après 6 mois sans connexion</b>, le compte est supprimé du serveur. Un e-mail vous prévient chaque semaine pendant le dernier mois : il suffit d'ouvrir l'appli et de vous connecter pour le garder.",
-      "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
+      "<b>Supprimer votre compte</b> : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil ; pour les rouvrir ensuite, il faut recréer un compte avec la même adresse.",
       "L'appli reste utilisable sans internet : tout se synchronise au retour du réseau."] },
     { i: "🔒", v: "securite-6", t: "Sécurité", p: [
       "<b>Verrouillage</b> : Réglages › Sécurité › Verrouillage. Choisissez la sécurité de l'appareil (visage, empreinte ou code), ou un code à 4-8 chiffres propre à l'appli.",

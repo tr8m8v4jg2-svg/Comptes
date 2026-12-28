@@ -59,7 +59,7 @@ try{var m0=JSON.parse(localStorage.getItem("rat-sync")||"null");if(!sessionStora
 function chk(){try{if(sessionStorage.getItem("rat-nobeta")||document.documentElement.classList.contains("gated"))return;var m=JSON.parse(localStorage.getItem("rat-sync")||"null"),e=m&&m.email?String(m.email).trim().toLowerCase():"";if(!e||e===last||!window.crypto||!crypto.subtle)return;last=e;
 crypto.subtle.digest("SHA-256",new TextEncoder().encode(e)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("");if(x==="07feddc7bc5809e14885ccb7edf356508c655f4bb90399a1b31a938d6ccf02ff"){try{localStorage.setItem("rat-dev-mail",e)}catch(_){}window.RAT_REDIR=1;window.RAT_CHARGE&&RAT_CHARGE.garde();location.replace("beta/")}})}catch(_){}}
 window.RAT_BETA=chk;setTimeout(chk,0);setInterval(chk,3000);document.addEventListener("visibilitychange",chk)}catch(_){}})();</script>
-<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");var _g=!(_s&&_s.uid)&&localStorage.getItem("rat-gone");if(localStorage.getItem("rat-stay")==="0"||!_g&&(!(_s&&_s.uid)||!localStorage.getItem("rat-dek")))document.documentElement.classList.add("gated")}catch(e){}</script>
+<script>try{if(localStorage.getItem("rat-lock"))document.documentElement.classList.add("locked");var _s=JSON.parse(localStorage.getItem("rat-sync")||"null");if(localStorage.getItem("rat-stay")==="0"||!(_s&&_s.uid)||!localStorage.getItem("rat-dek"))document.documentElement.classList.add("gated")}catch(e){}</script>
 </head>
 <body>
 <div id="charge" role="status" aria-label="Chargement de Rat d'Or">
@@ -195,11 +195,6 @@ garde:garder
       <div class="seg2" id="trend-mode"><button type="button" data-mode="year">Année</button><button type="button" data-mode="month">Mois</button></div>
       <div id="trend-chart" class="panel"></div></div>
     </details>
-    <details id="backup-banner" class="fold" hidden>
-      <summary><span>💾 Sauvegarde</span><small>1 rappel</small></summary>
-      <div class="fold-body"><p id="backup-msg"></p>
-      <div class="row"><button class="btn" id="bk-now" type="button">Sauvegarder</button><button class="btn ghost" id="bk-later" type="button">Plus tard</button></div></div>
-    </details>
   </section>
 
   <!-- Transactions -->
@@ -266,7 +261,7 @@ garde:garder
     <div class="spane" data-pane="compte" hidden>
 <span class="state" id="acct-state" hidden></span>
     <div id="acct-off">
-      <h3 class="sgrp" style="margin-top:0">Connexion <span class="ib" role="button" tabindex="0" data-ib="login" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-login" hidden>Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout. L'appli reste utilisable sans compte.</span>
+      <h3 class="sgrp" style="margin-top:0">Connexion <span class="ib" role="button" tabindex="0" data-ib="login" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-login" hidden>Connectez-vous avec la même adresse e-mail et le même mot de passe sur chaque appareil (téléphone, tablette…) : vous retrouvez les mêmes comptes partout.</span>
       <div class="panel" id="acct-gone" style="margin-bottom:12px" hidden><p style="margin:0"><b>Votre compte en ligne a été supprimé.</b><br><span class="muted small">Les données de cet appareil sont toujours là. Pour les synchroniser de nouveau, touchez « Créer un compte » avec la même adresse : <b id="acct-gone-mail" data-notr></b></span></p></div>
       <p class="muted small" id="acct-na" hidden>La synchronisation n'est pas encore activée dans cette version.</p>
       <form id="acct-form">
@@ -411,7 +406,7 @@ garde:garder
     <div class="spane" data-pane="stockage" hidden>
     <div class="panel" id="backup-info"></div>
       <h3 class="sgrp">Copies automatiques</h3>
-      <div class="scard"><label class="vrow"><span><b>Copie <span class="ib" role="button" tabindex="0" data-ib="snap" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="auto-snaps" class="vsel"></select><span class="ibx" id="ib-snap" hidden>Une copie est faite chaque jour et gardée 7 jours.</span></label>
+      <div class="scard"><label class="vrow"><span><b>Copie <span class="ib" role="button" tabindex="0" data-ib="snap" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="auto-snaps" class="vsel"></select><span class="ibx" id="ib-snap" hidden>L'appli fait une copie chaque jour où vous l'ouvrez, sans rien vous demander. « Restaurer » remplace vos données actuelles par celles du jour choisi.</span></label>
         <button type="button" class="srow" id="btn-restore-snap"><span><b>Restaurer cette copie</b></span></button></div>
       <h3 class="sgrp">Fichier de sauvegarde <span class="ib" role="button" tabindex="0" data-ib="file" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-file" hidden>« Enregistrer » crée un fichier <code>rat-dor-….json</code>, à garder à l'abri. « Restaurer » vous demande ce fichier.</span>
       <div class="scard">
@@ -425,14 +420,14 @@ garde:garder
           <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
         </div></div>
     <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
-      <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Avec un compte, elles sont aussi synchronisées, chiffrées, entre vos appareils.</p>
-      <p class="muted small">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est gardée chaque jour pendant 7 jours.</p>
+      <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Elles sont aussi synchronisées, chiffrées, entre vos appareils.</p>
+      <p class="muted small">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est faite chaque jour où vous ouvrez l'appli. Les 7 dernières sont gardées.</p>
       <ol class="steps">
         <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (voir « Installer l'appli » dans le Tutoriel).</li>
-        <li>Pour une sauvegarde en fichier : touchez <b>« Enregistrer une sauvegarde »</b>, puis choisissez où la garder (un dossier de l'appareil ou votre espace en ligne).</li>
+        <li>Si vous voulez aussi un fichier : touchez <b>« Enregistrer une sauvegarde »</b>, puis choisissez où la garder (un dossier de l'appareil ou votre espace en ligne).</li>
         <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
       </ol>
-      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données du navigateur efface les données de l'appli. Gardez toujours une sauvegarde (compte ou fichier).</p>
+      <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données du navigateur efface les données de l'appli. Elles reviennent quand vous vous reconnectez à votre compte.</p>
     </div></details>
       <h3 class="sgrp">Zone sensible</h3>
       <div class="scard"><button type="button" class="srow red" id="btn-reset"><span><b>Effacer toutes les données</b><small>Une confirmation est demandée</small></span></button></div>
@@ -838,7 +833,7 @@ garde:garder
     <p class="muted small">Le compte <b id="del-mail" data-notr></b> et ses données en ligne seront supprimés définitivement. Personne ne pourra les récupérer.</p>
     <p class="muted small">Vos comptes partagés ne le seront plus : l'autre personne en garde une copie.</p>
     <label class="field">Mot de passe<input id="del-pass" type="password" autocomplete="current-password" style="max-width:none;width:100%"></label>
-    <label class="tgrow" style="display:flex;padding:0;margin-bottom:8px;border:0"><span><b>Vider aussi cet appareil</b><small>Sinon, vos données restent ici, sans synchronisation</small></span><input type="checkbox" class="tg" id="del-wipe"></label>
+    <label class="tgrow" style="display:flex;padding:0;margin-bottom:8px;border:0"><span><b>Vider aussi cet appareil</b><small>Sinon, vos données y restent. Pour les rouvrir, il faudra recréer un compte avec la même adresse.</small></span><input type="checkbox" class="tg" id="del-wipe"></label>
     <p class="muted small" id="del-msg" style="margin:0"></p>
     <div class="actions"><button type="button" class="btn ghost" id="del-cancel">Annuler</button><button type="submit" class="btn danger" id="del-ok">Supprimer</button></div>
   </form>

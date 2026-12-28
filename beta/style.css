@@ -452,10 +452,6 @@ html.i18n-pending body{visibility:hidden}
 .fold>summary small{margin-left:auto;color:var(--muted);font-weight:400;font-size:12px}
 .fold-body{padding:0 12px 12px}
 .fold-body .panel{box-shadow:none}
-#backup-banner{background:#fff6e0;border-color:#f0d58c;color:#5a4300}
-@media (prefers-color-scheme:dark){#backup-banner{background:#3a3016;border-color:#6b5a1e;color:#f6e3a8}}
-#backup-banner .fold-body p{margin:0 0 8px;font-size:14px;line-height:1.4}
-#backup-banner .row{display:flex;gap:8px}
 .acc-actions{display:flex;flex-wrap:wrap;gap:8px}.acc-actions .btn{flex:0 1 auto;padding:10px 12px;font-size:14px}
 .hero{cursor:pointer}
 .hero .h-who{display:inline-block;background:rgba(255,255,255,.18);border-radius:12px;padding:3px 10px;font-size:13px;margin:0 0 10px}
