@@ -143,13 +143,42 @@ function fixPending(state, today) {
 }
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
 const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et compte dans les budgets
-function dropPending(state, recId, today) {            // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
+/* `v` (facultatif) : nouvelles valeurs, si elle est modifiée. Une échéance pas encore arrivée peut alors être avancée à un jour déjà passé : elle doit être créée à ce jour-là. */
+const dueOf = t => t.id.slice(t.recurId.length + 1, t.recurId.length + 11);      // jour prévu, lu dans l'identifiant d'une opération créée par une récurrente
+const near = (freq, due) => addDays(due, freq === "weekly" ? -4 : -8);           // au-delà de 7 jours avant (3 pour une hebdomadaire), ce n'est plus la même échéance avancée
+function periodEve(freq, due) {                        // veille du mois, de la semaine ou de l'année de cette échéance
+  if (freq === "weekly") return addDays(due, -((new Date(due + "T12:00:00").getDay() + 6) % 7) - 1);
+  return addDays(due.slice(0, freq === "yearly" ? 4 : 7) + (freq === "yearly" ? "-01-01" : "-01"), -1);
+}
+function dropPending(state, recId, today, v) {         // récurrent modifié ou supprimé : on retire ses opérations pas encore arrivées
   const r = state.recurring.find(x => x.id === recId);
   const passee = t => { const due = t.id.startsWith(recId + ":") && t.id.slice(recId.length + 1, recId.length + 11); return !!(r && due) && payDay(state, r, due) <= today; };      // échéance passée, reportée à la main : elle reste
   state.transactions = state.transactions.filter(t => !(t.recurId === recId && t.date > today) || passee(t));
-  if (!r || !r.lastDone) return;
-  const wait = occurrences(r, addDays(today, -MAX_SHIFT), today).find(d => payDay(state, r, d) > today);      // prévue un jour sans prélèvement, pas encore arrivée : à recréer aussi
-  const last = wait ? addDays(wait, -1) : today; if (r.lastDone > last) r.lastDone = last;
+  if (!r) return;
+  const kept = new Set(state.transactions.filter(t => t.recurId === recId && t.id.startsWith(recId + ":")).map(dueOf));
+  const all = occurrences(r, addDays(today, -800), addDays(today, 800)), i = all.findIndex(d => payDay(state, r, d) > today && !kept.has(d)), next = all[i], prev = i > 0 ? all[i - 1] : "";      // prochaine échéance pas encore arrivée, et la dernière arrivée
+  let last = today;
+  if (next) {
+    const eve = periodEve(v ? v.freq : r.freq, next), n = near(r.freq, next);
+    last = !v || v.freq === r.freq ? (eve < n ? eve : n) : eve; if (last < prev) last = prev;      // rien avant la dernière arrivée : jamais deux fois la même échéance
+    if (v && v.freq !== "weekly" && v.start === r.start && v.start <= next && v.start.slice(0, 7) === next.slice(0, 7)) {      // première échéance avancée sans toucher à « À partir du » : le début suit
+      const [y, m] = next.split("-").map(Number), d = `${next.slice(0, 7)}-${pad(Math.min(v.day, daysIn(y, m)))}`;
+      if (d < v.start && d > last && d <= today) v.start = d;
+    }
+  }
+  if (r.lastDone && r.lastDone > last) r.lastDone = last;
+}
+/* Avant la version 0.26122918, une échéance avancée à un jour déjà passé disparaissait. Trace laissée : l'échéance retirée (`dels`) est plus tard que `lastDone`.
+   Renvoie le jour à créer, ou null. La récurrente n'est pas touchée : l'opération garde sa date de modification (voir stampSync). */
+function lostDue(state, r, today, dels) {
+  if (!dels || !r.lastDone || r.lastDone > today || r.lastDone < addDays(today, -35)) return null;
+  const gone = Object.keys(dels).filter(k => k.startsWith("t:" + r.id + ":")).map(k => k.slice(r.id.length + 3, r.id.length + 13)), next = gone.filter(d => d > r.lastDone).sort()[0];
+  if (!next) return null;
+  const lo = near(r.freq, next), start = r.freq !== "weekly" && r.start <= next && r.start.slice(0, 7) === next.slice(0, 7) ? next.slice(0, 8) + "01" : r.start;
+  const d = occurrences({ ...r, start, day: r.day || +r.start.slice(8) }, addDays(lo, 1), r.lastDone).pop();
+  if (!d || payDay(state, r, d) > today || gone.some(x => x > lo && x < next)) return null;
+  const same = t => t.account === r.account && t.amount === r.amount && t.date >= addDays(d, -3) && t.date <= addDays(d, MAX_SHIFT);      // déjà ressaisie à la main
+  return state.transactions.some(t => same(t) || (t.recurId === r.id && t.id.startsWith(r.id + ":") && dueOf(t) > lo)) ? null : d;
 }
 const recAvant = new WeakMap();                          // récurrente → son empreinte avant que l'appli n'avance seule sa dernière échéance (voir stampSync)
 function materialize(state, today, dels) {             // `dels` (facultatif) : suppressions connues, pour ne pas recréer une échéance supprimée sur un autre appareil
@@ -157,13 +186,14 @@ function materialize(state, today, dels) {             // `dels` (facultatif) : 
   const limit = addDays(today, AHEAD_DAYS);
   for (const r of state.recurring) {
     const due = schedule(state, r, r.start, limit, r.lastDone), had = new Set(due.length ? state.transactions.filter(t => t.recurId === r.id).map(t => t.id) : []);
-    for (const { due: id, date: d } of due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
+    const lost = lostDue(state, r, today, dels);
+    for (const { due: id, date: d } of lost ? [{ due: lost, date: payDay(state, r, lost) }, ...due] : due) {          // identifiants déterministes : deux appareils créent la même opération, la synchro n'en garde qu'une
       const k = r.id + ":" + id; if (had.has(k) || had.has(k + ":a")) continue;      // déjà là : jamais deux fois la même échéance
       if (dels && (dels["t:" + k] || dels["t:" + k + ":a"])) continue;
       if (r.to) {                                                                // virement récurrent : deux lignes liées
         const transferId = k + ":v", base = { date: d, label: r.label, category: realCat(r.category) ? r.category : TRANSFER, transferId, recurId: r.id, ...(r.projId ? { projId: r.projId } : {}) };
         state.transactions.push({ ...base, id: k + ":a", account: r.account, amount: -Math.abs(r.amount) }, { ...base, id: k + ":b", account: r.to, amount: Math.abs(r.amount) });
-      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}), ...(id === due[0].due ? r.first : {}) });      // « first » : note et ticket saisis à la création, pour la première échéance
+      } else state.transactions.push({ id: k, date: d, label: r.label, account: r.account, category: r.category, amount: r.amount, recurId: r.id, ...(r.payee ? { payee: r.payee } : {}), ...(r.inBudget ? { inBudget: true } : {}), ...(due.length && id === due[0].due ? r.first : {}) });      // « first » : note et ticket saisis à la création, pour la première échéance
       n++;
     }
     if (due.length) { recAvant.set(r, entHash(r)); r.lastDone = due[due.length - 1].due; delete r.first; }
@@ -837,7 +867,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122917";
+const APP_VERSION = "0.26122918";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2102,7 +2132,7 @@ formVir.onsubmit = e => {
     const v = { label: f.label.value.trim() || "Virement", account: f.from.value, to: f.to.value, category: f.cat.value || TRANSFER, amount: -amt, freq: f.freq.value,
       day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null, ...(projId ? { projId } : {}) };
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); delete editingVirRec.projId; Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    if (editingVirRec) { dropPending(state, editingVirRec.id, today(), v); delete editingVirRec.projId; Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${pl(n, "virement créé", "virements créés")}` : "Virement récurrent enregistré");
   }
@@ -2125,7 +2155,7 @@ function saveVirExt(f, amt) {                                                   
     const v = { label, account: f.from.value, category, amount: -amt, payee, freq: f.freq.value,
       day: Math.min(31, Math.max(1, parseInt(f.date.value.slice(8), 10) || 1)), start: f.date.value, end: f.end.value || null };
     if (v.end && v.end < v.start) return toast("La date de fin précède le début");
-    if (editingVirRec) { dropPending(state, editingVirRec.id, today()); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
+    if (editingVirRec) { dropPending(state, editingVirRec.id, today(), v); Object.assign(editingVirRec, v); } else state.recurring.push({ id: uid(), ...v, lastDone: null });
     const n = materialize(state, today());
     save(); render(); dlgVir.close(); return toast(n ? `Enregistré · ${pl(n, "virement créé", "virements créés")}` : "Virement récurrent enregistré");
   }
@@ -2578,7 +2608,7 @@ formRec.onsubmit = e => {
   };
   if (v.end && v.end < v.start) return toast("La date de fin précède le début");
   txInBud(v, f, f.type.value);
-  if (editingRec) { dropPending(state, editingRec.id, today()); Object.assign(editingRec, v); if (!v.inBudget) delete editingRec.inBudget; }
+  if (editingRec) { dropPending(state, editingRec.id, today(), v); Object.assign(editingRec, v); if (!v.inBudget) delete editingRec.inBudget; }
   else state.recurring.push({ id: uid(), ...v, lastDone: null });
   const n = materialize(state, today());
   save(); render(); dlgRec.close(); toast(n ? `Enregistré · ${pl(n, "échéance créée", "échéances créées")}` : "Enregistré");
