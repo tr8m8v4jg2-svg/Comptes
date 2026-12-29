@@ -312,7 +312,7 @@ function forecast(state, accId, key, today) {
   return {
     incA: round2(incA), incF: round2(incF), inc: round2(inc),
     outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
-    reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
+    outF: round2(outF), reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
   };
 }
 
@@ -870,7 +870,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122922";
+const APP_VERSION = "0.26123001";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1023,6 +1023,120 @@ function avenirHtml(a, f) {
   const end = accountBalance(state, a.id), d = round2(end - cur);
   return `<div class="fc-line avenir"><span>Solde à venir <small>${n} opération${n > 1 ? "s" : ""} · ${d > 0 ? "+" : ""}${eur(d)}</small></span><b class="${end < 0 ? "neg" : ""}">${eur(end)}</b></div>`;
 }
+/* ---- Lignes du détail d'un compte (Réglages › Affichage › Détail des comptes) ----
+   state.settings.detail = lignes cochées ; absent = DET_DEF. L'ordre à l'écran est celui de DET_ORD. */
+const DET_DEF = ["left", "perday", "next", "end"];
+const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "cansave", "low", "end"];
+const DET_NAMES = { start: "Solde en début de période", avenir: "Solde à venir", low: "Solde le plus bas prévu", end: "Solde prévu fin de période", inc: "Entrées d'argent", nextin: "Prochaine entrée d'argent", saved: "Mis de côté", cansave: "Épargne possible",
+  plan: "Dépenses prévues", paid: "Déjà payé", cmp: "Par rapport au mois dernier", left: "Reste à dépenser", perday: "À dépenser par jour", big: "Plus grosse dépense", rec: "Dépenses récurrentes", recleft: "Récurrentes restant à payer", next: "Prochaine dépense prévue" };
+const DET_GROUPS = [["Soldes", ["start", "avenir", "low", "end"]], ["Argent qui entre", ["inc", "nextin"]], ["Épargne", ["cansave", "saved"]], ["Dépenses", ["plan", "paid", "cmp", "left", "perday", "big"]], ["Dépenses récurrentes", ["rec", "recleft", "next"]]];
+const DET_HELP = {
+  start: "Le solde du compte la veille du premier jour de la période.",
+  avenir: "Le solde une fois passées les opérations déjà enregistrées mais datées plus tard.",
+  low: "Le moment le plus serré d'ici la fin de la période, avec sa date, d'après les opérations et les récurrentes déjà prévues.",
+  end: "Le solde attendu le dernier jour, si vous dépensez tout ce qui est prévu.",
+  inc: "Tout l'argent qui entre pendant la période : salaire, aides, remboursements. Les virements entre vos comptes ne sont pas comptés.",
+  nextin: "Son montant, son nom et sa date.",
+  saved: "Les virements de ce compte vers vos comptes épargne depuis le début de la période.",
+  cansave: "Ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu. L'appli part du solde le plus bas prévu, puis garde de quoi finir vos budgets. C'est une estimation, qui dépend de ce que vous avez noté. Cette ligne apparaît si le compte a des budgets.",
+  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser.",
+  paid: "Les dépenses passées depuis le début de la période.",
+  cmp: "Ce qui est déjà payé, comparé à la période précédente à la même date.",
+  left: "Ce qu'il reste dans vos budgets, plus les dépenses prévues hors budget.",
+  perday: "Le reste de vos budgets, une fois retirées les dépenses déjà prévues, divisé par les jours restants. Cette ligne apparaît si le compte a des budgets.",
+  big: "La plus grosse dépense de la période, sans les récurrentes.",
+  rec: "Le total des dépenses récurrentes de la période, passées et à venir.",
+  recleft: "Seulement celles qui ne sont pas encore passées.",
+  next: "Son montant, son nom et sa date."
+};
+const detOn = () => { const d = state.settings.detail; return Array.isArray(d) ? DET_ORD.filter(k => d.includes(k)) : DET_DEF; };
+const dayShort = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "short" });
+// Opérations datées et récurrentes à venir sur ce compte jusqu'à la fin de la période affichée, dans l'ordre des dates
+function comingUp(accId, key, t0, until) {
+  const [ps, e] = periodRange(state, key), pe = until || e, from = addDays(t0, 1) > ps ? addDays(t0, 1) : ps, l = [];
+  for (const t of state.transactions) if (t.account === accId && t.date >= from && t.date <= pe)
+    l.push({ date: t.date, label: t.label, amount: t.amount, rec: !!t.recurId, out: t.amount < 0 && (!isTransfer(t) || budgetedOut(t)), inc: t.amount > 0 && !isTransfer(t) && !budCredit(t) });
+  for (const r of state.recurring) {
+    if (r.account !== accId && r.to !== accId) continue;
+    const v = r.to ? (r.to === accId ? 1 : -1) * Math.abs(r.amount) : r.amount;
+    for (const x of schedule(state, r, from, pe, r.lastDone)) l.push({ date: x.date, label: r.label, amount: v, rec: true, out: v < 0 && (!r.to || realCat(r.category)), inc: v > 0 && !r.to && !budCredit(r) });
+  }
+  return l.sort((a, b) => a.date.localeCompare(b.date));
+}
+/* Épargne possible : solde le plus bas prévu jusqu'au prochain gros revenu récurrent (au moins jusqu'à la fin de la période ; 30 jours sans revenu connu),
+   moins ce qui reste à dépenser dans les budgets d'ici là. Juste après la paie, le mois suivant est donc gardé. null = compte sans budget : le calcul serait trop optimiste. */
+function canSave(a, f, key, t0) {
+  if (!(f.budgetTotal > 0)) return null;
+  const pe = periodRange(state, key)[1], pay = state.recurring.filter(r => r.account === a.id && !r.to && r.amount > 0 && !budCredit(r)).sort((x, y) => y.amount - x.amount);
+  let end = addDays(t0, 30);
+  for (const r of pay) { const n = schedule(state, r, addDays(t0, 1), addDays(t0, 45), r.lastDone)[0]; if (n) { end = addDays(n.date, -1); break; } }
+  if (end < pe) end = pe;
+  let b = f.balanceNow, low = b;
+  const l = comingUp(a.id, key, t0, end);
+  l.forEach((x, i) => { b = round2(b + x.amount); if (b < low && (!l[i + 1] || l[i + 1].date !== x.date)) low = b; });
+  let keep = Math.max(0, f.toSpend - f.outF);
+  for (let k = shiftPeriod(key, 1), i = 0; i < 3; i++, k = shiftPeriod(k, 1)) {                    // budgets des périodes suivantes, au prorata des jours
+    const [s, e] = periodRange(state, k); if (s > end) break;
+    const days = (x, y) => Math.round((new Date(y + "T12:00:00") - new Date(x + "T12:00:00")) / 864e5) + 1, n = forecast(state, a.id, k, t0);
+    keep += Math.max(0, n.toSpend - n.outF) * days(s, e < end ? e : end) / days(s, e);
+  }
+  return Math.max(0, Math.floor((low - keep) * 100 + 1e-6) / 100);
+}
+// Déjà payé, comparé à la période d'avant : null si elle n'est pas suivie en entier (même règle que prevCompare)
+function paidCompare(accId, key, t0, outA) {
+  const [cs, ce] = periodRange(state, key), pk = shiftPeriod(key, -1), [ps, pe] = periodRange(state, pk), days = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+  if (t0 < cs) return null;
+  let first = null;
+  for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
+  if (!first || first > addDays(ps, Math.floor(days(ps, pe) / 4))) return null;
+  const same = t0 < ce, d = same ? addDays(ps, days(cs, t0)) : pe;
+  return { same, d: round2(outA - forecast(state, accId, pk, d < pe ? d : pe).outA) };
+}
+function detLines(a, f, rec) {
+  const on = detOn(), t0 = today(), [ps, pe] = periodRange(state, viewKey), now = t0 >= ps && t0 <= pe, has = k => on.includes(k);
+  const L = (k, v, sm = "", o = {}) => `<div class="fc-line${o.sub ? " sub" : ""}"><span>${o.name || DET_NAMES[k]}${sm ? `<small class="fc-sm">${sm}</small>` : ""}</span><span${o.cls ? ` class="${o.cls}"` : ""}>${v}</span></div>`;
+  const up = pe > t0 && ["nextin", "next", "recleft", "low"].some(has) ? comingUp(a.id, viewKey, t0) : [];
+  const who = x => `<span data-notr>${esc(x.label)}</span>, ${dayShort(x.date)}`;
+  const line = {
+    start: () => L("start", eur(accountBalance(state, a.id, addDays(ps, -1)))),
+    avenir: () => avenirHtml(a, f),
+    inc: () => `<div class="fc-line"><span>${DET_NAMES.inc}</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>`,
+    nextin: () => { const x = up.find(x => x.inc); return x ? L("nextin", eur(x.amount), who(x)) : ""; },
+    saved: () => {
+      const sav = new Set(state.accounts.filter(x => x.kind === "epargne").map(x => x.id)), to = {};
+      for (const t of state.transactions) if (t.transferId && t.amount > 0 && sav.has(t.account)) to[t.transferId] = 1;
+      return L("saved", eur(round2(state.transactions.reduce((s, t) => s - (t.account === a.id && t.amount < 0 && to[t.transferId] && t.date >= ps && t.date <= pe && t.date <= t0 ? t.amount : 0), 0))));
+    },
+    cansave: () => { const v = now ? canSave(a, f, viewKey, t0) : null; return v === null ? "" : L("cansave", eur(v), v > 0 ? "sans manquer d'argent" : "rien de sûr pour l'instant", { cls: v > 0 ? "pos" : "" }); },
+    plan: () => L("plan", eur(f.out)) + (has("paid") ? `<div class="bar"><i style="width:${f.out > 0 ? Math.max(0, Math.min(100, (f.outA / f.out) * 100)) : 0}%"></i></div>` : ""),
+    paid: () => L("paid", eur(f.outA)),
+    cmp: () => { const c = paidCompare(a.id, viewKey, t0, f.outA); return c ? L("cmp", !c.d ? "= pareil" : (c.d > 0 ? "▲ +" : "▼ −") + eur(Math.abs(c.d)), c.same ? "à la même date" : "sur toute la période", { cls: c.d > 0 ? "neg" : c.d < 0 ? "pos" : "", name: isCustom(viewKey) ? "Par rapport à la période précédente" : "" }) : ""; },
+    left: () => L("left", eur(f.toSpend)),
+    perday: () => {
+      const n = now ? Math.round((new Date(pe + "T12:00:00") - new Date(t0 + "T12:00:00")) / 864e5) + 1 : 0;
+      return n > 1 && f.budgetTotal > 0 ? L("perday", eur(Math.max(0, Math.floor((f.toSpend - f.outF) / n * 100 + 1e-6) / 100)), `pendant ${n} jours`) : "";
+    },
+    big: () => {
+      const x = state.transactions.filter(t => t.account === a.id && t.amount < 0 && !t.recurId && !isTransfer(t) && t.date >= ps && t.date <= pe && t.date <= t0).sort((x, y) => x.amount - y.amount)[0];
+      return x ? L("big", eur(-x.amount), who(x)) : "";
+    },
+    rec: () => L("rec", eur(rec)),
+    recleft: () => pe >= t0 ? L("recleft", eur(round2(up.reduce((s, x) => s - (x.rec && x.out ? x.amount : 0), 0)))) : "",
+    next: () => { const x = up.find(x => x.out); return x ? L("next", eur(-x.amount), who(x)) : ""; },
+    low: () => {
+      if (!now) return "";
+      let b = f.balanceNow, low = b, d = t0;
+      up.forEach((x, i) => { b = round2(b + x.amount); if (b < low && (!up[i + 1] || up[i + 1].date !== x.date)) { low = b; d = x.date; } });
+      return L("low", eur(low), d === t0 ? "aujourd'hui" : "le " + dayShort(d), { cls: low < 0 ? "neg" : "" });
+    },
+    end: () => L("end", eur(f.balanceEnd), "", { sub: on.length > 1, cls: f.balanceEnd < 0 ? "neg" : "" })
+  };
+  return on.map(k => line[k]()).join("");
+}
+function renderDetail() {
+  const on = detOn();
+  $("#det-body").innerHTML = DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>`).join("")}</div>`).join("");
+}
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
@@ -1045,18 +1159,11 @@ function renderForecast() {
     if (a.kind === "epargne") return `<div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       ${avenirHtml(a, f)}${interestHtml(a, f.balanceNow)}${goalHtml(a, f.balanceNow)}</div>`;
-    const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
-      ${avenirHtml(a, f)}
-      <div class="fc-line"><span>Crédits</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
-      <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
-      <div class="fc-line"><span>Reste à dépenser</span><span>${eur(f.toSpend)}</span></div>
-      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
-      <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
+      ${detLines(a, f, rec)}
+      <button type="button" class="linkbtn fc-pick" data-detpick>Choisir les lignes</button>
       ${goalHtml(a, f.balanceNow)}
     </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
@@ -1583,7 +1690,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", notifchoix: "Choix personnalisé", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", detail: "Détail des comptes", notif: "Notifications", notifchoix: "Choix personnalisé", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
 /* Rubriques réunies : une seule ligne dans les Réglages, puis des onglets en haut de la page */
 const PANE_GROUPS = [
   { t: "Affichage & période", p: { affichage: "Affichage", periode: "Période" } },
@@ -1592,7 +1699,7 @@ const PANE_GROUPS = [
   { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
   { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
 ];
-let curPane = "home";
+let curPane = "home", detBack = false;                                             // detBack : « Choisir les lignes » touché dans le détail d'un compte, « Retour » y ramène
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
   set("home-acct-title", on && m.email ? m.email : "Mon compte");
@@ -1606,6 +1713,7 @@ function renderAffichage() {
   $("#in-discreet").checked = discreet;
   const n = state.accounts.filter(inTotal).length, hid = heroIds();
   $("#total-val").textContent = n === state.accounts.length ? "Tous" : n + " sur " + state.accounts.length;
+  $("#det-val").textContent = detOn().length + " sur " + DET_ORD.length;
   $("#hero-val").textContent = !hid ? "Tous" : hid.length + " sur " + state.accounts.length;
 }
 function renderConfid() {
@@ -1694,20 +1802,27 @@ function renderAbout() {
   $("#app-version-n").textContent = APP_VERSION;
 }
 function showPane(p) {
+  if (p !== "detail") detBack = false;
   curPane = PANES[p] || p === "home" ? p : "home";
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   const grp = PANE_GROUPS.find(g => g.p[curPane]), tabs = $("#settings-tabs");
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : grp ? grp.t : PANES[curPane];
   tabs.hidden = !grp;
   tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
-  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : "‹ Réglages";
+  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : curPane === "detail" ? (detBack ? "← Retour" : "‹ Affichage") : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "detail") renderDetail(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#settings-back").onclick = () => { if (curPane !== "home") showPane(curPane === "notifchoix" ? "notif" : "home"); else openSettings(false); };
+$("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
+$("#forecast").addEventListener("click", e => { if (!e.target.closest("[data-detpick]")) return; openSettings(true); detBack = true; showPane("detail"); });
+$("#det-body").addEventListener("change", e => {
+  const k = e.target.dataset.det; if (!k) return;
+  const on = new Set(detOn()); if (e.target.checked) on.add(k); else on.delete(k);
+  state.settings.detail = DET_ORD.filter(x => on.has(x)); save(); renderForecast();
+});
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
