@@ -11,7 +11,8 @@ window.RAT_NEWS = {
     "Nouveau budget : l'appli affiche ce que vous avez dépensé en moyenne dans la catégorie, sur les 3 derniers mois. Un toucher suffit pour utiliser ce montant.",
     "Budgets à ajuster : une fois par mois, une pastille sur Budgets vous signale ceux qui s'écartent de cette moyenne. Touchez « Mettre à jour ces budgets », cochez ceux à changer, puis validez. Pour recevoir aussi un message : Réglages › Notifications › Budgets à ajuster."
   ],
-  fixes: ["Compte supprimé : l'appli demande maintenant de recréer un compte avec la même adresse pour rouvrir les données restées sur l'appareil.",
+  fixes: ["Clavier des montants : chaque chiffre s'écrit dès que vous le touchez, même si vous tapez vite, à deux pouces ou si le doigt glisse un peu.",
+    "Compte supprimé : l'appli demande maintenant de recréer un compte avec la même adresse pour rouvrir les données restées sur l'appareil.",
     "Récurrentes, avec deux appareils : une échéance pointée, corrigée ou supprimée sur l'un n'est plus rétablie par l'autre.",
     "Récurrentes : une échéance reportée à la main reste en place quand vous modifiez ou supprimez la récurrente.",
     "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance.",

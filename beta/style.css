@@ -880,9 +880,10 @@ html.gated body>#intro#intro:not([hidden]){display:flex!important}
 .intro-box .intro-n{margin:10px 0 0;font-size:13px}
 
 /* Clavier calculette (calc.js) */
-.calc{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px max(10px,calc(50*var(--vw) - 230px)) calc(12px + var(--sab));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.calc[hidden]{display:none}.calc button{height:50px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:23px;font-weight:600;cursor:pointer;touch-action:manipulation}
-.calc button:active{filter:brightness(.88)}.calc .op{background:var(--accent-soft);color:var(--accent)}.calc .ok{grid-column:span 3;background:var(--accent);color:#fff;font-size:18px}
+.calc{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px max(10px,calc(50*var(--vw) - 230px)) calc(12px + var(--sab));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);user-select:none;-webkit-user-select:none;touch-action:none}
+.calc[hidden]{display:none}.calc button{height:50px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:23px;font-weight:600;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
+.calc button:after{content:"";position:absolute;inset:-5px}.calc button:active,.calc button.on{box-shadow:inset 0 0 0 99px rgba(0,0,0,.12)}   /* un appui entre deux touches compte pour la plus proche */
+.calc .op{background:var(--accent-soft);color:var(--accent)}.calc .ok{grid-column:span 3;background:var(--accent);color:#fff;font-size:18px}
 body.calc-open .modal:not([hidden]){bottom:var(--calc)}body.calc-open .tabs,body.calc-open .fab{display:none!important}
 /* Photo du ticket (ticket.js) */
 .tk{position:fixed;inset:0;z-index:95;background:#0b1512;color:#fff;display:flex;flex-direction:column;padding:var(--sat) 0 var(--sab)}.tk[hidden]{display:none}

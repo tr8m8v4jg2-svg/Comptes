@@ -22,7 +22,11 @@
     pad.innerHTML = "7 8 9 ÷ 4 5 6 × 1 2 3 − , 0 ⌫ + C OK".split(" ").map(function (k) { return '<button type="button" tabindex="-1" data-k="' + k + '"' + (noms[k] ? ' aria-label="' + noms[k] + '"' : "") + ' class="' + (k === "OK" ? "ok" : /[÷×−+C]/.test(k) ? "op" : "") + '">' + k + "</button>"; }).join("");
     document.body.appendChild(pad);
     pad.addEventListener("mousedown", function (e) { e.preventDefault(); });      // le champ garde le curseur
-    pad.addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b && champ) touche(b.dataset.k); });
+    // Au doigt, la touche compte dès qu'elle est touchée. Attendre le « click » perdait les appuis où le doigt glisse un peu, et ceux tapés à deux pouces
+    var pris = -1e4;
+    pad.addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });      // ni défilement, ni « click » en double
+    pad.addEventListener("pointerdown", function (e) { var b = e.target.closest("[data-k]"); if (!b || !champ || e.pointerType === "mouse") return; pris = e.timeStamp; b.classList.add("on"); setTimeout(function () { b.classList.remove("on"); }, 130); touche(b.dataset.k); });
+    pad.addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b && champ && e.timeStamp - pris > 700) touche(b.dataset.k); });      // souris et lecteur d'écran
   }
   function touche(k) {
     var e = champ, a = e.selectionStart, b = e.selectionEnd, v = e.value; if (a == null) a = b = v.length;
