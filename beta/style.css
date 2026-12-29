@@ -942,7 +942,7 @@ details:not([open])>summary .ib.ib{display:none}
 body.dev-tablet #settings-tabs{max-width:720px;margin-left:auto;margin-right:auto}
 
 /* ===== Écran de chargement : le rat compte ses pièces (script au début de index.html) ===== */
-#charge#charge#charge{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9800;display:flex!important;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#0f5a49,#0a352c 75%);color:#fff;transition:opacity .18s}
+#charge#charge#charge{position:fixed;inset:0;z-index:9800;display:flex!important;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#0f5a49,#0a352c 75%);color:#fff;transition:opacity .18s}
 #charge#charge#charge[hidden]{display:none!important}
 #charge.parti{opacity:0;pointer-events:none}
 .ch-box{position:relative;width:280px;height:430px;animation:ch-vient .15s .35s both}
