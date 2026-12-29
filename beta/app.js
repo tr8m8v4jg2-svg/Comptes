@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122915";
+const APP_VERSION = "0.26122916";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -3440,7 +3440,7 @@ function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
   ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, CLES_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", NOTIF_OFF, "rat-snooze", "rat-trend", "rat-last-backup", "rat-snap-at", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-  try { sessionStorage.clear(); } catch (e) {}
+  try { sessionStorage.clear(); if (window.caches) caches.delete("rat-dev"); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 }
@@ -4460,6 +4460,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   if (/\/beta\/(index\.html)?$/.test(location.pathname)) navigator.serviceWorker.register("../sw.js").catch(() => {});      // l'icône ouvre la page publique, qui part vers la bêta avant d'avoir pu s'installer
   setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage("completer")).catch(() => {}), 10000);      // copie hors ligne vérifiée peu après l'ouverture
+  if (window.caches && isBeta() && lsGet("rat-dev-mail")) caches.open("rat-dev").catch(() => {});      // repère pour sw.js : la page publique ne sert ici que de passage
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 /* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
