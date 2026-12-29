@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122913";
+const APP_VERSION = "0.26122914";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1653,7 +1653,7 @@ function showPane(p) {
   tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
   $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
@@ -3070,6 +3070,7 @@ async function fsKeysSet(m, w, r, prev) {
   const res = await fsFetch(m, ":commit", { method: "POST", body: JSON.stringify({ writes: [write] }) });
   if (res.status === 409) { const e = new Error("conflit"); e.conflict = true; throw e; }
   if (!res.ok) throw new Error("Envoi impossible (" + res.status + ").");
+  try { localStorage.removeItem(CLES_LS); } catch (e) {}      // enveloppes changées : relues à la prochaine synchronisation
 }
 async function fsWipe(m) {                 // repartir de zéro : supprime clés et données chiffrées du serveur
   const rem = await fsFetch(m, "/users/" + m.uid + "/sync/meta"); let n = 0;
@@ -3182,7 +3183,7 @@ const sameMail = (a, b) => String(a || "").trim().toLowerCase() === String(b || 
 function acctDetach(m) {
   clearTimeout(syncTimer); syncMsg = ""; pushDrop();
   try { localStorage.setItem(GONE_LS, JSON.stringify({ uid: m.uid, email: m.email || "" })); } catch (e) {}
-  [SYNC_LS, "rat-dek", WRAP_LS, "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  [SYNC_LS, "rat-dek", WRAP_LS, CLES_LS, "rat-shares2"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   dek = dekRaw = null; invites = []; renderInvites(); renderShares(); renderAcct(); gateInit();
   // pas d'appli sans compte : l'écran de connexion revient, les données restent sur l'appareil en attendant
   document.querySelectorAll(".modal").forEach(d => { d.hidden = true; }); document.body.style.overflow = "";
@@ -3228,7 +3229,7 @@ async function syncNow(first) {
     }
     chAvance(.85); const notes = await shareSyncAll(m); if (notes.length) setTimeout(() => toast(notes.join(" ")), 300);
     pushSeen(m);
-    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; if (envoye === saisies) delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; syncEssais = 0; render(); copieDuJour();
+    m = { ...syncMetaLoad(), lastSync: Date.now(), error: "" }; if (envoye === saisies) delete m.dirty; delete m.relog; syncMetaSave(m); syncMsg = ""; syncEssais = 0; render(); copieDuJour(); if (!lsGet(CLES_LS)) clesMaj();
   } catch (e) {
     if (e.code === "USER_NOT_FOUND") { syncBusy = false; acctGone(m); return false; }
     const n = syncMetaLoad(); if (n) { n.error = e.reseau ? "" : e.message; if (RELOG.test(e.code)) n.relog = true; syncMetaSave(n); }
@@ -3438,7 +3439,7 @@ async function doLogout() {
 function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
-  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", NOTIF_OFF, "rat-snooze", "rat-trend", "rat-last-backup", "rat-snap-at", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, CLES_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", NOTIF_OFF, "rat-snooze", "rat-trend", "rat-last-backup", "rat-snap-at", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
   try { sessionStorage.clear(); if (window.caches) caches.delete("rat-dev"); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
@@ -3509,7 +3510,7 @@ async function renderBackupInfo() {
 async function exportBackup() {
   const name = `rat-dor-${today()}.json`;
   let text;
-  try { text = await serializeBackup(state, true); } catch (e) { return toast("Export impossible : " + e.message); }
+  try { text = await serializeBackup(state); } catch (e) { return toast("Export impossible : " + e.message); }
   try {
     const file = new File([text], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -3748,61 +3749,48 @@ $("#wl-bio").onclick = () => { dlgWel.close(); lockSetPin("bio"); };
 $("#wl-pin").onclick = () => { dlgWel.close(); lockSetPin("pin"); };
 $("#wl-later").onclick = () => { dlgWel.close(); toast("Vous pourrez l'activer dans Réglages (touchez le logo)"); };
 
-/* ===================== Chiffrement des sauvegardes ===================== */
-// Le mot de passe n'est jamais enregistré : on garde seulement la clé dérivée (non exportable) dans IndexedDB, pour chiffrer les envois automatiques.
-const ENC_LS = "rat-enc";
-const encCfg = () => { try { return JSON.parse(lsGet(ENC_LS)); } catch (e) { return null; } };
-let encKeyMem = null;
-async function encKey() {
-  if (encKeyMem) return encKeyMem;
-  try { const k = await idb.get("enckey"); if (k) encKeyMem = k; } catch (e) {}
-  return encKeyMem;
+/* ===================== Fichier de sauvegarde chiffré =====================
+   Le fichier est chiffré par la clé de données du compte et emporte ses deux enveloppes (mot de passe, code de récupération) :
+   il s'ouvre donc avec l'un ou l'autre, sur n'importe quel appareil, même si le compte en ligne n'existe plus.
+   Les enveloppes viennent du serveur ; l'appareil en garde une copie pour pouvoir enregistrer un fichier sans réseau. */
+const CLES_LS = "rat-cles";
+const dekMarque = async () => b64e(new Uint8Array(await WC.subtle.digest("SHA-256", dekRaw)));
+async function clesLues() {                          // copie de l'appareil, si elle va bien avec le compte et la clé en place
+  try { const c = JSON.parse(lsGet(CLES_LS)), m = syncMetaLoad(); return c && m && dekRaw && c.uid === m.uid && c.k === await dekMarque() ? c : null; } catch (e) { return null; }
 }
-async function serializeBackup(obj, pretty) {
-  const c = encCfg();
-  if (!c || !c.on) return pretty ? JSON.stringify(obj, null, 2) : JSON.stringify(obj);
-  const key = await encKey();
-  if (!key) throw new Error("mot de passe de chiffrement à ressaisir (Réglages › Sauvegardes & fichiers)");
-  return JSON.stringify(await sealWithKey(obj, key, { kdf: "PBKDF2-SHA256", iter: c.iter, salt: c.salt }));
+let clesEnCours = null;
+function clesMaj() {                                 // seulement si la clé de l'appareil ouvre bien les données en ligne : sinon le fichier serait illisible
+  return clesEnCours || (clesEnCours = (async () => {
+    try {
+      await dekReady; const m0 = syncMetaLoad(); if (!m0 || !m0.uid || !dekRaw || gated || navigator.onLine === false) return;
+      const m = await fbToken(m0), k = await fsKeysGet(m);
+      if (k && await deviceKeyFits(m)) lsSet(CLES_LS, JSON.stringify({ uid: m.uid, k: await dekMarque(), w: k.w, r: k.r }));
+    } catch (e) {} finally { clesEnCours = null; }
+  })());
+}
+async function serializeBackup(obj) {
+  await dekReady; await Promise.race([clesMaj(), new Promise(r => setTimeout(r, 2500))]);
+  const c = await clesLues();
+  if (!c || !dek) throw new Error("connectez-vous une fois à internet, puis réessayez");
+  return JSON.stringify(await sealWithKey(obj, dek, { kind: "backup", w: c.w, r: c.r }));
 }
 async function parseBackup(text) {
   const o = JSON.parse(text);
   if (!isEnvelope(o) || o.kind === "share") return o;
-  const r = await askSecret({ title: "Sauvegarde chiffrée", text: "Saisissez le mot de passe de chiffrement de cette sauvegarde.", fields: [{ label: "Mot de passe" }], ok: "Déchiffrer" });
+  if (o.kind === "backup") {
+    await dekReady;
+    if (dek) try { return await openWithKey(o, dek); } catch (e) {}      // fichier de ce compte : rien à saisir
+    const r = await askSecret({ title: "Sauvegarde chiffrée", text: "Saisissez le mot de passe du compte qui a créé ce fichier, ou son code de récupération. S'ils ont changé depuis, utilisez ceux du jour de la sauvegarde.", fields: [{ label: "Mot de passe ou code de récupération" }], ok: "Ouvrir" });
+    if (!r) throw new Error("Restauration annulée");
+    let raw; try { raw = await unwrapDek(o.w, r[0]); } catch (e) { raw = await unwrapDek(o.r, normCode(r[0])); }
+    return openWithKey(o, await dekKey(raw));
+  }
+  // ancien fichier, chiffré avec un mot de passe à part
+  const r = await askSecret({ title: "Sauvegarde chiffrée", text: "Saisissez le mot de passe de chiffrement choisi pour cette sauvegarde.", fields: [{ label: "Mot de passe" }], ok: "Déchiffrer" });
   if (!r) throw new Error("Restauration annulée");
   return decryptWithPass(o, r[0]);
 }
-async function renderEnc() {
-  const c = encCfg(), on = !!(c && c.on), k = on ? await encKey() : null;
-  $("#enc-status").textContent = !on ? "Exports non chiffrés : les fichiers de sauvegarde sont lisibles par quiconque y accède."
-    : k ? "🔐 Exports de sauvegarde chiffrés." : "⚠️ Chiffrement actif mais la clé manque sur cet appareil : ressaisissez le mot de passe.";
-  $("#enc-on").textContent = !on ? "Activer le chiffrement" : k ? "Changer le mot de passe" : "Ressaisir le mot de passe";
-  $("#enc-off").hidden = !on;
-}
-async function encStoreKey(key) { encKeyMem = key; try { await idb.set("enckey", key); } catch (e) { toast("Clé gardée jusqu'à la fermeture de l'appli seulement"); } }
-$("#enc-on").onclick = async () => {
-  const c = encCfg();
-  if (c && c.on && !(await encKey())) {
-    const r = await askSecret({ title: "Mot de passe de chiffrement", text: "Saisissez le mot de passe choisi à l'activation.", fields: [{ label: "Mot de passe" }], ok: "Valider" });
-    if (!r) return;
-    await encStoreKey(await deriveKey(r[0], b64d(c.salt), c.iter, false));
-    renderEnc(); return;
-  }
-  const r = await askSecret({ title: "Chiffrer les sauvegardes", text: "Choisissez un mot de passe (8 caractères minimum). Il n'est enregistré nulle part : si vous le perdez, vos sauvegardes chiffrées seront définitivement illisibles.",
-    fields: [{ label: "Mot de passe" }, { label: "Confirmer le mot de passe" }], ok: "Chiffrer" });
-  if (!r) return;
-  if (r[0].length < 8) return toast("8 caractères minimum");
-  if (r[0] !== r[1]) return toast("Les deux mots de passe sont différents");
-  const salt = rand(16);
-  await encStoreKey(await deriveKey(r[0], salt, PBKDF2_ITER, false));
-  lsSet(ENC_LS, JSON.stringify({ on: true, salt: b64e(salt), iter: PBKDF2_ITER }));
-  renderEnc(); toast("Chiffrement activé");
-};
-$("#enc-off").onclick = async () => {
-  if (!confirm("Désactiver le chiffrement ? Les prochaines sauvegardes seront de nouveau lisibles en clair. Les anciens fichiers chiffrés restent chiffrés.")) return;
-  lsSet(ENC_LS, JSON.stringify({ on: false })); encKeyMem = null; try { await idb.del("enckey"); } catch (e) {}
-  renderEnc();
-};
+try { if (lsGet("rat-enc") !== null) { localStorage.removeItem("rat-enc"); idb.del("enckey").catch(() => {}); } } catch (e) {}      // ancien réglage, avec un mot de passe à part
 
 /* ===================== Partage d'un compte avec une autre personne =====================
    Le compte partagé a son propre espace chiffré, avec sa propre clé aléatoire (jamais visible du serveur).
@@ -4383,7 +4371,7 @@ renderNotifs();
 renderBackupInfo();
 dbxLegacyCleanup();
 { const old = lsGet("rat-shares"); if (old !== null) { try { (JSON.parse(old).in || []).forEach(o => { try { idb.del("share-" + o.id); } catch (e) {} }); } catch (e) {} try { localStorage.removeItem("rat-shares"); } catch (e) {} } }
-renderLock(); renderEnc(); renderShares(); renderAcct();
+renderLock(); renderShares(); renderAcct();
 { const p = syncNow(false), m = syncMetaLoad(); if (window.RAT_CHARGE && syncBusy && m && !m.lastSync) RAT_CHARGE.attend(p); }   // comptes pas encore reçus sur cet appareil
 if (lockCfg()) lockShow(false);
 // Toute première ouverture (ni compte, ni données, ni réglage) : la vidéo de présentation d'abord, la question du verrouillage ensuite

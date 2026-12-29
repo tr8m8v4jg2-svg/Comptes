@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-6": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-6": 38.8,
-  "suivi-7": 28.0, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-9": 45.3, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "suivi-7": 28.0, "import-export-8": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-9": 45.3, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -25,7 +25,7 @@ window.RAT_CONTENT.fr = {
       ["📵 Aucun pistage", "Pas de publicité, pas de revente de données. Vos données restent d'abord sur votre appareil et fonctionnent sans connexion."],
       ["💬 Notifications", "L'appli vous les propose à la première ouverture ; rien n'est envoyé sans votre accord. Si vous les activez, le serveur garde l'adresse d'envoi de votre appareil, votre fuseau horaire, vos choix, le jour de votre dernière saisie (pour ne pas vous rappeler de noter ce qui l'est déjà) et, pour le rappel des dépenses récurrentes, les jours où il y en a une dans les 3 prochains mois (ni nom, ni montant) et, pour les budgets à ajuster, seulement le jour où vous prévenir. Tout est effacé quand vous les désactivez. Les messages passent par le service de notifications de votre appareil et ne contiennent ni montant, ni nom de compte."],
       ["🗑️ Durée de conservation", "Vos données en ligne sont gardées tant que vous utilisez votre compte. Après 6 mois sans connexion, le compte et ses données sont supprimés du serveur, définitivement. Vous recevez avant cela quatre e-mails, un par semaine : ouvrir l'appli et vous connecter suffit à tout garder. Pour cela, nous utilisons uniquement votre adresse e-mail et la date de votre dernière activité. Vous pouvez aussi supprimer votre compte vous-même, à tout moment, dans Réglages › Mon compte."],
-      ["💾 Vos sauvegardes, vos règles", "L'appli garde sur votre appareil une copie de chacun de vos 7 derniers jours d'utilisation. Vous pouvez aussi exporter vos données à tout moment, et chiffrer ces exports avec un mot de passe."]
+      ["💾 Vos sauvegardes, vos règles", "L'appli garde sur votre appareil une copie de chacun de vos 7 derniers jours d'utilisation. Vous pouvez aussi enregistrer un fichier de sauvegarde : il est chiffré, et s'ouvre avec votre mot de passe ou votre code de récupération. L'export CSV, fait pour les tableurs, n'est pas chiffré."]
     ],
     secNote: "Important : comme personne d'autre que vous ne peut lire vos données, personne ne peut les récupérer à votre place. Gardez votre code de récupération en lieu sûr : sans lui et sans votre mot de passe, les données en ligne sont perdues.",
     host: "Hébergement : Google Firebase (Europe). Chiffrement : Web Crypto (AES-GCM, PBKDF2). Vidéos : voix de synthèse.",
@@ -88,11 +88,11 @@ window.RAT_CONTENT.fr = {
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
       "<b>Changer de période</b> : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran. Un bandeau descend : ses flèches passent d'une période à l'autre, pour les opérations et les budgets. En quittant l'onglet, vous retrouvez la période d'avant. Pour choisir un mois, une année ou des dates libres (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période › Période.",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage &amp; période › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
-    { i: "📥", v: "import-export-7", t: "Import, export et sauvegardes", p: [
+    { i: "📥", v: "import-export-8", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
       "<b>Exporter en CSV</b> pour travailler dans un tableur, ou <b>enregistrer une sauvegarde</b> dans un fichier pour la garder à l'abri.",
       "<b>Sauvegarde automatique</b> : chaque jour où vous l'ouvrez, l'appli fait une copie sur l'appareil, sans rien vous demander. Elle garde les 7 dernières. Pour revenir en arrière : Réglages › Sauvegardes &amp; fichiers, choisissez le jour, puis « Restaurer cette copie ».",
-      "Vous pouvez <b>chiffrer vos exports</b> avec un mot de passe (Réglages › Sauvegardes &amp; fichiers)."] },
+      "<b>Le fichier de sauvegarde est chiffré</b> : pour l'ouvrir sur un autre appareil, saisissez le mot de passe de votre compte ou votre code de récupération, ceux du jour de la sauvegarde. L'export CSV, lui, reste lisible par tous."] },
     { i: "☁️", v: "synchronisation-6", t: "Compte et synchronisation", p: [
       "Connectez-vous avec le même e-mail et le même mot de passe sur chaque appareil : vous retrouvez les mêmes comptes partout, mis à jour automatiquement.",
       "<b>Rester connecté</b> évite de retaper le mot de passe à chaque ouverture ; décochez-le pour un maximum de discrétion.",
