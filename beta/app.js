@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122906";
+const APP_VERSION = "0.26122908";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2435,7 +2435,7 @@ function renderNotifs() {
   notifList = [...todo, ...info];
   const row = r => `<div class="nt-r"><i class="nt-dot ${r.lvl || ""}"></i><div class="nt-t"><b>${r.t}</b><small>${r.s}</small></div><button type="button" class="nt-go" data-nt="${notifList.indexOf(r)}">${r.label}</button><button type="button" class="nt-x" data-ntx="${notifList.indexOf(r)}" aria-label="Enlever de la liste">✕</button></div>`;
   const bloc = (t, l) => l.length ? `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(row).join("")}</div>` : "";
-  box.innerHTML = n ? bloc("À faire", todo) + bloc("À savoir", info) + `<p class="nt-foot">Une ligne disparaît quand c'est réglé. La croix l'enlève tout de suite.</p>`
+  box.innerHTML = n ? `<div class="nt-tete"><button type="button" class="nt-go" data-ntall>Tout effacer</button></div>` + bloc("À faire", todo) + bloc("À savoir", info) + `<p class="nt-foot">Une ligne disparaît quand c'est réglé. La croix l'enlève tout de suite.</p>`
     : `<div class="nt-vide"><img src="mascot-accueil.png" alt=""><b>Rien à voir pour le moment</b><small>Vos rappels, invitations et nouveautés s'afficheront ici.</small></div>`;
   $("#ruban-t").textContent = n > 1 ? `${n} notifications à voir` : "1 notification à voir";
   $("#ruban").hidden = !n;
@@ -2460,16 +2460,29 @@ function notifGo(r) {
   else if (a === "budgets") { goPeriod(periodKey(state, today())); goTab("budgets"); }
   else { onlyOpen = a === "transactions"; goTab("transactions"); setOpsMode("ops"); renderTransactions(); }
 }
-function notifDrop(r) {
-  if (r.inv) return inviteIgnore(r.inv);
-  if (r.news) window.RAT_NOUV.seen();
-  else {
+function notifDrop(...rows) {
+  const keys = rows.flatMap(r => r.keys || []);
+  if (keys.length) {
     const vivantes = notifsCompute([]).todo.flatMap(x => x.keys || []);               // on oublie les lignes écartées qui n'ont plus lieu d'être
-    lsSet(NOTIF_OFF, JSON.stringify([...new Set([...notifOff().filter(k => vivantes.includes(k)), ...r.keys])]));
+    lsSet(NOTIF_OFF, JSON.stringify([...new Set([...notifOff().filter(k => vivantes.includes(k)), ...keys])]));
   }
+  if (rows.some(r => r.news)) window.RAT_NOUV.seen();
+  rows.filter(r => r.inv).forEach(r => inviteIgnore(r.inv));
   renderNotifs();
 }
+// Tout effacer : comme la croix, sur toutes les lignes ; « Annuler » les remet
+function notifDropAll() {
+  const rows = notifList, off = notifOff(), inv = invites, news = rows.some(r => r.news), sids = rows.filter(r => r.inv).map(r => r.inv);
+  notifDrop(...rows); RAT_VUE.aller(0);
+  toastBack("Notifications effacées", () => {
+    lsSet(NOTIF_OFF, JSON.stringify(off));
+    lsSet("rat-inv-ign", JSON.stringify(invIgnored().filter(x => !sids.includes(x)))); invites = inv;
+    if (news) window.RAT_NOUV.unseen();
+    renderNotifs(); toast("Notifications remises");
+  });
+}
 $("#notifs-list").addEventListener("click", e => {
+  if (e.target.closest("[data-ntall]")) return notifDropAll();
   const g = e.target.closest("[data-nt]"), x = e.target.closest("[data-ntx]"), r = notifList[g ? g.dataset.nt : x ? x.dataset.ntx : -1];
   if (r) (g ? notifGo : notifDrop)(r);
 });

@@ -968,6 +968,7 @@ body.dev-tablet .ruban{padding-left:var(--padx);padding-right:var(--padx)}
 .nt-t{flex:1;min-width:0;overflow-wrap:anywhere}.nt-t>b{display:block;font-size:15px;line-height:1.25}.nt-t small{display:block;margin-top:2px;color:var(--muted);font-size:13px;line-height:1.4}
 .nt-go{flex:none;min-height:44px;padding:8px 11px;border:0;border-radius:10px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .nt-x{flex:none;width:36px;min-height:44px;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;cursor:pointer}
+.nt-tete{position:relative;z-index:1;display:flex;justify-content:flex-end;margin:10px 0 -44px;pointer-events:none}.nt-tete button{pointer-events:auto}.nt-tete+.sgrp{min-height:44px;display:flex;align-items:center;margin-top:0}
 .nt-foot{margin:14px 12px;text-align:center;color:var(--muted);font-size:13.5px}
 .nt-vide{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 20px;text-align:center}.nt-vide img{width:120px;height:auto}.nt-vide small{color:var(--muted);font-size:14px}
 /* Budgets à ajuster : pastille avec le nombre, encadré, puis écran où l'on coche les budgets à changer */
