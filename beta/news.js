@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122919",
+  id: "0.26122920",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Bandeau de période : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches.",
@@ -10,6 +10,8 @@ window.RAT_NEWS = {
     "Fichier de sauvegarde : il est maintenant chiffré d'office. Il s'ouvre avec le mot de passe de votre compte ou votre code de récupération, ceux du jour de la sauvegarde.",
     "Nouveau budget : l'appli affiche ce que vous avez dépensé en moyenne dans la catégorie, sur les 3 derniers mois. Un toucher suffit pour utiliser ce montant.",
     "Budgets à ajuster : une fois par mois, une pastille sur Budgets vous signale ceux qui s'écartent de cette moyenne. Touchez « Mettre à jour ces budgets », cochez ceux à changer, puis validez. Pour recevoir aussi un message : Réglages › Notifications › Choix personnalisé › Budgets à ajuster.",
+    "Budgets : une opération à venir n'est plus comptée comme dépensée avant son jour. Elle est montrée à part, dans la partie hachurée de la barre et sur une ligne « à venir ». La comparaison avec le mois précédent est donc juste.",
+    "Comparer vos budgets : choisissez le mois précédent ou la moyenne des 2 ou 3 derniers mois, à la même date ou sur le mois entier. Dans Réglages › Budgets & outils › Budgets.",
     "Réglage des notifications : un seul curseur les active ou les coupe toutes. Pour garder seulement certaines d'entre elles, touchez « Choix personnalisé ». Dans Réglages › Notifications."
   ],
   fixes: ["Clavier des montants : chaque chiffre s'écrit dès que vous le touchez, même si vous tapez vite, à deux pouces ou si le doigt glisse un peu.",

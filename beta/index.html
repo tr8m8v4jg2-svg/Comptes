@@ -347,7 +347,8 @@ garde:garder
     </div>
     <div class="spane" data-pane="budgets" hidden>
       <h3 class="sgrp">Comparaison</h3>
-      <div class="scard"><label class="vrow"><span><b>Comparer avec <span class="ib" role="button" tabindex="0" data-ib="cmp" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-bud-cmp" class="vsel"><option value="prev">Le mois précédent</option><option value="avg">La moyenne des 3 derniers mois</option></select><span class="ibx" id="ib-cmp" hidden>Sous chaque budget, l'écart de dépense (« ▲ +… € ») est calculé à la même date que la période affichée. Il apparaît après un premier mois complet d'utilisation.</span></label></div>
+      <div class="scard"><label class="vrow"><span><b>Comparer avec <span class="ib" role="button" tabindex="0" data-ib="cmp" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-bud-cmp" class="vsel"><option value="prev">Le mois précédent</option><option value="avg2">La moyenne des 2 derniers mois</option><option value="avg">La moyenne des 3 derniers mois</option></select><span class="ibx" id="ib-cmp" hidden>Sous chaque budget, ce que vous avez dépensé est comparé aux mois d'avant. « La même date » : du début du mois au même jour. « Le mois entier » : au total des mois complets. La comparaison apparaît après un premier mois complet d'utilisation.</span></label>
+      <label class="vrow"><span><b>Jusqu'à</b></span><select id="in-bud-cmp-to" class="vsel"><option value="date">La même date</option><option value="full">Le mois entier</option></select></label></div>
       <h3 class="sgrp">Catégories <span class="state" id="cat-count"></span> <span class="ib" role="button" tabindex="0" data-ib="cats" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-cats" hidden>Les budgets eux-mêmes se règlent dans Opérations › Budgets.</span>
       <div class="panel" id="cat-menu">
       <div id="cat-manage" class="chips"></div>
