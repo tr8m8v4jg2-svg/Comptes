@@ -7,7 +7,8 @@ window.RAT_NEWS = {
     "Détail d'un compte : il va maintenant à l'essentiel, avec le reste à dépenser, la somme à dépenser par jour, la prochaine dépense prévue et le solde prévu en fin de période.",
     "Choisissez vos lignes : touchez « Choisir les lignes » sous le détail d'un compte pour remettre les anciennes ou en ajouter de nouvelles, comme le solde le plus bas prévu ou la plus grosse dépense. Aussi dans Réglages › Affichage & période.",
     "Épargne possible : une nouvelle ligne à cocher estime ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu.",
-    "« Crédits » s'appelle maintenant « Entrées d'argent » dans le détail d'un compte."
+    "« Crédits » s'appelle maintenant « Entrées d'argent » dans le détail d'un compte.",
+    "Accueil : restez appuyé sur une carte pour ouvrir l'écran qui la règle, comme les lignes du détail d'un compte, les comptes du « Reste à dépenser » ou vos budgets."
   ],
   fixes: [],
 };
