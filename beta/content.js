@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-6": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-6": 38.8,
-  "suivi-6": 24.9, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-8": 43.1, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "suivi-7": 28.0, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-9": 45.3, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -82,11 +82,11 @@ window.RAT_CONTENT.fr = {
       "Pour en être prévenu même appli fermée : <b>Réglages › Notifications › Budgets à ajuster</b>.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
-    { i: "📊", v: "suivi-6", t: "Suivi et graphiques", p: [
+    { i: "📊", v: "suivi-7", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
-      "<b>Changer de période</b> : tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran. Un bandeau descend : ses flèches passent d'une période à l'autre. Pour choisir un mois, une année ou des dates libres (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période › Période.",
+      "<b>Changer de période</b> : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran. Un bandeau descend : ses flèches passent d'une période à l'autre, pour les opérations et les budgets. En quittant l'onglet, vous retrouvez la période d'avant. Pour choisir un mois, une année ou des dates libres (ex. du 5 janvier au 20 février), allez dans Réglages › Affichage &amp; période › Période.",
       "Le <b>jour de début de période</b> se règle dans Réglages › Affichage &amp; période › Période : mettez le jour de votre paie pour que vos périodes collent à votre budget."] },
     { i: "📥", v: "import-export-7", t: "Import, export et sauvegardes", p: [
       "<b>Importer un CSV bancaire</b> (Réglages › Sauvegardes &amp; fichiers › Import &amp; export) : choisissez le fichier de votre banque, l'appli reconnaît les colonnes date, libellé, montant. Vous pouvez <b>annuler le dernier import</b>.",
@@ -113,7 +113,7 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-8", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-9", t: "Préférences et affichage", p: [
       "<b>Début de période</b> (Réglages › Affichage &amp; période) : le jour du mois où votre période commence.",
       "<b>Partager Rat d'Or</b> : le bouton vert en haut des Réglages envoie l'appli à un proche, avec le lien et la marche à suivre pour l'installer.",
       "<b>Affichage</b> (Réglages › Affichage &amp; période) : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",

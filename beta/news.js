@@ -1,10 +1,10 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122908",
+  id: "0.26122913",
   title: "Rat d'Or a été mis à jour",
   items: [
-    "Bandeau de période : tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches, depuis n'importe quel onglet.",
+    "Bandeau de période : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches.",
     "Notifications : un ruban doré s'affiche sous le haut de l'écran quand il y a quelque chose à voir. Touchez-le : rappels, invitations et nouveautés sont dans une seule liste, avec un bouton pour agir. Une ligne reste jusqu'à ce que ce soit réglé ou que vous l'enleviez. « Tout effacer » vide la liste d'un coup.",
     "Sauvegarde automatique : l'appli fait une copie sur votre appareil chaque jour où vous l'ouvrez et garde les 7 dernières. Vous n'avez rien à faire, et le rappel « Sauvegarde » disparaît de l'accueil. Pour revenir en arrière : Réglages › Sauvegardes & fichiers.",
     "Fichier de sauvegarde : il est maintenant chiffré d'office. Il s'ouvre avec le mot de passe de votre compte ou votre code de récupération, ceux du jour de la sauvegarde.",
@@ -14,5 +14,6 @@ window.RAT_NEWS = {
   fixes: ["Compte supprimé : l'appli demande maintenant de recréer un compte avec la même adresse pour rouvrir les données restées sur l'appareil.",
     "Récurrentes, avec deux appareils : une échéance pointée, corrigée ou supprimée sur l'un n'est plus rétablie par l'autre.",
     "Récurrentes : une échéance reportée à la main reste en place quand vous modifiez ou supprimez la récurrente.",
-    "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance."],
+    "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance.",
+    "Ouverture sur un appareil ancien ou avec un réseau lent : l'écran de chargement apparaît plus vite, et l'écran de démarrage blanc devient vert."],
 };

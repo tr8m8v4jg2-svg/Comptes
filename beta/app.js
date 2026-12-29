@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122908";
+const APP_VERSION = "0.26122913";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1507,6 +1507,7 @@ $("#adj-list").addEventListener("change", adjCount); $("#adj-list").addEventList
 
 /* ===================== Navigation ===================== */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  if (perAvant !== null && b.dataset.view !== "transactions") goPeriod(perAvant || periodKey(state, today()));      // le bandeau ne vaut que dans Opérations : ailleurs, on retrouve la période d'avant
   if (selMode && b.dataset.view !== "transactions") { selMode = false; selIds.clear(); renderTransactions(); }
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
@@ -1662,7 +1663,8 @@ $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.tar
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
 $("#f-search").addEventListener("input", () => { if (opsMode === "rec") renderRecurring(); });
-const goPeriod = k => { viewKey = k; render(); };
+let perAvant = null;                                                          // période d'avant le bandeau d'Opérations ("" = période en cours)
+const goPeriod = k => { perAvant = null; viewKey = k; render(); };
 $("#p-prev").onclick = () => goPeriod(shiftPeriod(viewKey, -1));
 $("#p-next").onclick = () => goPeriod(shiftPeriod(viewKey, 1));
 $("#p-now").onclick = () => goPeriod(periodKey(state, today()));
@@ -1682,7 +1684,9 @@ $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
 $("#pbar").addEventListener("click", e => {
   const b = e.target.closest("[data-per]");
-  if (b) goPeriod(shiftPeriod(viewKey, +b.dataset.per));
+  if (!b) return;
+  const avant = perAvant !== null ? perAvant : viewKey === periodKey(state, today()) ? "" : viewKey;
+  goPeriod(shiftPeriod(viewKey, +b.dataset.per)); perAvant = avant;
 });
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
@@ -3436,7 +3440,7 @@ function wipeDevice() {
   pushDrop();
   // on efface tout ce qui est propre à l'utilisateur (données, verrou, préférences d'accueil, guide) ; on garde la langue et le nom de l'appareil
   ["suivi-comptes-v1", SYNC_LS, GONE_LS, "rat-dev-mail", "rat-owner", "rat-budget-seen", "rat-dek", WRAP_LS, CLES_LS, SH_KEY, "rat-contacts", "rat-lock", "rat-stay", "rat-hero", "rat-filters", "rat-remind", NOTIF_OFF, "rat-snooze", "rat-trend", "rat-last-backup", "rat-snap-at", "rat-admin", "rat-guide", "rat-fold-suivi", "rat-fold-cat", "rat-fold-trend", PUSH_ASK].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-  try { sessionStorage.clear(); } catch (e) {}
+  try { sessionStorage.clear(); if (window.caches) caches.delete("rat-dev"); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
   location.reload();
 }
@@ -4410,14 +4414,14 @@ setInterval(() => { if (shownDay !== today()) nouveauJour(); }, 60000);         
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
 }
 
-/* ===================== Bandeau de période : caché sous l'en-tête, il suit le doigt quand on tire le haut de la page ===================== */
+/* ===================== Bandeau de période (onglet Opérations) : caché sous l'en-tête, il suit le doigt quand on tire le haut de la page ===================== */
 {
   const bar = $("#pbar"), grab = $("#pgrab"); let p0 = null, dy = 0, drag = false;
   const isOpen = () => bar.classList.contains("open");
   const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); bar.inert = !o; grab.classList.toggle("off", o); };
   // une fenêtre ou une zone qui défile elle-même garde son propre défilement
   const inScroller = t => { for (let el = t; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
-  const libre = t => !!t.closest && !!t.closest("main,.topbar,.sousbar,.pgrab") && !t.closest("dialog,.modal,#tl-list summary") && !document.body.classList.contains("in-settings") && !$("#view-notifs").classList.contains("active") && !inScroller(t);
+  const libre = t => !!t.closest && !!t.closest("main,.topbar,.sousbar,.pgrab") && !t.closest("dialog,.modal,#tl-list summary") && $("#view-transactions").matches(".active:not(.rec-mode):not(.adj-mode)") && !inScroller(t);
   grab.onclick = () => setOpen(true);
   grab.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } };
   document.addEventListener("touchstart", e => { p0 = e.touches.length === 1 && RAT_VUE.haut() <= 0 && libre(e.target) ? RAT_VUE.pt(e.touches[0]) : null; dy = 0; drag = false; }, { passive: true });
@@ -4456,6 +4460,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   if (/\/beta\/(index\.html)?$/.test(location.pathname)) navigator.serviceWorker.register("../sw.js").catch(() => {});      // l'icône ouvre la page publique, qui part vers la bêta avant d'avoir pu s'installer
   setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage("completer")).catch(() => {}), 10000);      // copie hors ligne vérifiée peu après l'ouverture
+  if (window.caches && isBeta() && lsGet("rat-dev-mail")) caches.open("rat-dev").catch(() => {});      // repère pour sw.js : la page publique ne sert ici que de passage
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { protectedStorage = p; renderBackupInfo(); }).catch(() => {});
 /* Compteur anonyme d'ouvertures : +1 par jour et par appareil dans stats/AAAA-MM-JJ. Aucune identité ni donnée envoyée ; le compte développeur et la bêta ne comptent pas. */
