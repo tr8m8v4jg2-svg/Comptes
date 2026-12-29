@@ -994,9 +994,11 @@ body:has(#view-transactions.active.adj-mode) .fab{display:none}
 .pbar{position:absolute;top:100%;left:0;right:0;z-index:-1;box-shadow:0 6px 16px rgba(0,0,0,.18);transform:translateY(-110%);visibility:hidden;transition:transform .32s cubic-bezier(.22,.9,.28,1),visibility 0s .32s}
 .pbar.open,.pbar.drag{visibility:visible;transition:transform .32s cubic-bezier(.22,.9,.28,1)}.pbar.open{transform:none}.pbar.drag{transition:none}
 .period.pbar{padding-top:2px;padding-bottom:2px}.pbar>button{width:44px;height:44px;flex:none;background:none;font-size:28px}.pbar .p-label{font-size:16px;text-align:center}
-.pgrab{position:relative;height:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
+.pgrab{position:relative;height:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s,height .32s cubic-bezier(.22,.9,.28,1);-webkit-tap-highlight-color:transparent}
 .pgrab::after{content:"";position:absolute;left:50%;top:0;width:160px;height:30px;margin-left:-80px}
 .pgrab i{width:44px;height:4px;border-radius:2px;background:var(--muted);opacity:.55}
-.pgrab.off{opacity:0;pointer-events:none}
-body.in-settings .pbar,body.in-settings .pgrab,body:has(#view-notifs.active) .pbar,body:has(#view-notifs.active) .pgrab{display:none}
+.pgrab.off{opacity:0;pointer-events:none;height:52px}   /* bandeau ouvert : la page descend, rien n'est caché */
+/* seulement dans Opérations ; Récurrentes ne dépend pas de la période : l'écart reste, sans le trait */
+body:not(:has(#view-transactions.active)) :is(.pbar,.pgrab),body:has(#view-transactions.adj-mode) :is(.pbar,.pgrab){display:none}
+body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 #ops-mode{margin-top:6px}   /* même écart sous le haut de l'écran que sur l'accueil */
