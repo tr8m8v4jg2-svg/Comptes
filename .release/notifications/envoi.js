@@ -98,15 +98,16 @@ async function essai({ db, webpush, log }) {
   log("essai : appareils " + devs.length + ", envoyes " + n); return n;
 }
 
-/* Contrôle à la demande : pourquoi un rappel est parti ou non. Des nombres, des heures et des oui/non, sans identifiant (journal public). */
-async function controle({ db, now, log }) {
-  const devs = await db.devices(), qui = [...new Set(devs.map(d => d.name.split("/push/")[0].split("/").pop()))], t = x => x ? new Date(x).toISOString().slice(0, 16) : "-";
-  log("controle : personnes " + qui.length + ", appareils " + devs.length);
-  for (const [i, uid] of qui.entries()) {
-    const m = await db.get("users/" + uid + "/sync/meta"), l = m ? local(Date.parse(m.updateTime), "Europe/Paris").day === local(now, "Europe/Paris").day : false;
-    log("controle : personne " + (i + 1) + ", donnees ecrites aujourd'hui " + (l ? "oui, dernier " + t(m.updateTime) : "non"));
-    for (const d of devs.filter(d => d.name.includes("/users/" + uid + "/"))) log("controle :   appareil, rappel " + (d.note || "jamais") + ", partages " + !!d.shared + ", recurrentes " + (d.rec ? "oui" : "non") + ", dernier rappel " + (d.lastNote || "-") + ", modifie " + t(d.updateTime) + ", service " + (/apple/.test(d.endpoint) ? "apple" : /fcm/.test(d.endpoint) ? "google" : "autre"));
-  }
+/* Contrôle à la demande, en lecture seule : des totaux, sans rien qui désigne une personne (journal public). */
+async function controle({ db, log }) {
+  const devs = await db.devices(), par = new Map(), oui = (l, f) => l.filter(f).length;
+  for (const d of devs) { const u = d.name.split("/push/")[0].split("/").pop(); par.set(u, [...(par.get(u) || []), d]); }
+  const part = new Map(); let membres = 0;
+  for (const [u] of par) for (const r of await db.list("users/" + u + "/mem")) { const sid = r.name.split("/").pop(); part.set(sid, [...(part.get(sid) || []), u]); membres++; }
+  let auteur = 0, deux = 0, invites = 0;
+  for (const [sid, us] of part) { const m = await db.get("shares/" + sid + "/sync/meta"); if (m && m.by) auteur++; if (us.length > 1) deux++; if (us.length > 1 && us.every(u => par.get(u).some(d => d.shared))) invites++; }
+  log("controle : personnes inscrites " + par.size + ", appareils " + devs.length + ", reglage partages actif " + oui(devs, d => d.shared) + ", appareils ayant deja recu un message de partage " + oui(devs, d => d.lastShared) + ", rappel depense recurrente " + oui(devs, d => d.lastRec) + ", budgets " + oui(devs, d => d.lastBud));
+  log("controle : partages connus " + part.size + ", avec auteur de la derniere modification " + auteur + ", dont les deux personnes sont inscrites " + deux + ", et ont le reglage actif " + invites);
 }
 
 async function run({ db, webpush, now, log }) {
