@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-6": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-6": 38.8,
-  "suivi-7": 28.0, "import-export-8": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-9": 45.3, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "suivi-7": 28.0, "import-export-8": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-10": 43.4, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -113,7 +113,7 @@ window.RAT_CONTENT.fr = {
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
       "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
-    { i: "⚙️", v: "preferences-9", t: "Préférences et affichage", p: [
+    { i: "⚙️", v: "preferences-10", t: "Préférences et affichage", p: [
       "<b>Début de période</b> (Réglages › Affichage &amp; période) : le jour du mois où votre période commence.",
       "<b>Partager Rat d'Or</b> : le bouton vert en haut des Réglages envoie l'appli à un proche, avec le lien et la marche à suivre pour l'installer.",
       "<b>Affichage</b> (Réglages › Affichage &amp; période) : choisissez votre type d'appareil (téléphone ou tablette) pour une mise en page adaptée à votre écran.",
