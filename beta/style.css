@@ -1007,3 +1007,5 @@ body:has(#view-transactions.active.adj-mode) .fab{display:none}
 body:not(:has(#view-transactions.active)) :is(.pbar,.pgrab),body:has(#view-transactions.adj-mode) :is(.pbar,.pgrab){display:none}
 body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 #ops-mode{margin-top:6px}   /* même écart sous le haut de l'écran que sur l'accueil */
+.fc-line .fc-sm{display:block;font-size:.78em;font-weight:400}.fc-line:has(.fc-sm)>span:last-child{white-space:nowrap}.fc-line+.fc-line.avenir{margin-top:0}.fc-pick{color:var(--accent);font-size:14px;padding:4px 0;margin:2px 0 -8px}
+#det-body .tgrow b{white-space:normal}

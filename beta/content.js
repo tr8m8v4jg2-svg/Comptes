@@ -45,7 +45,8 @@ window.RAT_CONTENT.fr = {
       "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, argent liquide, épargne, carte, investissement) et le solde initial.",
       "Les comptes <b>épargne</b> ont leur propre onglet, <b>Épargne</b> : solde, <b>projets d'épargne</b> (un objectif avec un montant et une date), <b>intérêts</b> (indiquez le <b>taux annuel</b> : l'appli estime les intérêts jusqu'au 31 décembre), virement vers l'épargne et dernières opérations.",
       "Sous le solde de chaque compte, un petit <b>« Solde à venir »</b> montre où il sera une fois passées les opérations prévues (récurrents des prochains jours). Il apparaît aussi, en plus petit, sur la carte du compte.",
-      "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses prévisions de fin de période, ses opérations et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
+      "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses budgets en cours et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
+      "<b>Choisir les lignes du détail</b> : au départ, vous voyez le reste à dépenser, la somme à dépenser par jour, la prochaine dépense prévue et le solde prévu en fin de période. Touchez <b>« Choisir les lignes »</b> sous le détail pour en ajouter ou en retirer : entrées d'argent, déjà payé, solde le plus bas prévu… <b>« Épargne possible »</b> estime ce que vous pouvez mettre de côté sans manquer d'argent avant votre prochain revenu. Ce choix se trouve aussi dans Réglages › Affichage &amp; période.",
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
     { i: "💶", v: "operations-5", t: "Les opérations", p: [
