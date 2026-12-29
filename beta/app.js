@@ -1026,7 +1026,7 @@ function avenirHtml(a, f) {
 /* ---- Lignes du détail d'un compte (Réglages › Affichage › Détail des comptes) ----
    state.settings.detail = lignes cochées ; absent = DET_DEF. L'ordre à l'écran est celui de DET_ORD. */
 const DET_DEF = ["left", "perday", "next", "end"];
-const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "cansave", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "low", "end"];
+const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "cansave", "low", "end"];
 const DET_NAMES = { start: "Solde en début de période", avenir: "Solde à venir", low: "Solde le plus bas prévu", end: "Solde prévu fin de période", inc: "Entrées d'argent", nextin: "Prochaine entrée d'argent", saved: "Mis de côté", cansave: "Épargne possible",
   plan: "Dépenses prévues", paid: "Déjà payé", cmp: "Par rapport au mois dernier", left: "Reste à dépenser", perday: "À dépenser par jour", big: "Plus grosse dépense", rec: "Dépenses récurrentes", recleft: "Récurrentes restant à payer", next: "Prochaine dépense prévue" };
 const DET_GROUPS = [["Soldes", ["start", "avenir", "low", "end"]], ["Argent qui entre", ["inc", "nextin"]], ["Épargne", ["cansave", "saved"]], ["Dépenses", ["plan", "paid", "cmp", "left", "perday", "big"]], ["Dépenses récurrentes", ["rec", "recleft", "next"]]];
