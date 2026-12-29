@@ -870,7 +870,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123002";
+const APP_VERSION = "0.26123003";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1817,7 +1817,8 @@ function showPane(p) {
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
-$("#forecast").addEventListener("click", e => { if (!e.target.closest("[data-detpick]")) return; openSettings(true); detBack = true; showPane("detail"); });
+const openDetail = () => { openSettings(true); detBack = true; showPane("detail"); };
+$("#forecast").addEventListener("click", e => { if (e.target.closest("[data-detpick]")) openDetail(); });
 $("#det-body").addEventListener("change", e => {
   const k = e.target.dataset.det; if (!k) return;
   const on = new Set(detOn()); if (e.target.checked) on.add(k); else on.delete(k);
@@ -2389,23 +2390,38 @@ $("#forecast").addEventListener("click", e => {
   const ed = e.target.closest("[data-proj-edit]"); if (ed) openProj(selAcc, ed.dataset.projEdit);
 });
 $("#acc-cancel").onclick = () => dlgAcc.close();
-// Toucher un compte = afficher son détail ; appui prolongé = modifier le compte
+// Accueil : toucher un compte = afficher son détail ; appui prolongé sur une carte = ouvrir l'écran qui la règle
+$("#accounts").addEventListener("click", e => {
+  const c = e.target.closest("[data-acc]"); if (!c) return;
+  selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
+  renderDashboard();
+});
 {
-  const box = $("#accounts"); let timer = null, x0 = 0, y0 = 0, noClick = 0;
+  const box = $("#view-dashboard"); let timer = null, x0 = 0, y0 = 0, held = false;
   const stop = () => { clearTimeout(timer); timer = null; };
-  box.addEventListener("contextmenu", e => { if (e.target.closest("[data-acc]")) e.preventDefault(); });
+  const card = t => {                                                          // écran de la carte touchée, ou null
+    const c = t.closest("#accounts [data-acc]"), acc = id => { const a = state.accounts.find(x => x.id === id); return a ? () => openAcc(a) : null; };
+    if (c) return acc(c.dataset.acc);
+    if (t.closest("button, a, input, select, textarea, .ib, .ibx, [data-proj-edit]")) return null;   // ce qui se touche déjà dans une carte garde son rôle
+    if (t.closest("#hero")) return () => { renderHeroList(); openDlg(dlgHero); };
+    if (t.closest("#forecast .fc-total")) return () => { renderTotalList(); openDlg(dlgTotal); };
+    if (t.closest("#forecast .fc")) { const a = state.accounts.find(x => x.id === selAcc); return !a ? null : a.kind === "epargne" ? acc(a.id) : openDetail; }
+    if (t.closest("#cat-fold")) return () => goTab("budgets");
+    return null;
+  };
+  box.addEventListener("contextmenu", e => { if (card(e.target)) e.preventDefault(); });
   box.addEventListener("pointerdown", e => {
-    const c = e.target.closest("[data-acc]"); if (!c) return;
-    x0 = e.clientX; y0 = e.clientY; stop();
-    timer = setTimeout(() => { timer = null; noClick = Date.now() + 700; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} openAcc(state.accounts.find(a => a.id === c.dataset.acc)); }, 550);
+    stop(); held = false;
+    if (e.button > 0 || !e.isPrimary) return;
+    const go = card(e.target); if (!go) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { timer = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} go(); held = true; }, 550);   // held après go : « Budgets » passe par un clic sur l'onglet
   });
   box.addEventListener("pointermove", e => { if (timer && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) stop(); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => box.addEventListener(ev, stop));
-  box.addEventListener("click", e => {
-    const c = e.target.closest("[data-acc]"); if (!c || Date.now() < noClick) return;
-    selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
-    renderDashboard();
-  });
+  // le doigt se lève après l'appui prolongé : ce n'est pas une touche, ni sur la carte ni sur l'écran qui vient de s'ouvrir
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (held) setTimeout(() => { held = false; }, 400); }, true));
+  document.addEventListener("click", e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
 formAcc.onsubmit = e => {
   e.preventDefault();
