@@ -101,7 +101,7 @@
   // annoncées dans la liste des notifications ; la fenêtre s'ouvre seulement si on touche « Lire »
   var dit = function () { try { window.dispatchEvent(new Event("rat-news")); } catch (x) {} };
   function newsSeen() { newsPending = false; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} dit(); }
-  window.RAT_NOUV = { title: NEWS && NEWS.title, pending: function () { return newsPending; }, open: function () { (document.getElementById("xt-news") || buildNews()).hidden = false; }, seen: newsSeen };
+  window.RAT_NOUV = { title: NEWS && NEWS.title, pending: function () { return newsPending; }, open: function () { (document.getElementById("xt-news") || buildNews()).hidden = false; }, seen: newsSeen, unseen: function () { newsPending = true; try { localStorage.setItem(nkey, ""); } catch (x) {} dit(); } };
   dit();
   var tries = 0, iv = setInterval(function () {
     if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
