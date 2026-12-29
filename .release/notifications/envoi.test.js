@@ -47,6 +47,15 @@ test("dépense récurrente : la veille, une fois, entre 10 h et 22 h", () => {
   assert.deepEqual(k("2026-12-23T10:00:00Z", { rec: "" }), []); assert.deepEqual(k("2026-12-23T18:05:00Z", { note: "day" }), ["note", "rec"]);
   assert.equal(decide(D(d), { ...base, now: at("2026-12-23T10:00:00Z") }).patch.lastRec, "2026-12-23");
 });
+test("budgets à ajuster : une fois par période, dans la journée, sauf si déjà répondu", () => {
+  const d = { bud: "2026-12:2026-12-29" }, k = (now, x, o) => K({ ...d, ...x }, { now: at(now), ...o });
+  assert.deepEqual(k("2026-12-28T12:00:00Z"), []); assert.deepEqual(k("2026-12-29T08:55:00Z"), []); assert.deepEqual(k("2026-12-29T09:05:00Z"), ["bud"]); assert.deepEqual(k("2026-12-29T21:05:00Z"), []);
+  assert.equal(decide(D(d), { ...base, now: at("2026-12-29T10:00:00Z") }).patch.lastBud, "2026-12");
+  assert.deepEqual(k("2026-12-30T10:00:00Z", { lastBud: "2026-12" }), []); assert.deepEqual(k("2026-12-30T10:00:00Z", { lastBud: "2026-11" }), ["bud"]);
+  assert.deepEqual(k("2027-01-20T10:00:00Z"), []);                                                         // appli pas rouverte : trop vieux
+  assert.deepEqual(k("2026-12-29T10:00:00Z", {}, { budOk: new Set(["2026-12"]) }), []);
+  for (const bud of ["", undefined, "2026-12:ok", "x"]) assert.deepEqual(k("2026-12-29T10:00:00Z", { bud }), []);
+});
 test("seuls les services de notifications sont appelés", () => {
   for (const u of ["https://fcm.googleapis.com/fcm/send/x", "https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://db5p.notify.windows.com/w/?token=x"]) assert.ok(hostOk(u), u);
   for (const u of ["http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.io/x", "https://evilpush.apple.com/x", "https://127.0.0.1/x", "https://fcm.googleapis.com:8443/x", "", undefined]) assert.ok(!hostOk(u), String(u));
@@ -75,6 +84,6 @@ test("essai : une seule personne, sinon refusé", async () => {
   assert.ok(!/u1|https/.test(logs.join(" ")));
 });
 test("topic en base64url valide ; raison d'un échec sans adresse", () => {
-  for (const k of ["note", "shared", "rec", "essai"]) assert.match(sujet(k), /^([\w-]{4}){1,8}$/);
+  for (const k of ["note", "shared", "rec", "bud", "essai"]) assert.match(sujet(k), /^([\w-]{4}){1,8}$/);
   assert.equal(cause({ statusCode: 400, body: "<b>bad</b> https://fcm.googleapis.com/x " + "a".repeat(80) }).trim(), "400 bad … …");
 });

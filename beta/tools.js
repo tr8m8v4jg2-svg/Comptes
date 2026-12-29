@@ -321,7 +321,7 @@
   // un montant saisi peut être un petit calcul (« 12,50+3×4,20 »)
   function amtc(s) { var v = window.RAT_CALC.valeur(s); return v > 0 ? Math.round(v * 100) : 0; }
   function depOpen(id, pre) {
-    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {}, art: null, reste: {}, lu: null, date: "" };
+    var it = id ? spFind(id) : pre || null, i = id ? 1 : -1, tx = id && spTx(sp.tx[id]); if (id && !it) return; dep = { id: id, tx: tx ? sp.tx[id] : "", by0: it ? it.payer : "", acc: tx ? tx.acc : "", i: i, r: !!it && !!it.r, lab: it ? it.lab : "", a: it ? ctxt(it.amt) : "", payer: it ? it.payer : sp.ps[0], mode: it ? it.mode : "eq", on: {}, pt: {}, v: {}, art: null, reste: {}, lu: null, date: "", bons: 0 };
     sp.ps.forEach(function (n) { var x = it ? it.w[n] || 0 : 1; dep.on[n] = x > 0; dep.pt[n] = it && it.mode === "pt" && x ? x : 1; dep.v[n] = it && it.mode === "amt" && x ? ctxt(x) : ""; });
     depRender(); spDlg.hidden = false; document.body.style.overflow = "hidden"; spDlg.scrollTop = 0;
   }
@@ -330,7 +330,7 @@
   function depPhoto() {
     var d = dep; window.RAT_TICKET.photo().then(function (r) {
       if (!r || dep !== d) return; var tous = function () { var o = {}; sp.ps.forEach(function (n) { o[n] = true; }); return o; };
-      if (r.total) dep.a = ctxt(r.total); if (r.magasin) dep.lab = r.magasin; dep.date = r.date;
+      if (r.total) dep.a = ctxt(r.total); if (r.magasin) dep.lab = r.magasin; dep.date = r.date; dep.bons = r.bons;
       dep.art = r.articles.length ? r.articles.map(function (x) { return { n: x[0], p: x[1], q: tous() }; }) : null; dep.reste = tous(); if (dep.mode === "art") dep.mode = "eq";
       dep.lu = window.RAT_TICKET.bilan(r, eur); depRender(); spDlg.scrollTop = spForm.scrollTop = 0;
     });
@@ -366,7 +366,7 @@
   function depRender() {
     var act = document.activeElement, keep = act && spForm.contains(act) ? act.id : "";
     spForm.innerHTML = '<h3 id="sp-title">' + (dep.r ? "Remboursement" : dep.i < 0 ? "Nouvelle dépense" : "Modifier la dépense") + '</h3>' + (dep.lu ? '<div class="tk-lu" role="status"><b>' + esc(dep.lu[0]) + "</b>" + esc(dep.lu[1]) + "</div>" : "") + '<div class="tl-sp-two">' +
-      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<span class="' + (dep.r ? "" : "amt-wrap") + '"><input id="sp-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-calc="sp-calc" value="' + esc(dep.a) + '">' + (dep.r ? "" : '<button type="button" class="cam-btn" id="sp-cam" aria-label="Photographier le ticket">' + window.RAT_TICKET.icone + "</button>") + '</span></label></div><div id="sp-calc" class="amt-calc" hidden></div>' +
+      (dep.r ? "" : '<label>Pour quoi ?<input id="sp-lab" type="text" maxlength="120" placeholder="ex. Restaurant" value="' + esc(dep.lab) + '"></label>') + '<label>Montant (€)<span class="' + (dep.r ? "" : "amt-wrap") + '"><input id="sp-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" data-calc="sp-calc" value="' + esc(dep.a) + '">' + (dep.r ? "" : '<button type="button" class="cam-btn" id="sp-cam" aria-label="Lire le ticket avec la caméra">' + window.RAT_TICKET.icone + "</button>") + '</span></label></div><div id="sp-calc" class="amt-calc" hidden></div>' +
       '<h4 class="tl-sp-h">Payé par</h4><div class="tl-sp-ps">' + sp.ps.map(function (n, i) { return '<button type="button" id="sp-by' + i + '" class="tl-sp-p' + (n === dep.payer ? " on" : "") + '" data-by="' + i + '" aria-pressed="' + (n === dep.payer) + '">' + esc(n) + "</button>"; }).join("") + "</div>" +
       '<div class="tl-sp-hd"><h4 class="tl-sp-h">Pour qui ?</h4>' + (dep.r || dep.mode === "art" ? "" : '<button type="button" class="linkbtn" id="sp-all">' + (depAll() ? "Tout décocher" : "Tout cocher") + "</button>") + "</div>" +
       (dep.r ? "" : '<div class="tl-sp-seg">' + [["eq", "Égal"], ["pt", "Parts"], ["amt", "Montants"]].concat(dep.art ? [["art", "Articles"]] : []).map(function (m) { return '<button type="button" id="sp-m-' + m[0] + '" data-mode="' + m[0] + '" class="' + (dep.mode === m[0] ? "on" : "") + '" aria-pressed="' + (dep.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>") +
@@ -387,8 +387,8 @@
     var trou = null;
     if (dep.mode === "art") {
       var e = artReste(), li = F("#sp-reste"), qui = function (x) { return sp.ps.some(function (n) { return x.q[n]; }); }; li.hidden = !e;
-      li.querySelector("span").textContent = e < 0 ? "Remise ou écart" : "Reste du ticket"; li.querySelector("b").textContent = ce(e);
-      trou = dep.art.filter(function (x) { return x.p && !qui(x); })[0] || (e && !qui({ q: dep.reste }) ? { n: e < 0 ? "Remise ou écart" : "Reste du ticket" } : null);
+      var nomR = e > 0 ? "Reste du ticket" : -e === dep.bons ? "Bons d'achat, cartes cadeaux" : "Remise ou écart"; li.querySelector("span").textContent = nomR; li.querySelector("b").textContent = ce(e);
+      trou = dep.art.filter(function (x) { return x.p && !qui(x); })[0] || (e && !qui({ q: dep.reste }) ? { n: nomR } : null);
     }
     if (!(a > 0)) msg = "Saisissez le montant.";
     else if (trou) msg = "Touchez qui a pris « " + trou.n + " ».";
@@ -421,7 +421,7 @@
     else if (t.id === "sp-no") depClose();
     else if (t.id === "sp-del") { var un = spUnlink(dep.id), del = dep.id; sp.items = sp.items.filter(function (x) { return x.id !== del; }); spGone("i:" + del); depClose(); spChanged(); spRender(); if (un) spToast("Dépense retirée, ici et dans votre compte"); }
   });
-  function depExtra() { var o = {}; if (dep.date) o.date = dep.date; if (dep.art) o.ticket = dep.art.map(function (x) { return [x.n, x.p]; }); return o; }
+  function depExtra() { var o = {}; if (dep.date) o.date = dep.date; if (dep.art) o.ticket = dep.art.map(function (x) { return [x.n, x.p]; }); if (o.ticket && dep.bons && artReste() === -dep.bons) o.ticket.push(["Bons d'achat, cartes cadeaux", -dep.bons]); return o; }
   spForm.addEventListener("submit", function () {
     if (!dep || !depCalc()) return;
     var id = dep.id || spId(), it = { id: id, lab: dep.lab.trim(), amt: amtc(dep.a), payer: dep.payer, mode: dep.mode === "art" ? "amt" : dep.mode, w: depWeights() }; if (dep.r) it.r = 1;
@@ -526,6 +526,8 @@
   setInterval(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 58000) spQuiet(); }, 5000);
   function spWake() { setTimeout(function () { if (sp.sh && spOnScreen() && Date.now() - spLast > 4000) spQuiet(); }, 60); }
   document.addEventListener("visibilitychange", spWake); $("#tl-split").addEventListener("toggle", spWake); window.addEventListener("online", spWake);
+  function spReste() { if (spDirty()) spSoon(3000); }                          // dépenses notées sans réseau : envoyées dès son retour, même si l'outil est fermé
+  window.addEventListener("online", spReste); setTimeout(spReste, 5000);
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.tabs [data-view="tools"]')) spWake(); });
 
   function spHead() {
@@ -647,9 +649,7 @@
     });
   }
   document.getElementById("tl-choose").addEventListener("click", function () {
-    var b = document.querySelector('[data-go="outils"]');
-    var m = document.getElementById("mascot"); if (m) m.click();
-    setTimeout(function () { var r = document.querySelector('[data-go="outils"]'); if (r) r.click(); }, 0);
+    if (window.ratPane) window.ratPane("outils");
   });
   applyPrefs();
 

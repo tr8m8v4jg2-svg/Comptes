@@ -1,26 +1,24 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
-   Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
+   Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122402",
+  id: "0.26122920",
   title: "Rat d'Or a été mis à jour",
   items: [
-    "Les écrans sont plus légers : les explications sont cachées derrière un petit rond « i ». Touchez-le pour lire l'explication, touchez-le encore pour la refermer.",
-    "Rat d'Or peut vous rappeler vers 19 h de noter vos dépenses, vous prévenir la veille d'une dépense récurrente et quand un compte partagé est modifié, même appli fermée : touchez « Activer » quand l'appli vous le propose. Pour changer d'avis : touchez le rat, puis Notifications.",
-    "Photographiez votre ticket : touchez l'appareil photo à droite du montant, dans une opération ou dans le Partage de dépenses. L'appli remplit le magasin, la date, le total et les articles ; vérifiez, puis enregistrez.",
-    "La photo est lue sur votre téléphone ou votre tablette, n'est envoyée à personne et est effacée aussitôt. D'un reçu de carte, seuls le magasin, la date et le total sont repris. La première photo demande internet (environ 25 Mo à télécharger).",
-    "Dans le Partage de dépenses, après une photo, « Articles » permet de dire qui a pris quoi.",
-    "Une calculette s'ouvre quand vous touchez un montant : + − × ÷, avec le résultat affiché dessous.",
-    "Nouveau réglage « Rotation de l'écran » : touchez le rat, puis Affichage. Il est décoché sur téléphone (l'appli reste en hauteur) et coché sur tablette.",
-    "Les vidéos du Tutoriel ont une nouvelle voix, plus naturelle, et montrent les nouveaux écrans.",
-    "Vous pouvez supprimer votre compte vous-même : Réglages › Mon compte › Supprimer mon compte. Vous choisissez de garder ou non les données de l'appareil.",
-    "Après 6 mois sans connexion, un compte sera supprimé du serveur. Un e-mail vous préviendra chaque semaine pendant le dernier mois : il suffira d'ouvrir l'appli et de vous connecter pour tout garder.",
-    "Mot de passe oublié : tout est guidé. Vous recevez un code par e-mail, vous tapez deux fois votre nouveau mot de passe, puis votre code de récupération rouvre vos données."
+    "Bandeau de période : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches.",
+    "Notifications : un ruban doré s'affiche sous le haut de l'écran quand il y a quelque chose à voir. Touchez-le : rappels, invitations et nouveautés sont dans une seule liste, avec un bouton pour agir. Une ligne reste jusqu'à ce que ce soit réglé ou que vous l'enleviez. « Tout effacer » vide la liste d'un coup.",
+    "Sauvegarde automatique : l'appli fait une copie sur votre appareil chaque jour où vous l'ouvrez et garde les 7 dernières. Vous n'avez rien à faire, et le rappel « Sauvegarde » disparaît de l'accueil. Pour revenir en arrière : Réglages › Sauvegardes & fichiers.",
+    "Fichier de sauvegarde : il est maintenant chiffré d'office. Il s'ouvre avec le mot de passe de votre compte ou votre code de récupération, ceux du jour de la sauvegarde.",
+    "Nouveau budget : l'appli affiche ce que vous avez dépensé en moyenne dans la catégorie, sur les 3 derniers mois. Un toucher suffit pour utiliser ce montant.",
+    "Budgets à ajuster : une fois par mois, une pastille sur Budgets vous signale ceux qui s'écartent de cette moyenne. Touchez « Mettre à jour ces budgets », cochez ceux à changer, puis validez. Pour recevoir aussi un message : Réglages › Notifications › Choix personnalisé › Budgets à ajuster.",
+    "Budgets : une opération à venir n'est plus comptée comme dépensée avant son jour. Elle est montrée à part, dans la partie hachurée de la barre et sur une ligne « à venir ». La comparaison avec le mois précédent est donc juste.",
+    "Comparer vos budgets : choisissez le mois précédent ou la moyenne des 2 ou 3 derniers mois, à la même date ou sur le mois entier. Dans Réglages › Budgets & outils › Budgets.",
+    "Réglage des notifications : un seul curseur les active ou les coupe toutes. Pour garder seulement certaines d'entre elles, touchez « Choix personnalisé ». Dans Réglages › Notifications."
   ],
-  fixes: [
-    "Les rappels en haut de l'Accueil (budget dépassé, opérations à pointer…) s'affichent une fois par jour, à la première ouverture. Ils ne reviennent ensuite que s'il y a du nouveau.",
-    "Le champ du code d'invitation ne fait plus zoomer l'écran pendant la saisie.",
-    "Sur téléphone, un grand solde n'est plus caché en partie par la bulle du rat.",
-    "Après une suppression, le bouton « Annuler » est plus facile à toucher.",
-    "La synchronisation ne s'arrête plus quand deux comptes portent le même nom et que l'un d'eux est vide."
-  ],
+  fixes: ["Clavier des montants : chaque chiffre s'écrit dès que vous le touchez, même si vous tapez vite, à deux pouces ou si le doigt glisse un peu.",
+    "Compte supprimé : l'appli demande maintenant de recréer un compte avec la même adresse pour rouvrir les données restées sur l'appareil.",
+    "Récurrentes, avec deux appareils : une échéance pointée, corrigée ou supprimée sur l'un n'est plus rétablie par l'autre.",
+    "Récurrentes : une échéance reportée à la main reste en place quand vous modifiez ou supprimez la récurrente.",
+    "Récurrentes : si vous avancez une échéance à un jour déjà passé, l'opération est ajoutée à ce jour. Avant, elle n'apparaissait nulle part.",
+    "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance.",
+    "Ouverture sur un appareil ancien ou avec un réseau lent : l'écran de chargement apparaît plus vite, et l'écran de démarrage blanc devient vert."],
 };

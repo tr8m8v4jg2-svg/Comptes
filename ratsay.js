@@ -670,7 +670,7 @@
     if(!k){cur="";el.textContent="";return}
     if(k===cur&&!force)return;
     cur=k;var a=(SEA&&E[SEA]&&E[SEA][k])||P[k],i=draw(k);
-    el.textContent=(a&&i>=0)?a[i]:"";
+    el.textContent=(a&&i>=0)?a[i].replace(/ ([!?:;»])/g,"\u00a0$1"):"";
   }
   theme();show(true);
   new MutationObserver(function(){show(false)}).observe(mas,{attributes:true,attributeFilter:["class"],subtree:true});

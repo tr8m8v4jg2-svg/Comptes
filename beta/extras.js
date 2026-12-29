@@ -76,13 +76,12 @@
     document.body.appendChild(d);
     $("#xt-later").onclick = function () { d.hidden = true; };
     $("#xt-go").onclick = function () {
-      d.hidden = true; var m = $("#mascot"); if (m) m.click();
-      setTimeout(function () { var r = $('[data-go="bug"]'); if (r) r.click(); }, 450);
+      d.hidden = true; if (window.ratPane) window.ratPane("bug");
     };
     return d;
   }
-  /* ---- (3) « Rat d'Or a été mis à jour » : une seule fois après chaque mise à jour du soir ---- */
-  var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false, newsDone = false;
+  /* ---- (3) « Rat d'Or a été mis à jour » : dans les notifications, après chaque mise à jour du soir ---- */
+  var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false;
   try {
     if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
       if (localStorage.getItem(nkey) === null && localStorage.getItem("suivi-comptes-v1") === null) localStorage.setItem(nkey, NEWS.id);   // première installation : rien à annoncer
@@ -96,16 +95,15 @@
     if (NEWS.fixes && NEWS.fixes.length) h += '<p style="margin:10px 0 4px"><b>Corrections :</b></p><ul class="xt-list">' + NEWS.fixes.map(function (f) { return "<li>" + f + "</li>"; }).join("") + "</ul>";
     d.innerHTML = h + '<div class="xt-act"><button type="button" class="pri" id="xt-news-ok">Compris</button></div></div>';
     document.body.appendChild(d);
-    $("#xt-news-ok").onclick = function () { d.hidden = true; newsDone = true; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} };
+    $("#xt-news-ok").onclick = function () { d.hidden = true; newsSeen(); };
     return d;
   }
-  var ntries = 0, niv = setInterval(function () {
-    if (!newsPending || ++ntries > 600) { newsDone = true; return clearInterval(niv); }
-    if (!ready() || !document.body) return;
-    clearInterval(niv); (document.getElementById("xt-news") || buildNews()).hidden = false;
-  }, 800);
+  // annoncées dans la liste des notifications ; la fenêtre s'ouvre seulement si on touche « Lire »
+  var dit = function () { try { window.dispatchEvent(new Event("rat-news")); } catch (x) {} };
+  function newsSeen() { newsPending = false; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} dit(); }
+  window.RAT_NOUV = { title: NEWS && NEWS.title, pending: function () { return newsPending; }, open: function () { (document.getElementById("xt-news") || buildNews()).hidden = false; }, seen: newsSeen, unseen: function () { newsPending = true; try { localStorage.setItem(nkey, ""); } catch (x) {} dit(); } };
+  dit();
   var tries = 0, iv = setInterval(function () {
-    if (newsPending && !newsDone) return;
     if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
     if (!ready() || !document.body) return;
     clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {} try { if (tipPlan) { tipPlan.done = 1; localStorage.setItem("rat-tip-plan", JSON.stringify(tipPlan)); } } catch (x) {}
