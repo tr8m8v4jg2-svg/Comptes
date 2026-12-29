@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122904";
+const APP_VERSION = "0.26122905";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -927,10 +927,10 @@ function renderPeriodBar() {
   if (viewKey === nowKey && k !== nowKey) viewKey = k;                          // l'appli est restée ouverte jusqu'à la période suivante : on suit. Une autre période choisie à la main reste affichée
   nowKey = k;
   const [s, e] = periodRange(state, viewKey);
-  $("#p-label").textContent = periodLabel(viewKey);
-  $("#p-range").textContent = `du ${fmtDate(s)} au ${fmtDate(e)}`;
-  $("#p-now").hidden = viewKey === periodKey(state, today());
-  $("#p-now").textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours";
+  const put = (sel, f) => document.querySelectorAll(sel).forEach(f);              // les deux barres : sous l'en-tête et dans Réglages › Période
+  put("#p-label,.p-label", x => { x.textContent = periodLabel(viewKey); });
+  put("#p-range,.p-range", x => { x.textContent = `du ${fmtDate(s)} au ${fmtDate(e)}`; });
+  put("#p-now,.p-now", x => { x.hidden = viewKey === k; x.textContent = isCustom(viewKey) ? "Revenir au mois" : "Revenir à la période en cours"; });
 }
 
 /* Projets d'épargne (comptes épargne) : chaque projet a un nom, un montant à atteindre, une date et ce qui est déjà mis de côté.
@@ -1680,6 +1680,13 @@ $("#rg-apply").onclick = () => {
 $("#rg-reset").onclick = () => { dlgRange.close(); goPeriod(periodKey(state, today())); };
 $("#rg-cancel").onclick = () => dlgRange.close();
 $("#p-custom").onclick = openRange;
+$("#pbar").addEventListener("click", e => {
+  const b = e.target.closest("[data-per]");
+  if (b) goPeriod(shiftPeriod(viewKey, +b.dataset.per));
+  else if (e.target.closest(".p-now")) goPeriod(periodKey(state, today()));
+  else if (e.target.closest(".p-custom")) openRange();
+  else if (e.target.closest(".p-label")) openMonth();
+});
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
@@ -3508,7 +3515,8 @@ function renderMonthPick() {
     return `<button type="button" class="mp-m${key === cur && !isCustom(viewKey) ? " on" : ""}${key === now ? " now" : ""}" data-key="${key}" data-notr>${esc(nm.charAt(0).toUpperCase() + nm.slice(1))}</button>`;
   }).join("");
 }
-$("#p-label").addEventListener("click", () => { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); });
+function openMonth() { pickYear = parseInt(baseKey(viewKey).slice(0, 4), 10); renderMonthPick(); openDlg($("#dlg-month")); }
+$("#p-label").addEventListener("click", openMonth);
 $("#mp-prev").onclick = () => { pickYear--; renderMonthPick(); };
 $("#mp-next").onclick = () => { pickYear++; renderMonthPick(); };
 $("#mp-grid").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (!b) return; $("#dlg-month").close(); goPeriod(b.dataset.key); });
@@ -4394,7 +4402,7 @@ const nouveauJour = () => {
 document.addEventListener("visibilitychange", nouveauJour);
 setInterval(() => { if (shownDay !== today()) nouveauJour(); }, 60000);          // minuit passé avec l'appli à l'écran
 
-/* ===================== Hauteurs de l'en-tête et des onglets (la barre de période est dans Réglages › Période) ===================== */
+/* ===================== Hauteurs de l'en-tête et des onglets ===================== */
 {
   const topbar = document.querySelector(".topbar");
   const syncTop = () => document.documentElement.style.setProperty("--tb", topbar.offsetHeight + "px");
@@ -4403,6 +4411,36 @@ setInterval(() => { if (shownDay !== today()) nouveauJour(); }, 60000);         
   syncTabs(); window.addEventListener("resize", syncTabs); if (window.ResizeObserver) new ResizeObserver(syncTabs).observe(tabs);
   syncTop(); window.addEventListener("resize", syncTop); window.addEventListener("orientationchange", syncTop);
   if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar, { box: "border-box" });
+}
+
+/* ===================== Bandeau de période : caché sous l'en-tête, il suit le doigt quand on tire le haut de la page ===================== */
+{
+  const bar = $("#pbar"), grab = $("#pgrab"); let p0 = null, dy = 0, drag = false;
+  const isOpen = () => bar.classList.contains("open");
+  const setOpen = o => { bar.classList.remove("drag"); bar.style.transform = ""; bar.classList.toggle("open", o); bar.inert = !o; grab.classList.toggle("off", o); };
+  // une fenêtre ou une zone qui défile elle-même garde son propre défilement
+  const inScroller = t => { for (let el = t; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === "auto" || o === "scroll") && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
+  const libre = t => !!t.closest && !!t.closest("main,.topbar,.sousbar,.pgrab") && !t.closest("dialog,.modal,#tl-list summary") && !document.body.classList.contains("in-settings") && !$("#view-notifs").classList.contains("active") && !inScroller(t);
+  grab.onclick = () => setOpen(true);
+  grab.onkeydown = bar.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) { e.preventDefault(); e.target.click(); } };
+  document.addEventListener("touchstart", e => { p0 = e.touches.length === 1 && RAT_VUE.haut() <= 0 && libre(e.target) ? RAT_VUE.pt(e.touches[0]) : null; dy = 0; drag = false; }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!p0 || window.__hswipe || window.__toolDrag) return;
+    const p = RAT_VUE.pt(e.touches[0]); dy = p.y - p0.y;
+    if (!drag && dy < Math.abs(p.x - p0.x)) return;                             // glissement de côté : pas pour nous
+    if (RAT_VUE.haut() <= 0 && dy > 0 && e.cancelable) e.preventDefault();       // pas de rebond : l'en-tête reste en place
+    if (isOpen()) return;
+    if (dy <= 4) { if (drag) bar.style.transform = ""; return; }
+    drag = true; bar.classList.add("drag");
+    const base = -bar.offsetHeight * 1.1;
+    bar.style.transform = `translateY(${base + Math.min(dy * 0.9, -base)}px)`;
+  }, { passive: false });
+  const release = () => { if (drag) setOpen(dy > 55); p0 = null; drag = false; };
+  document.addEventListener("touchend", release, { passive: true });
+  document.addEventListener("touchcancel", release, { passive: true });
+  document.addEventListener("scroll", () => { if (isOpen() && RAT_VUE.haut() > 40) setOpen(false); }, { passive: true, capture: true });
+  document.addEventListener("click", e => { if (isOpen() && !bar.contains(e.target) && !grab.contains(e.target) && !(e.target.closest && e.target.closest("dialog,.modal"))) setOpen(false); });   // un toucher ailleurs le referme
+  window.addEventListener("wheel", e => { if (RAT_VUE.haut() <= 0 && e.deltaY < -20 && libre(e.target)) setOpen(true); }, { passive: true });
 }
 
 /* ===================== Pas de zoom ===================== */
