@@ -870,7 +870,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123001";
+const APP_VERSION = "0.26123003";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -3122,7 +3122,7 @@ function copieDuJour() { if (window.indexedDB && !isPristine(state)) mirrorSave(
 const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId: "rat-d-or" };   // projet Firebase « rat-d-or » (valeurs publiques)
 const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
 const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
-let syncBusy = false, syncTimer = null, syncMsg = "";
+let syncBusy = false, syncTimer = null, syncDu = false, syncMsg = "";
 let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
 const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
 const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé.", RESET_PASSWORD_EXCEED_LIMIT: "Trop de demandes : réessayez plus tard.", TOKEN_EXPIRED: "Votre mot de passe a changé : reconnectez-vous.", INVALID_REFRESH_TOKEN: "Votre session est terminée : reconnectez-vous." };
@@ -3212,7 +3212,8 @@ async function fbToken(m) {
   return n;
 }
 const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(fbCfg().projectId) + "/databases/(default)/documents";
-const fsFetch = (m, path, opts) => netFetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } });
+const fsFetch = (m, path, opts) => netFetch(fsBase() + path, { ...opts, ...(document.hidden && opts && opts.body && opts.body.length < 60000 ? { keepalive: true } : {}),   // l'envoi en cours survit à la fermeture
+  headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } });
 const CHUNK = 600000;
 let dek = null, dekRaw = null;          // clé de données (en mémoire ; copie locale seulement si « rester connecté »)
 const dekReady = (async () => { try { const s = localStorage.getItem("rat-dek"); if (s) { dekRaw = b64d(s); dek = await dekKey(dekRaw); } } catch (e) {} })();
@@ -3385,7 +3386,7 @@ function syncAttente() { syncMsg = "en attente de connexion internet"; clearTime
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncAttente(); renderAcct(); return false; }
-  syncBusy = true; syncMsg = "synchronisation…"; renderAcct(); let envoye = -1;
+  syncBusy = true; syncDu = false; syncMsg = "synchronisation…"; renderAcct(); let envoye = -1;
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
     m = await fbToken(m); chAvance(.3);
@@ -3421,7 +3422,10 @@ async function syncNow(first) {
   if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
   return true;
 }
-function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncBusy ? syncQueue() : syncNow(false), 4000); }
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncDu = true;
+  // compte partagé : l'autre personne attend, on part plus vite ; appli mise de côté : tout de suite, le téléphone va la figer
+  syncTimer = setTimeout(() => syncBusy ? syncQueue() : syncNow(false), document.hidden ? 100 : shGet().length ? 1200 : 4000); }
+document.addEventListener("visibilitychange", () => { if (document.hidden && syncDu) syncQueue(); });
 function renderAcct() {
   const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
   const sa = $("#sec-acct"); if (sa) sa.hidden = !on; if (typeof renderHome === "function") renderHome();
