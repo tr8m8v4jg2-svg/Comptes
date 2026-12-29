@@ -9,5 +9,7 @@ window.RAT_NEWS = {
     "Épargne possible : une nouvelle ligne à cocher estime ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu.",
     "« Crédits » s'appelle maintenant « Entrées d'argent » dans le détail d'un compte."
   ],
-  fixes: [],
+  fixes: ["Bilan de l'année : un remboursement remis dans un budget est retiré des débits. Avant, il était compté aussi dans les crédits.",
+    "Solde prévu d'un mois futur : il part maintenant du solde prévu à la fin du mois d'avant.",
+    "Montant : un calcul au résultat négatif, comme « 20−50 », est refusé."],
 };
