@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26123001",
+  id: "0.26123002",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Détail d'un compte : il va maintenant à l'essentiel, avec le reste à dépenser, la somme à dépenser par jour, la prochaine dépense prévue et le solde prévu en fin de période.",
@@ -9,5 +9,7 @@ window.RAT_NEWS = {
     "Épargne possible : une nouvelle ligne à cocher estime ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu.",
     "« Crédits » s'appelle maintenant « Entrées d'argent » dans le détail d'un compte."
   ],
-  fixes: [],
+  fixes: [
+    "Compte partagé : une dépense notée part plus vite vers l'autre personne, même si vous quittez l'appli juste après l'avoir enregistrée."
+  ],
 };
