@@ -10,10 +10,6 @@ on:
         description: "Envoyer seulement une notification de test au développeur"
         type: boolean
         default: false
-      controle:
-        description: "Expliquer les rappels sans rien envoyer"
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -42,5 +38,4 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           ESSAI: ${{ inputs.essai }}
-          CONTROLE: ${{ inputs.controle }}
         run: node envoi.js

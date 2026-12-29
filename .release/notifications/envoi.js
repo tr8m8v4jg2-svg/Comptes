@@ -94,20 +94,8 @@ async function essai({ db, webpush, log }) {
   const keys = await vapid(db, webpush), devs = (await db.devices()).filter(d => hostOk(d.endpoint)), qui = new Set(devs.map(d => d.name.split("/push/")[0]));
   if (!devs.length) { log("essai : aucun appareil inscrit"); return 0; }
   if (qui.size > 1) throw new Error("Essai refusé : plusieurs personnes ont un appareil inscrit");
-  let n = 0; for (const d of devs) try { await envoyer(webpush, d, "note", keys); n++; } catch (e) { log("échec d'envoi : " + cause(e)); }
+  let n = 0; for (const d of devs) try { await envoyer(webpush, d, "essai", keys); n++; } catch (e) { log("échec d'envoi : " + cause(e)); }
   log("essai : appareils " + devs.length + ", envoyes " + n); return n;
-}
-
-/* Contrôle à la demande, en lecture seule : des totaux, sans rien qui désigne une personne (journal public). */
-async function controle({ db, log }) {
-  const devs = await db.devices(), par = new Map(), oui = (l, f) => l.filter(f).length;
-  for (const d of devs) { const u = d.name.split("/push/")[0].split("/").pop(); par.set(u, [...(par.get(u) || []), d]); }
-  const part = new Map(); let membres = 0;
-  for (const [u] of par) for (const r of await db.list("users/" + u + "/mem")) { const sid = r.name.split("/").pop(); part.set(sid, [...(part.get(sid) || []), u]); membres++; }
-  let auteur = 0, deux = 0, invites = 0;
-  for (const [sid, us] of part) { const m = await db.get("shares/" + sid + "/sync/meta"); if (m && m.by) auteur++; if (us.length > 1) deux++; if (us.length > 1 && us.every(u => par.get(u).some(d => d.shared))) invites++; }
-  log("controle : personnes inscrites " + par.size + ", appareils " + devs.length + ", reglage partages actif " + oui(devs, d => d.shared) + ", appareils ayant deja recu un message de partage " + oui(devs, d => d.lastShared) + ", rappel depense recurrente " + oui(devs, d => d.lastRec) + ", budgets " + oui(devs, d => d.lastBud));
-  log("controle : partages connus " + part.size + ", avec auteur de la derniere modification " + auteur + ", dont les deux personnes sont inscrites " + deux + ", et ont le reglage actif " + invites);
 }
 
 async function run({ db, webpush, now, log }) {
@@ -141,7 +129,6 @@ if (require.main === module) (async () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT; if (!raw) return console.log("Clé Firebase absente : rien à faire.");
   let sa; try { sa = JSON.parse(raw); } catch (e) { throw new Error("FIREBASE_SERVICE_ACCOUNT n'est pas un fichier JSON complet"); }
   const db = store(sa.project_id, await token(sa, fetch), fetch);
-  if (process.env.CONTROLE === "true") return controle({ db, now: Date.now(), log: console.log });
   if (process.env.ESSAI === "true") { if (!await essai({ db, webpush: require("web-push"), log: console.log })) process.exitCode = 1; return; }
   const n = await run({ db, webpush: require("web-push"), now: Date.now(), log: console.log });
   if (n.echecs && !n.envoyes) process.exitCode = 1;
