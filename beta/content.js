@@ -72,14 +72,14 @@ window.RAT_CONTENT.fr = {
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>4 prochains jours</b> s'affichent déjà en haut des Opérations, dans « À venir ». Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Les banques ne prélèvent ni le <b>samedi</b>, ni le <b>dimanche</b>, ni certains jours fériés (1er janvier, Vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre). Une dépense prévue un de ces jours est datée du <b>jour ouvré suivant</b>. Les revenus, les virements entre vos comptes et l'argent liquide gardent leur date.",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé.",
-      "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Dépenses récurrentes</b>."] },
+      "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Dépenses récurrentes</b>."] },
     { i: "🎯", v: "budgets-6", t: "Budgets et catégories", p: [
       "Dans l'onglet <b>Opérations</b>, touchez <b>« Budgets »</b> en haut : fixez un montant prévu par catégorie et par compte. Il est reconduit chaque période ; le « réel » se calcule tout seul.",
       "Une alerte vous prévient quand un budget approche de sa limite ou la dépasse.",
       "Si des dépenses n'ont pas de catégorie, un encadré <b>« N opérations à associer à un budget »</b> apparaît en haut de la page Budgets : touchez-le, puis touchez une opération pour lui choisir son budget. « Hors budget » n'est pas un budget, seulement une indication.",
       "Quand vous ajoutez un budget, l'appli affiche ce que vous avez dépensé <b>en moyenne</b> dans cette catégorie, sur les 3 derniers mois au plus : touchez <b>« Mettre … € »</b> pour utiliser ce montant.",
       "<b>Budgets à ajuster</b> : une fois par mois, si la moyenne des 3 derniers mois s'écarte d'un budget d'au moins 5 % et 10 €, une pastille apparaît sur Budgets. Touchez <b>« Mettre à jour ces budgets »</b>, cochez ceux à changer, puis validez. Rien ne change sans vous : <b>« Garder mes budgets »</b> laisse tout en place jusqu'au mois suivant.",
-      "Pour en être prévenu même appli fermée : <b>Réglages › Notifications › Budgets à ajuster</b>.",
+      "Pour en être prévenu même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Budgets à ajuster</b>.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
     { i: "📊", v: "suivi-7", t: "Suivi et graphiques", p: [
@@ -111,7 +111,7 @@ window.RAT_CONTENT.fr = {
       "<b>2.</b> Un <b>code d'invitation</b> s'affiche. Donnez-le-lui par un autre moyen que l'e-mail (SMS, de vive voix) : c'est ce qui permet de déchiffrer le compte.",
       "<b>3.</b> Dans son appli, un <b>ruban doré</b> annonce l'invitation. Elle le touche, puis « Répondre », saisit le code, et le compte apparaît chez elle. Elle peut aussi passer par « Rejoindre un partage ».",
       "Vous pouvez tous les deux ajouter, modifier et supprimer des opérations : les changements se synchronisent entre vous. Le partage reste chiffré de bout en bout. Une opération ajoutée par l'autre personne porte le badge 👥 (seulement pour celles créées depuis cette version).",
-      "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Comptes partagés</b>.",
+      "Pour savoir quand l'autre personne modifie le compte, même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Comptes partagés</b>.",
       "Pour arrêter, touchez « Arrêter le partage » (ou « Quitter le partage » côté invité) : le compte reste chez vous, l'autre personne n'y a plus accès et en garde une copie figée. Un compte partagé ne peut pas être supprimé tant que le partage est actif."] },
     { i: "⚙️", v: "preferences-9", t: "Préférences et affichage", p: [
       "<b>Début de période</b> (Réglages › Affichage &amp; période) : le jour du mois où votre période commence.",
@@ -120,7 +120,7 @@ window.RAT_CONTENT.fr = {
       "<b>Rotation de l'écran</b> : dans Affichage, cochez pour que l'appli tourne quand vous couchez l'appareil. Au départ, c'est coché sur tablette et décoché sur téléphone.",
       "Pour ouvrir les Réglages à tout moment, <b>touchez le rat</b> en haut de l'écran.",
       "<b>Un rond « i »</b> à côté d'une commande ? Touchez-le pour lire son explication, et touchez-le encore pour la refermer.",
-      "<b>Notifications</b> : dans Réglages › Notifications, choisissez un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, un <b>message la veille d'une dépense récurrente</b>, ou un <b>message quand un budget peut être ajusté</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
+      "<b>Notifications</b> : dans Réglages › Notifications, un seul curseur les active ou les coupe toutes. Pour en garder seulement certaines, touchez <b>« Choix personnalisé »</b> : un <b>rappel pour noter vos dépenses</b> (chaque jour vers 19 h, ou le dimanche), un <b>message quand un compte partagé est modifié</b>, un <b>message la veille d'une dépense récurrente</b>, ou un <b>message quand un budget peut être ajusté</b>. Votre téléphone vous demande alors son autorisation. L'appli doit être installée sur l'écran d'accueil.",
       "L'appli est en <b>français et en euros</b>.",
       "<b>Le ruban doré</b> : il apparaît sous le haut de l'écran quand il y a quelque chose à voir (budget dépassé, solde qui passerait dans le rouge, invitation de partage, nouveautés après une mise à jour…). Touchez-le : tout est dans une seule liste, avec un bouton pour agir. Une ligne disparaît quand c'est réglé, la croix ✕ l'enlève tout de suite, et <b>« Tout effacer »</b> vide la liste d'un coup."] },
     { i: "🧮", v: "outils-6", t: "La boîte à outils", p: [
