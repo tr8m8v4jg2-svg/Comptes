@@ -73,9 +73,12 @@ function monthStats(state, key, accId) {
   }
   return { inc: round2(inc), out: round2(out), net: round2(inc - out), byCat };
 }
-function spentByCat(state, accId, key) {
+/* Dépenses par catégorie sur la période. `until` (facultatif) : dernier jour compté, une opération à venir n'est pas encore dépensée.
+   `after` (facultatif) : seulement les opérations plus tard que ce jour, celles « à venir ». */
+function spentByCat(state, accId, key, until, after) {
   const res = {};
   for (const t of state.transactions) {
+    if ((until && t.date > until) || (after && t.date <= after)) continue;
     if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || !inPeriod(state, t.date, key)) continue;
     res[t.category] = round2((res[t.category] || 0) - t.amount);
   }
@@ -142,7 +145,7 @@ function fixPending(state, today) {
   return n;
 }
 // Crée les opérations réelles pour toutes les échéances passées ou du jour. Renvoie le nombre créé.
-const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et compte dans les budgets
+const AHEAD_DAYS = 4;                                  // un récurrent qui arrive d'ici 4 jours apparaît déjà dans les opérations (encadré « À venir ») et, à part, dans les budgets
 /* `v` (facultatif) : nouvelles valeurs, si elle est modifiée. Une échéance pas encore arrivée peut alors être avancée à un jour déjà passé : elle doit être créée à ce jour-là. */
 const dueOf = t => t.id.slice(t.recurId.length + 1, t.recurId.length + 11);      // jour prévu, lu dans l'identifiant d'une opération créée par une récurrente
 const near = (freq, due) => addDays(due, freq === "weekly" ? -4 : -8);           // au-delà de 7 jours avant (3 pour une hebdomadaire), ce n'est plus la même échéance avancée
@@ -867,7 +870,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122919";
+const APP_VERSION = "0.26122920";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -915,7 +918,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings(); renderNotifs();
   renderTotal();
-  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = state.settings.budCmp === "avg" ? "avg" : "prev"; applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = CMP_N[state.settings.budCmp] ? state.settings.budCmp : "prev"; $("#in-bud-cmp-to").value = state.settings.budCmpFull ? "full" : "date"; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
   window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit les comptes
@@ -1158,18 +1161,26 @@ function renderDashboard() {
   renderSuivi();
 }
 
+/* Opérations à venir de la période : montrées à part (zone hachurée et petite ligne), jamais dans le « Dépensé » ni dans la comparaison */
+const aheadByCat = accId => spentByCat(state, accId, viewKey, null, today());
+const aheadBar = (limit, v, a) => a > 0 && v < limit ? `<i class="ahead" style="width:${Math.min(100, (v + a) / limit * 100) - Math.max(0, v / limit * 100)}%"></i>` : "";
+function aheadHtml(limit, v, a) {
+  if (!a) return "";
+  const x = round2(v + a - limit);
+  return `<div class="bud-ahead">${a > 0 ? "+" : "−"} ${eur(Math.abs(a))} à venir${v <= limit && x > 0 ? ` · dépassement prévu de ${eur(x)}` : ""}</div>`;
+}
 /* Accueil : budgets en cours du compte sélectionné (période affichée en haut) */
 function renderBudgetsHome() {
   const box = $("#cat-chart"), acc = selAcc && state.accounts.find(a => a.id === selAcc);
   if (!acc) { box.innerHTML = ""; return; }
-  const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+  const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), ahead = aheadByCat(acc.id);
   const cats = budCats().filter(c => bud[c] > 0);
   if (!cats.length) { box.innerHTML = `<div class="empty">Aucun budget pour ce compte</div><button type="button" class="btn ghost" data-gobud="1">Fixer un budget</button>`; return; }
   const totB = cats.reduce((x, c) => x + bud[c], 0), totS = cats.reduce((x, c) => x + (spent[c] || 0), 0), rest = round2(totB - totS);
   box.innerHTML = `<div class="btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` +
     cats.map(c => {
       const limit = bud[c], v = spent[c] || 0, pct = Math.min(100, (v / limit) * 100), cls = v > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><span><b>${eur(round2(v))}</b> / ${eur(limit)}</span></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
+      return `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><span><b>${eur(round2(v))}</b> / ${eur(limit)}</span></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i>${aheadBar(limit, v, ahead[c])}</div>${aheadHtml(limit, v, ahead[c])}</div>`;
     }).join("") + `<button type="button" class="btn ghost" data-gobud="1">Ouvrir les budgets</button>`;
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-gobud]")) goTab("budgets"); });
@@ -1342,18 +1353,18 @@ const HORS = "__hors";                                                          
 function catTxHtml(accId, cat) {
   const bd = state.budgets[accId] || {}, inCat = t => cat === HORS ? !(bd[t.category] > 0) : t.category === cat;
   const rows = state.transactions.filter(t => t.account === accId && inCat(t) && !(isTransfer(t) && !budgetedOut(t)) && (t.amount < 0 || budCredit(t)) && inPeriod(state, t.date, viewKey)).sort((a, b) => b.date.localeCompare(a.date) || created(b) - created(a));
-  const ov = cat === HORS ? horsOver(accId, spentByCat(state, accId, viewKey)) : [];
+  const ov = cat === HORS ? horsOver(accId, spentByCat(state, accId, viewKey, today())) : [];
   if (!rows.length && !ov.length) return `<div class="catdet muted small">Aucune opération</div>`;
-  const tot = round2(rows.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0)), t0 = today();
+  const t0 = today(), done = rows.filter(t => t.date <= t0), up = rows.length - done.length, tot = round2(done.reduce((s, t) => s - t.amount, 0) + ov.reduce((s, o) => s + o.x, 0));      // total : comme « Dépensé », sans les opérations à venir
   const ovHtml = ov.map(o => `<li><span><b data-notr>${esc(o.c)}</b><small>Dépassement du budget</small></span><span class="neg">-${eur(o.x)}</span></li>`).join("");
-  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + catLbl(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : payeeLbl(t)}${budCredit(t) ? " · <span>remis au budget</span>" : ""}</small></span><span class="${t.amount > 0 ? "pos" : "neg"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${rows.length} opération${rows.length > 1 ? "s" : ""}</span><span>${eur(-tot)}</span></li></ul>`;
+  return `<ul class="catdet">${ovHtml}${rows.map(t => `<li data-edit-tx="${t.id}"><span><b data-notr>${t.recurId ? "↻ " : ""}${esc(t.label)}</b><small>${fmtDate(t.date)}${t.date > t0 ? " <span class='soon'>(solde à venir)</span>" : ""}${cat === HORS ? " · <span data-notr>" + catLbl(t.category) + "</span>" : ""}${isTransfer(t) ? " · <span>virement</span>" : payeeLbl(t)}${budCredit(t) ? " · <span>remis au budget</span>" : ""}</small></span><span class="${t.amount > 0 ? "pos" : "neg"}">${t.amount > 0 ? "+" : ""}${eur(t.amount)}</span></li>`).join("")}<li class="catdet-tot"><span>${done.length} opération${done.length > 1 ? "s" : ""}${up ? ` · ${up} à venir` : ""}</span><span>${eur(-tot)}</span></li></ul>`;
 }
 let alertOpen = false, budgetFresh = [];
 function budgetAlerts() {
   let over = 0, warn = 0; const items = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
-    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey);
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today());
     for (const c of Object.keys(bud)) { if (INCOME_CATS.includes(c)) continue; const l = bud[c], s = spent[c] || 0; if (!(l > 0)) continue; if (s > l) over++; else if (s / l >= 0.8) warn++; else continue; items.push({ key: acc.id + "|" + c, accId: acc.id, acc: acc.name, c, s, l, over: s > l }); }
   }
   const seg = document.querySelector('#ops-mode [data-opsmode=bud]');
@@ -1414,23 +1425,26 @@ $("#aclasser-box").addEventListener("click", e => {
   if (ed) { const t = state.transactions.find(x => x.id === ed.dataset.editTx); if (t) openTx(t); return; }
   if (e.target.closest("#acl-toggle")) { aclOpen = !aclOpen; renderAClasser(); }
 });
-// Comparaison avec la période précédente (par défaut) ou avec la moyenne des 3 dernières (réglage), à la même date (période en cours) ou en entier (période passée)
+/* Comparaison (réglages) : avec la période précédente (par défaut) ou la moyenne des 2 ou 3 dernières ; à la même date (par défaut) ou sur la période entière.
+   Une période passée se compare toujours en entier. */
+const CMP_N = { prev: 1, avg2: 2, avg: 3 };                                     // « avg » = 3 périodes : nom gardé, déjà enregistré chez les utilisateurs
 function prevCompare(accId, key) {
-  const [cs, ce] = periodRange(state, key), t0 = today(), avg = state.settings.budCmp === "avg";
+  const [cs, ce] = periodRange(state, key), t0 = today(), nb = CMP_N[state.settings.budCmp] || 1, avg = nb > 1;
+  if (t0 < cs) return null;                                                      // période pas encore commencée : rien de dépensé à comparer
   // Pas de comparaison tant qu'une période n'est pas suivie en entier (premier mois d'utilisation) : la 1re opération du compte
   // doit dater du début de la période comparée (une petite marge, un quart de la période, pour un relevé importé à partir du 2 ou 3).
   let first = null;
   for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
-  if (!first) return null;
-  const off = t0 >= cs && t0 <= ce ? Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5) : null;
+  if (!first) return { none: true };
+  const off = t0 >= cs && t0 <= ce ? Math.round((new Date(t0 + "T12:00:00") - new Date(cs + "T12:00:00")) / 864e5) : null, full = !!state.settings.budCmpFull && off !== null && t0 < ce;      // dernier jour : la période est entière des deux côtés
   const sums = [];
   let partial = false, cutLbl = "";
-  for (let i = 1; i <= (avg ? 3 : 1); i++) {
+  for (let i = 1; i <= nb; i++) {
     const prev = shiftPeriod(key, -i), [ps, pe] = periodRange(state, prev);
     const span = Math.round((new Date(pe + "T12:00:00") - new Date(ps + "T12:00:00")) / 864e5);
     if (first > addDays(ps, Math.floor(span / 4))) break;                       // période pas suivie en entier : on s'arrête là
     let cut = pe;
-    if (off !== null) { const c = addDays(ps, off); if (c < pe) { cut = c; partial = true; if (i === 1) cutLbl = c; } }
+    if (off !== null && !full) { const c = addDays(ps, off); if (c < pe) { cut = c; partial = true; if (i === 1) cutLbl = c; } }
     const res = {};
     for (const t of state.transactions) {
       if (t.account !== accId || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t)) || t.date < ps || t.date > cut) continue;
@@ -1438,20 +1452,25 @@ function prevCompare(accId, key) {
     }
     sums.push({ res, prev });
   }
-  if (!sums.length) return null;
+  if (!sums.length) return off === null ? null : { none: true };
   const spent = {};
   for (const { res } of sums) for (const c in res) spent[c] = (spent[c] || 0) + res[c] / sums.length;
   for (const c in spent) spent[c] = round2(spent[c]);
   const dl = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "long" });
   const unit = isCustom(key) ? "périodes" : "mois", n = sums.length;
+  if (full) {
+    const m = new Date(sums[0].prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" });
+    return { spent, full, lbl: n > 1 ? `par ${isCustom(key) ? "période" : "mois"} en moyenne (${n} derni${isCustom(key) ? "ères" : "ers"} ${unit})` : isCustom(key) ? "sur toute la période précédente" : `sur tout le mois ${/^[aeiouy]/.test(m) ? "d'" : "de "}${m}` };
+  }
   const lbl = avg
     ? (n === 1 ? (isCustom(key) ? "par rapport à la période précédente" : `par rapport au mois précédent`) : `par rapport à la moyenne des ${n} derniers ${unit}`) + (partial ? " (à la même date)" : "")
     : cutLbl ? `par rapport au ${dl(cutLbl)}` : isCustom(key) ? "par rapport à la période précédente" : `par rapport à ${new Date(sums[0].prev + "-01T12:00:00").toLocaleDateString(numLocale(), { month: "long" })}`;
   return { spent, lbl };
 }
 function cmpHtml(cmp, c, s) {
-  if (!cmp) return "";
+  if (!cmp || cmp.none) return "";
   const d = round2(s - (cmp.spent[c] || 0));
+  if (cmp.full) return `<div class="bud-cmp${d > 0 ? " up" : ""}">${d > 0 ? `▲ +${eur(d)} : ` : ""}${eur(s)} contre ${eur(cmp.spent[c] || 0)} ${cmp.lbl}</div>`;
   if (Math.abs(d) < 0.005) return `<div class="bud-cmp">= pareil ${cmp.lbl}</div>`;
   return `<div class="bud-cmp ${d > 0 ? "up" : "down"}">${d > 0 ? "▲ +" : "▼ −"}${eur(Math.abs(d))} ${cmp.lbl}</div>`;
 }
@@ -1459,7 +1478,7 @@ function renderBudgets() {
   const cats = budCats();
   const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
   $("#budgets").innerHTML = accs.map(acc => {
-    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey), cmp = prevCompare(acc.id, viewKey);
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), cmp = prevCompare(acc.id, viewKey), ahead = aheadByCat(acc.id);
     for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
     const budgeted = cats.filter(c => bud[c] > 0);
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
@@ -1471,10 +1490,10 @@ function renderBudgets() {
       const limit = bud[c], s = spent[c] || 0;
       const pct = Math.min(100, (s / limit) * 100);
       const cls = s > limit ? "over" : pct >= 80 ? "warn" : "";
-      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${cmpHtml(cmp, c, s)}${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
+      return `<div class="swipe"><button type="button" class="swipe-del" data-delbud="${esc(c)}" data-acc="${acc.id}">Supprimer</button><div class="budget-row"><div class="bar-head"><span class="cat-name" data-catk="${esc(catKey(acc.id, c))}">${esc(c)} <small>${openCatDet.has(catKey(acc.id, c)) ? "▴" : "▾"}</small></span><input type="number" min="0" step="0.01" inputmode="decimal" data-acc="${acc.id}" data-budget="${esc(c)}" value="${limit}" placeholder="Prévu"></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i>${aheadBar(limit, s, ahead[c])}</div><div class="muted small">Dépensé ${eur(s)} sur ${eur(limit)} · Reste ${eur(round2(limit - s))}${s > limit ? " (dépassé)" : ""}</div>${aheadHtml(limit, s, ahead[c])}${cmpHtml(cmp, c, s)}${openCatDet.has(catKey(acc.id, c)) ? catTxHtml(acc.id, c) : ""}</div></div>`;
     }).join("");
     return `<details class="acc bsec" data-bacc="${acc.id}"${openBud.has(acc.id) ? " open" : ""}><summary><span data-notr>${esc(acc.name)}</span>${totB ? `<div class="bar bsbar"><i class="${totS > totB ? "over" : totS / totB >= 0.8 ? "warn" : ""}" style="width:${Math.min(100, totS / totB * 100)}%"></i></div>` : ""}<small class="bsum">${totB ? `Prévu ${eur(round2(totB))} · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b>` : "Aucun budget"}</small></summary><div class="accbody">
-      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>` : ""}${rows}
+      ${totB ? `<div class="panel btotal">Prévu <b>${eur(round2(totB))}</b> · Dépensé <b>${eur(round2(totS))}</b> · Reste <b class="${rest < 0 ? "neg" : "pos"}">${eur(rest)}</b></div>${cmp && cmp.none ? `<p class="muted small cmp-none">La comparaison apparaîtra après un premier mois complet.</p>` : ""}` : ""}${rows}
       <div class="swipe"><div class="budget-row hors-row"><div class="bar-head"><span class="hors-lbl">Hors budget ${ratI("hors-" + acc.id)}</span><b class="hors-amt">${eur(round2(hors))}</b></div>${ratIx("hors-" + acc.id, "Ce n'est pas un budget, seulement une indication : les dépenses sans budget et les dépassements, classés ici automatiquement." + (nd > 0 ? " Touchez « À définir » pour associer ces dépenses à un de vos budgets." : "") + (nobud.length ? " Touchez une catégorie sans budget pour lui en fixer un." : ""))}${hors ? `<div class="nobud">${ovs.map(o => `<span class="chip-f nb ov"><span data-notr>${esc(o.c)} +${eur(o.x)}</span> <small>dépassé</small></span>`).join("")}${nd > 0 ? `<button type="button" class="chip-f nb nd" data-assoc="${acc.id}"><span data-notr>${esc(NOCAT)} ${eur(nd)}</span> <b>Associer ›</b></button>` : ""}${nobud.map(c => `<button type="button" class="chip-f nb" data-addbud="${acc.id}" data-bcat="${esc(c)}"><span data-notr>${esc(c)} ${eur(spent[c])}</span></button>`).join("")}</div>` : ""}</div></div>
       <button type="button" class="btn ghost addbud" data-addbud="${acc.id}">+ Ajouter un budget</button></div></details>`;
   }).join("") || `<p class="muted">Aucun compte avec budget (les comptes épargne n'en ont pas).</p>`;
@@ -1718,7 +1737,8 @@ $("#pbar").addEventListener("click", e => {
   const avant = perAvant !== null ? perAvant : viewKey === periodKey(state, today()) ? "" : viewKey;
   goPeriod(shiftPeriod(viewKey, +b.dataset.per)); perAvant = avant;
 });
-$("#in-bud-cmp").onchange = e => { state.settings.budCmp = e.target.value === "avg" ? "avg" : "prev"; save(); render(); };
+$("#in-bud-cmp").onchange = e => { state.settings.budCmp = CMP_N[e.target.value] ? e.target.value : "prev"; save(); render(); };
+$("#in-bud-cmp-to").onchange = e => { state.settings.budCmpFull = e.target.value === "full"; save(); render(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
@@ -2438,7 +2458,7 @@ function notifsCompute(off = notifOff()) {
   const over = [];
   for (const acc of state.accounts) {
     if (acc.kind === "epargne") continue;
-    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, key);
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, key, t0);
     for (const c of Object.keys(bud)) if (!INCOME_CATS.includes(c) && bud[c] > 0 && (spent[c] || 0) > bud[c] && !vu(`bud|${key}|${acc.id}|${c}`)) over.push({ k: `bud|${key}|${acc.id}|${c}`, acc: acc.name, c, s: spent[c], l: bud[c] });
   }
   if (over.length) red.push({ keys: over.map(o => o.k), lvl: "red", t: over.length > 1 ? `${over.length} budgets dépassés` : `Budget <span data-notr>${esc(over[0].c)}</span> dépassé`, s: over.slice(0, 3).map(o => `${over.length > 1 ? `<span data-notr>${esc(o.c)}</span> ` : ""}<span data-notr>(${esc(o.acc)})</span> : ${eur(o.s)} sur ${eur(o.l)}`).join("<br>") + (over.length > 3 ? `<br>+ ${over.length - 3}` : ""), act: "budgets", label: "Voir" });
