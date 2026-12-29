@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122910",
+  id: "0.26122912",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Bandeau de période : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches.",
