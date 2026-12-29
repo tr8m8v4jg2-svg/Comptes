@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26122908",
+  id: "0.26122909",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Bandeau de période : dans l'onglet Opérations, tirez le haut de la page vers le bas, ou touchez le petit trait sous le haut de l'écran, puis passez d'une période à l'autre avec les flèches.",
@@ -13,5 +13,6 @@ window.RAT_NEWS = {
   fixes: ["Compte supprimé : l'appli demande maintenant de recréer un compte avec la même adresse pour rouvrir les données restées sur l'appareil.",
     "Récurrentes, avec deux appareils : une échéance pointée, corrigée ou supprimée sur l'un n'est plus rétablie par l'autre.",
     "Récurrentes : une échéance reportée à la main reste en place quand vous modifiez ou supprimez la récurrente.",
-    "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance."],
+    "Nouvelle opération récurrente : la note et le détail du ticket sont gardés avec la première échéance.",
+    "Ouverture sur un appareil ancien ou avec un réseau lent : l'écran de chargement apparaît plus vite, et l'écran de démarrage blanc devient vert."],
 };
