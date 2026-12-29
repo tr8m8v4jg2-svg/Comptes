@@ -462,7 +462,7 @@ html.i18n-pending body{visibility:hidden}
 .mp-m{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 4px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .mp-m.now{border-color:var(--accent);color:var(--accent)}
 .mp-m.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-#p-label,.p-label{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+#p-label{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 
 .f-saved{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.f-saved:empty{display:none}
 .chip-f{display:inline-flex;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
@@ -993,9 +993,10 @@ body:has(#view-transactions.active.adj-mode) .fab{display:none}
 .sousbar{position:sticky;top:var(--tb,104px);z-index:4}
 .pbar{position:absolute;top:100%;left:0;right:0;z-index:-1;box-shadow:0 6px 16px rgba(0,0,0,.18);transform:translateY(-110%);visibility:hidden;transition:transform .32s cubic-bezier(.22,.9,.28,1),visibility 0s .32s}
 .pbar.open,.pbar.drag{visibility:visible;transition:transform .32s cubic-bezier(.22,.9,.28,1)}.pbar.open{transform:none}.pbar.drag{transition:none}
-.pbar>button{width:44px;height:44px;flex:none}
+.period.pbar{padding-top:2px;padding-bottom:2px}.pbar>button{width:44px;height:44px;flex:none;background:none;font-size:28px}.pbar .p-label{font-size:16px;text-align:center}
 .pgrab{position:relative;height:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s;-webkit-tap-highlight-color:transparent}
 .pgrab::after{content:"";position:absolute;left:50%;top:0;width:160px;height:30px;margin-left:-80px}
 .pgrab i{width:44px;height:4px;border-radius:2px;background:var(--muted);opacity:.55}
 .pgrab.off{opacity:0;pointer-events:none}
 body.in-settings .pbar,body.in-settings .pgrab,body:has(#view-notifs.active) .pbar,body:has(#view-notifs.active) .pgrab{display:none}
+#ops-mode{margin-top:6px}   /* même écart sous le haut de l'écran que sur l'accueil */
