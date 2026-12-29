@@ -3,7 +3,7 @@
 window.RAT_VIDEOS = {
   "promo-6": 39.2, "presentation-6": 75.5,
   "premiers-pas-6": 32, "comptes-5": 26, "operations-5": 26.9, "virements-5": 26.1, "recurrentes-5": 24.7, "budgets-6": 38.8,
-  "suivi-6": 24.9, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-8": 43.1, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
+  "suivi-7": 28.0, "import-export-7": 34.6, "synchronisation-6": 40.9, "securite-6": 22.8, "partage-6": 28.3, "preferences-8": 43.1, "outils-6": 24.2, "partage-depenses-5": 46, "installer-6": 20.7, "questions-5": 30.6,
 };
 window.RAT_PROMO = "promo-6"; window.RAT_TOUR = "presentation-6";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
@@ -82,7 +82,7 @@ window.RAT_CONTENT.fr = {
       "Pour en être prévenu même appli fermée : <b>Réglages › Notifications › Budgets à ajuster</b>.",
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets). Le choix de comparaison des budgets s'y trouve aussi."] },
-    { i: "📊", v: "suivi-6", t: "Suivi et graphiques", p: [
+    { i: "📊", v: "suivi-7", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
