@@ -425,24 +425,18 @@ garde:garder
       <h3 class="sgrp">Copies automatiques</h3>
       <div class="scard"><label class="vrow"><span><b>Copie <span class="ib" role="button" tabindex="0" data-ib="snap" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="auto-snaps" class="vsel"></select><span class="ibx" id="ib-snap" hidden>L'appli fait une copie chaque jour où vous l'ouvrez, sans rien vous demander. « Restaurer » remplace vos données actuelles par celles du jour choisi.</span></label>
         <button type="button" class="srow" id="btn-restore-snap"><span><b>Restaurer cette copie</b></span></button></div>
-      <h3 class="sgrp">Fichier de sauvegarde <span class="ib" role="button" tabindex="0" data-ib="file" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-file" hidden>« Enregistrer » crée un fichier <code>rat-dor-….json</code>, à garder à l'abri. « Restaurer » vous demande ce fichier.</span>
+      <h3 class="sgrp">Fichier de sauvegarde <span class="ib" role="button" tabindex="0" data-ib="file" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-file" hidden>« Enregistrer » crée un fichier <code>rat-dor-….json</code>, à garder à l'abri. Il est chiffré : pour l'ouvrir sur un autre appareil, il faut le mot de passe de votre compte ou votre code de récupération, ceux du jour de la sauvegarde. Sans l'un des deux, personne ne peut le lire. « Restaurer » vous demande ce fichier.</span>
       <div class="scard">
-        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b></span></button>
+        <button type="button" class="srow" id="btn-export-json"><i class="sic" style="background:#4b6f64">💾</i><span><b>Enregistrer une sauvegarde</b><small>Fichier chiffré</small></span></button>
         <label class="srow file"><i class="sic" style="background:#4b6f64">📥</i><span><b>Restaurer une sauvegarde</b></span><input type="file" id="in-json" accept=".json" hidden></label>
       </div>
-      <h3 class="sgrp">Chiffrement des fichiers <span class="ib" role="button" tabindex="0" data-ib="enc" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-enc" hidden>Les fichiers de sauvegarde sont alors illisibles sans votre mot de passe. Personne ne peut le retrouver : notez-le. Pour restaurer, l'appli le demandera.</span>
-      <div class="panel"><p id="enc-status" style="margin:0"></p>
-        <div class="stack" style="margin-top:10px">
-          <button class="btn" id="enc-on" type="button">Activer le chiffrement</button>
-          <button class="btn danger" id="enc-off" type="button" hidden>Désactiver le chiffrement</button>
-        </div></div>
     <details class="acc help" style="margin-top:12px"><summary>❓ Aide : stockage sur l'appareil</summary><div class="accbody">
       <p class="muted small" style="margin-top:0">Vos données restent d'abord sur cet appareil. Elles sont aussi synchronisées, chiffrées, entre vos appareils.</p>
       <p class="muted small">Rien à installer : vos données sont enregistrées dans l'appli à chaque modification, et une copie automatique est faite chaque jour où vous ouvrez l'appli. Les 7 dernières sont gardées.</p>
       <ol class="steps">
         <li>Ouvrez toujours l'appli depuis <b>l'icône de l'écran d'accueil</b> (voir « Installer l'appli » dans le Tutoriel).</li>
         <li>Si vous voulez aussi un fichier : touchez <b>« Enregistrer une sauvegarde »</b>, puis choisissez où la garder (un dossier de l'appareil ou votre espace en ligne).</li>
-        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
+        <li>Pour restaurer : touchez <b>« Restaurer une sauvegarde »</b> et choisissez le fichier <code>rat-dor-….json</code>. Si l'appli le demande, saisissez votre mot de passe ou votre code de récupération. Pour une copie automatique récente, utilisez « Restaurer cette copie ».</li>
       </ol>
       <p class="muted small"><b>Attention :</b> supprimer l'icône de l'écran d'accueil ou vider les données du navigateur efface les données de l'appli. Elles reviennent quand vous vous reconnectez à votre compte.</p>
     </div></details>
