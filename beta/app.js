@@ -837,7 +837,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122916";
+const APP_VERSION = "0.26122917";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1534,7 +1534,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", notifchoix: "Choix personnalisé", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
 /* Rubriques réunies : une seule ligne dans les Réglages, puis des onglets en haut de la page */
 const PANE_GROUPS = [
   { t: "Affichage & période", p: { affichage: "Affichage", periode: "Période" } },
@@ -1651,14 +1651,14 @@ function showPane(p) {
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : grp ? grp.t : PANES[curPane];
   tabs.hidden = !grp;
   tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
-  $("#settings-back").textContent = curPane === "home" ? "← Retour" : "‹ Réglages";
+  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#settings-back").onclick = () => { if (curPane !== "home") showPane("home"); else openSettings(false); };
+$("#settings-back").onclick = () => { if (curPane !== "home") showPane(curPane === "notifchoix" ? "notif" : "home"); else openSettings(false); };
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
@@ -4573,11 +4573,16 @@ function pushWhyNot() {
 function renderPush(err) {
   const p = pushGet(), on = !!(p && pushOk() && Notification.permission === "granted"), why = err || pushWhyNot() || (pushKey ? "" : "Les notifications ne sont pas encore ouvertes : revenez un peu plus tard.");
   $("#nt-note").value = on ? p.note || "" : ""; $("#nt-shared").checked = !!(on && p.shared); $("#nt-rec").checked = !!(on && p.rec); $("#nt-bud").checked = !!(on && p.bud);
-  ntLock(!!why && !on);
+  const n = NT_IDS.filter(ntOn).length;                                        // le curseur général : allumé dès qu'une notification est choisie
+  $("#nt-all").checked = n > 0;
+  $("#nt-perso-sub").textContent = !n ? "Aucune activée" : n === NT_IDS.length ? "Toutes activées" : `${n} sur ${NT_IDS.length} activée${n > 1 ? "s" : ""}`;
+  ntLock(!on && !!(pushWhyNot() || !pushKey)); $("#nt-perso").disabled = !n;
   $("#nt-msg").textContent = why; $("#nt-msg").hidden = !why;
 }
-const ntLock = v => { for (const i of ["note", "shared", "rec", "bud"]) $("#nt-" + i).disabled = v; };
+const NT_IDS = ["note", "shared", "rec", "bud"], ntOn = i => { const e = $("#nt-" + i); return e.type === "checkbox" ? e.checked : !!e.value; };
+const ntLock = v => { for (const i of ["all", ...NT_IDS]) $("#nt-" + i).disabled = v; };
 async function pushOpen() {
+  document.querySelector(`.spane[data-pane="${curPane}"]`).prepend($("#nt-msg"));   // un seul message, sur la page ouverte
   $("#nt-msg").hidden = true; ntLock(true);
   let err = ""; if (!pushWhyNot()) try { await pushKeyLoad(); } catch (e) { err = e.message; }
   renderPush(err);
@@ -4600,6 +4605,8 @@ async function pushChange() {
   } catch (e) { err = e.message; }
   pushBusy = false; renderPush(err); renderHome();
 }
+// Curseur général : tout activer (rappel chaque jour) ou tout couper
+$("#nt-all").onchange = e => { const v = e.target.checked; $("#nt-note").value = v ? "day" : ""; for (const i of ["shared", "rec", "bud"]) $("#nt-" + i).checked = v; return pushChange(); };
 $("#nt-note").onchange = $("#nt-shared").onchange = $("#nt-rec").onchange = $("#nt-bud").onchange = pushChange;
 setTimeout(pushCheck, 5000);
 /* Première ouverture : les quatre notifications sont proposées, déjà choisies. L'accord du téléphone est obligatoire et demande un geste :

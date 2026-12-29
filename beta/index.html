@@ -333,6 +333,12 @@ garde:garder
     <div class="spane" data-pane="notif" hidden>
       <div class="panel" id="nt-msg" style="margin-bottom:12px" hidden></div>
       <div class="scard">
+        <label class="tgrow"><span><b>Activer les notifications</b></span><input type="checkbox" class="tg" id="nt-all"></label>
+        <button type="button" class="srow" id="nt-perso" data-go="notifchoix"><span><b>Choix personnalisé</b><small id="nt-perso-sub"></small></span></button>
+      </div>
+    </div>
+    <div class="spane" data-pane="notifchoix" hidden>
+      <div class="scard">
         <label class="vrow"><span><b>Noter mes dépenses <span class="ib" role="button" tabindex="0" data-ib="note" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="nt-note" class="vsel"><option value="">Jamais</option><option value="day">Chaque jour</option><option value="week">Le dimanche</option></select><span class="ibx" id="ib-note" hidden>Un rappel vers 19 h, même quand l'appli est fermée. « Chaque jour » : pas de rappel si vous avez déjà noté quelque chose dans la journée. Ce choix vaut pour cet appareil.</span></label>
         <label class="tgrow"><span><b>Comptes partagés <span class="ib" role="button" tabindex="0" data-ib="ntsh" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-shared"><span class="ibx" id="ib-ntsh" hidden>Un message quand l'autre personne modifie un compte partagé : un par heure au plus, entre 8 h et 22 h, avec parfois un peu de retard. Il ne montre ni montant, ni nom de compte : vos données sont chiffrées, le serveur ne peut pas les lire. Ce choix vaut pour cet appareil.</span></label>
         <label class="tgrow"><span><b>Dépenses récurrentes <span class="ib" role="button" tabindex="0" data-ib="ntrec" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="nt-rec"><span class="ibx" id="ib-ntrec" hidden>Un message la veille, dans la journée, quand une dépense récurrente est prévue le lendemain. Il ne montre ni son nom, ni son montant : ouvrez l'appli pour les voir. Pour cela, le serveur reçoit seulement les jours concernés des 3 prochains mois ; ils sont mis à jour quand vous ouvrez l'appli. Ce choix vaut pour cet appareil.</span></label>
