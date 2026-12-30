@@ -5,6 +5,7 @@
   var nf = function (n, d) { return n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }); };
   var eur = function (n) { return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }); };
   var pc = function (n, d) { return nf(n, d == null ? 1 : d) + " %"; };
+  var taux = function (n) { return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " %"; };      // taux tel que saisi : « 12,5 % », pas « 13 % »
   var num = function (s) { var v = parseFloat(String(s == null ? "" : s).replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var hint = function (t) { return '<p class="muted small">' + t + "</p>"; };
@@ -112,8 +113,8 @@
     if (!(a > 0)) return need;
     if (v.mode === "ht") return big("Prix TTC", eur(a * (1 + b / 100))) + line("TVA", eur(a * b / 100));
     if (v.mode === "ttc") return big("Prix HT", eur(a / (1 + b / 100))) + line("TVA incluse", eur(a - a / (1 + b / 100)));
-    if (v.mode === "rem") return big("Prix après remise de " + pc(b, 0), eur(a * (1 - b / 100))) + line("Économie", eur(a * b / 100));
-    if (v.mode === "aug") return big("Après augmentation de " + pc(b, 0), eur(a * (1 + b / 100))) + line("Différence", eur(a * b / 100));
+    if (v.mode === "rem") return big("Prix après remise de " + taux(b), eur(a * (1 - b / 100))) + line("Économie", eur(a * b / 100));
+    if (v.mode === "aug") return big("Après augmentation de " + taux(b), eur(a * (1 + b / 100))) + line("Différence", eur(a * b / 100));
     if (!(b > 0)) return need;
     return big("A représente", pc(a / b * 100, 1), "de B");
   });
@@ -157,10 +158,10 @@
     { k: "s1", label: "Surface de la chambre 1 (m²)", ph: "ex. 14" }, { k: "s2", label: "Chambre 2 (m²)", ph: "ex. 11" }, { k: "s3", label: "Chambre 3 (m²), facultatif" }, { k: "s4", label: "Chambre 4 (m²), facultatif" },
     { k: "com", label: "Parties communes (m²), partagées à parts égales", def: "0" }
   ], function (v) {
-    var L = num(v.loyer), s = [num(v.s1), num(v.s2), num(v.s3), num(v.s4)].filter(function (x) { return x > 0; }), com = num(v.com);
-    if (!(L > 0) || s.length < 2) return need;
-    var rooms = s.reduce(function (a, b) { return a + b; }, 0) + com, out = "";
-    s.forEach(function (x, i) { out += line("Chambre " + (i + 1) + " (" + nf(x + com / s.length, 1) + " m²)", eur(L * (x + com / s.length) / rooms)); });
+    var L = num(v.loyer), s = [num(v.s1), num(v.s2), num(v.s3), num(v.s4)], nb = s.filter(function (x) { return x > 0; }).length, com = num(v.com);
+    if (!(L > 0) || nb < 2) return need;
+    var rooms = s.reduce(function (a, b) { return a + Math.max(0, b); }, 0) + com, out = "";
+    s.forEach(function (x, i) { if (x > 0) out += line("Chambre " + (i + 1) + " (" + nf(x + com / nb, 1) + " m²)", eur(L * (x + com / nb) / rooms)); });
     return out;
   }, "Répartition au prorata de la surface (parties communes divisées à parts égales).");
 
@@ -177,7 +178,7 @@
     var j = num(v.j), d = num(v.d), n = Math.max(1, Math.round(num(v.n))), fix = num(v.vol);
     if (!(j > 0) || !(d > 0)) return need;
     var tot = j * d * n + fix, loc = j * d * n * (rates[v.cur] || 0);
-    return big("Budget total", eur(tot), "pour " + n + " personne" + (n > 1 ? "s" : "") + " · " + j + " jours") + line("Sur place (dépenses courantes)", eur(j * d * n)) +
+    return big("Budget total", eur(tot), "pour " + n + " personne" + (n > 1 ? "s" : "") + " · " + j + " jour" + (j > 1 ? "s" : "")) + line("Sur place (dépenses courantes)", eur(j * d * n)) +
       (rates[v.cur] ? line("À prévoir en " + v.cur, nf(loc, 0) + " " + v.cur) : "");
   });
 
