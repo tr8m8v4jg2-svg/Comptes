@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123102";
+const APP_VERSION = "0.26123103";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1724,7 +1724,7 @@ const PANE_GROUPS = [
   { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
   { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
 ];
-let curPane = "home", detBack = false;                                             // detBack : appui prolongé sur le détail d'un compte, « Retour » y ramène
+let curPane = "home", direct = "";                                             // direct : page ouverte par un appui prolongé, « Retour » ramène là où on était
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
   set("home-acct-title", on && m.email ? m.email : "Mon compte");
@@ -1827,22 +1827,27 @@ function renderAbout() {
   $("#app-version-n").textContent = APP_VERSION;
 }
 function showPane(p) {
-  if (p !== "detail") detBack = false;
+  if (p !== direct) direct = "";
   curPane = PANES[p] || p === "home" ? p : "home";
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   const grp = PANE_GROUPS.find(g => g.p[curPane]), tabs = $("#settings-tabs");
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : grp ? grp.t : PANES[curPane];
   tabs.hidden = !grp;
   tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
-  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : curPane === "detail" ? (detBack ? "← Retour" : "‹ Affichage") : "‹ Réglages";
+  $("#settings-back").textContent = curPane === "home" || direct ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : curPane === "detail" ? "‹ Affichage" : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
   if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "detail") renderDetail(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
-const openDetail = () => { openSettings(true); detAcc = selAcc; detBack = true; showPane("detail"); };
+$("#settings-back").onclick = () => { if (curPane !== "home" && !direct) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
+const openDirect = (p, vers) => {                                             // vers : réglage à montrer dans la page
+  openSettings(true); direct = p; showPane(p);
+  const l = vers && $(vers) && $(vers).closest(".scard"); if (!l) return;
+  l.scrollIntoView({ block: "center" }); l.classList.remove("vise"); void l.offsetWidth; l.classList.add("vise");
+};
+const openDetail = () => { detAcc = selAcc; openDirect("detail"); };
 $("#det-body").addEventListener("change", e => {
   if (e.target.id === "det-acc") { detAcc = e.target.value; renderDetail(); return; }
   const k = e.target.dataset.det; if (!k || !detAcc) return;
@@ -2423,19 +2428,9 @@ $("#accounts").addEventListener("click", e => {
   selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
   renderDashboard();
 });
-{
-  const box = $("#view-dashboard"); let timer = null, x0 = 0, y0 = 0, held = false;
+function appuiLong(box, card) {                                                 // card(élément touché) : ce qu'ouvre l'appui prolongé, ou null
+  let timer = null, x0 = 0, y0 = 0, held = false;
   const stop = () => { clearTimeout(timer); timer = null; };
-  const card = t => {                                                          // écran de la carte touchée, ou null
-    const c = t.closest("#accounts [data-acc]"), acc = id => { const a = state.accounts.find(x => x.id === id); return a ? () => openAcc(a) : null; };
-    if (c) return acc(c.dataset.acc);
-    if (t.closest("button, a, input, select, textarea, .ib, .ibx, [data-proj-edit]")) return null;   // ce qui se touche déjà dans une carte garde son rôle
-    if (t.closest("#hero")) return () => { renderHeroList(); openDlg(dlgHero); };
-    if (t.closest("#forecast .fc-total")) return () => { renderTotalList(); openDlg(dlgTotal); };
-    if (t.closest("#forecast .fc")) { const a = state.accounts.find(x => x.id === selAcc); return !a ? null : a.kind === "epargne" ? acc(a.id) : openDetail; }
-    if (t.closest("#cat-fold")) return () => goTab("budgets");
-    return null;
-  };
   box.addEventListener("contextmenu", e => { if (card(e.target)) e.preventDefault(); });
   box.addEventListener("pointerdown", e => {
     stop(); held = false;
@@ -2450,6 +2445,22 @@ $("#accounts").addEventListener("click", e => {
   ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (held) setTimeout(() => { held = false; }, 400); }, true));
   document.addEventListener("click", e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
+appuiLong($("#view-dashboard"), t => {                                         // écran de la carte touchée, ou null
+  const c = t.closest("#accounts [data-acc]"), acc = id => { const a = state.accounts.find(x => x.id === id); return a ? () => openAcc(a) : null; };
+  if (c) return acc(c.dataset.acc);
+  if (t.closest("button, a, input, select, textarea, .ib, .ibx, [data-proj-edit]")) return null;   // ce qui se touche déjà dans une carte garde son rôle
+  if (t.closest("#hero")) return () => { renderHeroList(); openDlg(dlgHero); };
+  if (t.closest("#forecast .fc-total")) return () => { renderTotalList(); openDlg(dlgTotal); };
+  if (t.closest("#forecast .fc")) { const a = state.accounts.find(x => x.id === selAcc); return !a ? null : a.kind === "epargne" ? acc(a.id) : openDetail; }
+  if (t.closest("#cat-fold")) return () => goTab("budgets");
+  return null;
+});
+// Opérations, Récurrentes, Budgets : appui prolongé sur le bouton = les réglages de la rubrique ; « Retour » y ramène
+const OPS_REGL = { ops: ["periode"], rec: ["affichage", "#in-rec-year"], bud: ["budgets"] };
+appuiLong($("#ops-mode"), t => {
+  const b = t.closest("[data-opsmode]"), r = b && OPS_REGL[b.dataset.opsmode];
+  return r ? () => { setOpsMode(b.dataset.opsmode); openDirect(...r); } : null;
+});
 formAcc.onsubmit = e => {
   e.preventDefault();
   const v = { name: formAcc.elements.name.value.trim(), kind: formAcc.kind.value, opening: round2(parseFloat(formAcc.opening.value) || 0) };
