@@ -883,7 +883,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123004";
+const APP_VERSION = "0.26123005";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1165,7 +1165,7 @@ function renderForecast() {
     if (!hero.hidden) {
       const net = round2(hs.left), pe = periodRange(state, viewKey)[1];
       const who = !hid || hrows.length === rows.length ? (rows.length > 1 ? "Tous les comptes" : hrows[0].a.name) : hrows.length === 1 ? hrows[0].a.name : null;
-      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
+      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)}</div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
     }
   }
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
@@ -1176,7 +1176,6 @@ function renderForecast() {
     <div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       ${detLines(a, f, rec)}
-      <button type="button" class="linkbtn fc-pick" data-detpick>Choisir les lignes</button>
       ${goalHtml(a, f.balanceNow)}
     </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
@@ -1301,7 +1300,7 @@ function renderBudgetsHome() {
     cats.map(c => {
       const limit = bud[c], v = spent[c] || 0, pct = Math.min(100, (v / limit) * 100), cls = v > limit ? "over" : pct >= 80 ? "warn" : "";
       return `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><span><b>${eur(round2(v))}</b> / ${eur(limit)}</span></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i>${aheadBar(limit, v, ahead[c])}</div>${aheadHtml(limit, v, ahead[c])}</div>`;
-    }).join("") + `<button type="button" class="btn ghost" data-gobud="1">Ouvrir les budgets</button>`;
+    }).join("");
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-gobud]")) goTab("budgets"); });
 
@@ -1712,7 +1711,7 @@ const PANE_GROUPS = [
   { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
   { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
 ];
-let curPane = "home", detBack = false;                                             // detBack : « Choisir les lignes » touché dans le détail d'un compte, « Retour » y ramène
+let curPane = "home", detBack = false;                                             // detBack : appui prolongé sur le détail d'un compte, « Retour » y ramène
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
   set("home-acct-title", on && m.email ? m.email : "Mon compte");
@@ -1831,7 +1830,6 @@ window.ratPane = p => { openSettings(true); showPane(p); };                  // 
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
 const openDetail = () => { openSettings(true); detBack = true; showPane("detail"); };
-$("#forecast").addEventListener("click", e => { if (e.target.closest("[data-detpick]")) openDetail(); });
 $("#det-body").addEventListener("change", e => {
   const k = e.target.dataset.det; if (!k) return;
   const on = new Set(detOn()); if (e.target.checked) on.add(k); else on.delete(k);
