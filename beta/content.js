@@ -1,11 +1,11 @@
 /* Contenus longs (Tutoriel, À propos) par langue. Les autres textes de l'appli sont traduits dans i18n.js. */
 // Vidéos VALIDÉES PAR JORIS (une par une) : nom du fichier → durée en secondes. Une vidéo absente d'ici n'apparaît nulle part dans l'appli.
 window.RAT_VIDEOS = {
-  "promo-11": 39.2, "presentation-12": 75.5,
-  "premiers-pas-11": 32, "comptes-12": 32.3, "operations-11": 26.9, "virements-11": 26.1, "recurrentes-11": 24.7, "budgets-11": 38.8,
-  "suivi-12": 27.9, "import-export-11": 34.6, "synchronisation-11": 40.9, "securite-11": 22.8, "partage-11": 28.3, "preferences-11": 43.4, "outils-11": 24.2, "partage-depenses-11": 46, "installer-11": 20.7, "questions-11": 30.6,
+  "promo-11": 39.2, "presentation-13": 75.5,
+  "premiers-pas-11": 32, "comptes-13": 33.1, "operations-11": 26.9, "virements-11": 26.1, "recurrentes-11": 24.7, "budgets-11": 38.8,
+  "suivi-13": 27.9, "import-export-11": 34.6, "synchronisation-11": 40.9, "securite-11": 22.8, "partage-11": 28.3, "preferences-11": 43.4, "outils-11": 24.2, "partage-depenses-11": 46, "installer-11": 20.7, "questions-11": 30.6,
 };
-window.RAT_PROMO = "promo-11"; window.RAT_TOUR = "presentation-12";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
+window.RAT_PROMO = "promo-11"; window.RAT_TOUR = "presentation-13";   // vidéo envoyée avec le lien ; tour de l'appli (première ouverture, haut du Tutoriel)
 window.RAT_CONTENT = window.RAT_CONTENT || {};
 window.RAT_CONTENT.fr = {
   about: {
@@ -41,7 +41,7 @@ window.RAT_CONTENT.fr = {
       "<b>5.</b> Ajoutez ensuite vos opérations et vos récurrentes avec le bouton rond <b>+</b> : <b>choisissez à chaque fois leur budget</b>. <b>Inutile de ressaisir l'historique</b> des mois passés, le solde initial suffit.",
       "<b>Le guide « Prise en main »</b> en haut de l'accueil vous accompagne pas à pas. Il est facultatif : touchez <b>« Ignorer le guide »</b> pour le masquer pour de bon, ou <b>« Passer cette étape »</b> pour sauter une étape. Ce tutoriel reste toujours disponible dans Réglages › Aide › Tutoriel.",
       "<b>Astuce :</b> installez l'appli sur l'écran d'accueil (voir « Installer l'appli » plus bas) et ouvrez-la toujours depuis son icône."] },
-    { i: "🏦", v: "comptes-12", t: "Les comptes", p: [
+    { i: "🏦", v: "comptes-13", t: "Les comptes", p: [
       "Touchez <b>« + Ajouter un compte »</b> : donnez un nom, choisissez le type (compte courant, argent liquide, épargne, carte, investissement) et le solde initial.",
       "Les comptes <b>épargne</b> ont leur propre onglet, <b>Épargne</b> : solde, <b>projets d'épargne</b> (un objectif avec un montant et une date), <b>intérêts</b> (indiquez le <b>taux annuel</b> : l'appli estime les intérêts jusqu'au 31 décembre), virement vers l'épargne et dernières opérations.",
       "Sous le solde de chaque compte, un petit <b>« Solde à venir »</b> montre où il sera une fois passées les opérations prévues (récurrents des prochains jours). Il apparaît aussi, en plus petit, sur la carte du compte.",
@@ -87,7 +87,7 @@ window.RAT_CONTENT.fr = {
       "<b>Glisser une ligne vers la gauche</b> supprime un budget.",
       "Les catégories s'ajoutent et se retirent dans <b>Réglages › Budgets &amp; outils</b> (raccourci « Gérer les catégories » en bas de la page Budgets).",
       "<b>Comparer vos budgets</b> : dans <b>Réglages › Budgets &amp; outils › Budgets</b>, choisissez le mois précédent ou la moyenne des 2 ou 3 derniers mois, puis <b>la même date</b> ou <b>le mois entier</b>. Le résultat s'affiche sous chaque budget."] },
-    { i: "📊", v: "suivi-12", t: "Suivi et graphiques", p: [
+    { i: "📊", v: "suivi-13", t: "Suivi et graphiques", p: [
       "L'accueil résume la période : crédits, débits, solde, budgets en cours du compte choisi et évolution (par année ou par mois).",
       "Dans le graphique <b>Évolution</b>, touchez une barre pour lire ses <b>crédits</b> (moitié gauche) ou ses <b>débits</b> (moitié droite).",
       "Les rubriques de l'accueil se déplient en les touchant, et se replient en les touchant à nouveau.",
