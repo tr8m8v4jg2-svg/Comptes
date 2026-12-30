@@ -1038,6 +1038,7 @@ function avenirHtml(a, f) {
 }
 /* ---- Lignes du détail d'un compte (Réglages › Affichage › Détail des comptes) ----
    Chaque compte a son choix : state.settings.detailBy = { compte: lignes cochées } ; absent = DET_DEF.
+   state.settings.detailAll = { compte: 1 } : la barre hachure tout ce qui est prévu jusqu'à la fin de la période ; absent = les 4 prochains jours, comme les budgets.
    (state.settings.detail : ancien choix commun à tous les comptes, repris tant que le compte n'a pas le sien.) L'ordre à l'écran est celui de DET_ORD. */
 const DET_DEF = ["left", "perday", "next", "end"];
 const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "cansave", "low", "end"];
@@ -1053,7 +1054,7 @@ const DET_HELP = {
   nextin: "Son montant, son nom et sa date.",
   saved: "Les virements de ce compte vers vos comptes épargne depuis le début de la période.",
   cansave: "Ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu. L'appli part du solde le plus bas prévu, puis garde de quoi finir vos budgets. C'est une estimation, qui dépend de ce que vous avez noté. Cette ligne apparaît si le compte a des budgets.",
-  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser. Dans la barre, en plein : ce qui est déjà payé ; en hachuré : ce qui arrive, dont les récurrentes des 4 prochains jours.",
+  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser. Dans la barre, en plein : ce qui est déjà payé ; en hachuré : ce qui arrive. Choisissez dessous si vous voulez voir les 4 prochains jours, comme dans les budgets, ou toute la période.",
   paid: "Les dépenses passées depuis le début de la période.",
   cmp: "Ce qui est déjà payé, comparé à la période précédente à la même date.",
   left: "Ce qu'il reste dans vos budgets, plus les dépenses prévues hors budget.",
@@ -1064,6 +1065,7 @@ const DET_HELP = {
   next: "Son montant, son nom et sa date."
 };
 const detOn = id => { const d = (state.settings.detailBy || {})[id] || state.settings.detail; return Array.isArray(d) ? DET_ORD.filter(k => d.includes(k)) : DET_DEF; };
+const detAll = id => !!(state.settings.detailAll || {})[id];
 const dayShort = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "short" });
 // Opérations datées et récurrentes à venir sur ce compte jusqu'à la fin de la période affichée, dans l'ordre des dates
 function comingUp(accId, key, t0, until) {
@@ -1122,8 +1124,8 @@ function detLines(a, f, rec) {
       return L("saved", eur(round2(state.transactions.reduce((s, t) => s - (t.account === a.id && t.amount < 0 && to[t.transferId] && t.date >= ps && t.date <= pe && t.date <= t0 ? t.amount : 0), 0))));
     },
     cansave: () => { const v = now ? canSave(a, f, viewKey, t0) : null; return v === null ? "" : L("cansave", eur(v), v > 0 ? "sans manquer d'argent" : "rien de sûr pour l'instant", { cls: v > 0 ? "pos" : "" }); },
-    plan: () => {                                                                   // en hachuré : les dépenses à venir déjà créées (récurrentes des 4 prochains jours), comme dans les budgets
-      const ah = round2(Object.values(aheadByCat(a.id)).reduce((s, v) => s + v, 0));
+    plan: () => {                                                                   // en hachuré : les dépenses à venir déjà créées (récurrentes des 4 prochains jours, comme dans les budgets) ou toutes celles de la période
+      const ah = round2(detAll(a.id) ? f.outF : Object.values(aheadByCat(a.id)).reduce((s, v) => s + v, 0));
       return L("plan", eur(f.out)) + `<div class="bar"><i style="width:${f.out > 0 ? Math.max(0, Math.min(100, (f.outA / f.out) * 100)) : 0}%"></i>${aheadBar(f.out, f.outA, ah)}</div>` + aheadHtml(f.out, f.outA, ah);
     },
     paid: () => L("paid", eur(f.outA)),
@@ -1156,7 +1158,7 @@ function renderDetail() {
   const accs = detAccs(), a = accs.find(x => x.id === detAcc) || accs[0]; detAcc = a ? a.id : null;
   if (!a) { $("#det-body").innerHTML = `<p class="muted">Ajoutez d'abord un compte sur l'accueil.</p>`; return; }
   const on = detOn(a.id);
-  $("#det-body").innerHTML = `<div class="scard"><label class="vrow"><span><b>Compte</b></span>${accs.length > 1 ? `<select id="det-acc" class="vsel" data-notr>${accs.map(x => `<option value="${x.id}"${x === a ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<em class="sval" data-notr>${esc(a.name)}</em>`}</label></div>` + DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>`).join("")}</div>`).join("");
+  $("#det-body").innerHTML = `<div class="scard"><label class="vrow"><span><b>Compte</b></span>${accs.length > 1 ? `<select id="det-acc" class="vsel" data-notr>${accs.map(x => `<option value="${x.id}"${x === a ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<em class="sval" data-notr>${esc(a.name)}</em>`}</label></div>` + DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>${k === "plan" ? `<label class="vrow" id="det-ahead-row"${on.includes(k) ? "" : " hidden"}><span><b>Dépenses à venir</b><small>en hachuré dans la barre</small></span><select id="det-ahead" class="vsel"><option value="">4 prochains jours</option><option value="1"${detAll(a.id) ? " selected" : ""}>Toute la période</option></select></label>` : ""}`).join("")}</div>`).join("");
 }
 function renderForecast() {
   const t = today();
@@ -1840,7 +1842,12 @@ $("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "d
 const openDetail = () => { openSettings(true); detAcc = selAcc; detBack = true; showPane("detail"); };
 $("#det-body").addEventListener("change", e => {
   if (e.target.id === "det-acc") { detAcc = e.target.value; renderDetail(); return; }
+  if (e.target.id === "det-ahead" && detAcc) {
+    const all = {}; for (const a of state.accounts) if (a.id === detAcc ? e.target.value : detAll(a.id)) all[a.id] = 1;
+    state.settings.detailAll = all; save(); renderForecast(); return;
+  }
   const k = e.target.dataset.det; if (!k || !detAcc) return;
+  if (k === "plan") $("#det-ahead-row").hidden = !e.target.checked;
   const on = new Set(detOn(detAcc)); if (e.target.checked) on.add(k); else on.delete(k);
   const by = {}; for (const a of state.accounts) if ((state.settings.detailBy || {})[a.id]) by[a.id] = state.settings.detailBy[a.id];      // les comptes supprimés sont oubliés
   by[detAcc] = DET_ORD.filter(x => on.has(x)); state.settings.detailBy = by; save(); renderForecast();
