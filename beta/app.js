@@ -1053,7 +1053,7 @@ const DET_HELP = {
   nextin: "Son montant, son nom et sa date.",
   saved: "Les virements de ce compte vers vos comptes épargne depuis le début de la période.",
   cansave: "Ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu. L'appli part du solde le plus bas prévu, puis garde de quoi finir vos budgets. C'est une estimation, qui dépend de ce que vous avez noté. Cette ligne apparaît si le compte a des budgets.",
-  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser.",
+  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser. Dans la barre, en plein : ce qui est déjà payé ; en hachuré : ce qui arrive, dont les récurrentes des 4 prochains jours.",
   paid: "Les dépenses passées depuis le début de la période.",
   cmp: "Ce qui est déjà payé, comparé à la période précédente à la même date.",
   left: "Ce qu'il reste dans vos budgets, plus les dépenses prévues hors budget.",
@@ -1122,7 +1122,10 @@ function detLines(a, f, rec) {
       return L("saved", eur(round2(state.transactions.reduce((s, t) => s - (t.account === a.id && t.amount < 0 && to[t.transferId] && t.date >= ps && t.date <= pe && t.date <= t0 ? t.amount : 0), 0))));
     },
     cansave: () => { const v = now ? canSave(a, f, viewKey, t0) : null; return v === null ? "" : L("cansave", eur(v), v > 0 ? "sans manquer d'argent" : "rien de sûr pour l'instant", { cls: v > 0 ? "pos" : "" }); },
-    plan: () => L("plan", eur(f.out)) + (has("paid") ? `<div class="bar"><i style="width:${f.out > 0 ? Math.max(0, Math.min(100, (f.outA / f.out) * 100)) : 0}%"></i></div>` : ""),
+    plan: () => {                                                                   // en hachuré : les dépenses à venir déjà créées (récurrentes des 4 prochains jours), comme dans les budgets
+      const ah = round2(Object.values(aheadByCat(a.id)).reduce((s, v) => s + v, 0));
+      return L("plan", eur(f.out)) + `<div class="bar"><i style="width:${f.out > 0 ? Math.max(0, Math.min(100, (f.outA / f.out) * 100)) : 0}%"></i>${aheadBar(f.out, f.outA, ah)}</div>` + aheadHtml(f.out, f.outA, ah);
+    },
     paid: () => L("paid", eur(f.outA)),
     cmp: () => { const c = paidCompare(a.id, viewKey, t0, f.outA); return c ? L("cmp", !c.d ? "= pareil" : (c.d > 0 ? "▲ +" : "▼ −") + eur(Math.abs(c.d)), c.same ? "à la même date" : "sur toute la période", { cls: c.d > 0 ? "neg" : c.d < 0 ? "pos" : "", name: isCustom(viewKey) ? "Par rapport à la période précédente" : "" }) : ""; },
     left: () => L("left", eur(f.toSpend)),
