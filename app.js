@@ -308,12 +308,25 @@ function forecast(state, accId, key, today) {
     toSpend += rest; gap += rest - f;
   }
   const inc = incA + incF, out = outA + toSpend;
-  const balanceNow = accountBalance(state, accId, ref);
+  const balanceNow = accountBalance(state, accId, ref), start = today < ps ? startAhead(state, accId, key, today) : null;      // période future : part du solde prévu à son début
   return {
     incA: round2(incA), incF: round2(incF), inc: round2(inc),
     outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
-    reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
+    outF: round2(outF), reste: round2(inc - out), balanceNow, start, balanceEnd: round2((start === null ? balanceNow : start) + delta - gap),
   };
+}
+
+/* Solde prévu au début d'une période pas encore commencée : celui de la fin de la période d'avant, et ainsi de suite jusqu'à celle en cours.
+   Dates libres : seulement les opérations et échéances connues d'ici là, car un budget ne se découpe pas en jours. */
+function startAhead(state, accId, key, today) {
+  if (!isCustom(key)) return forecast(state, accId, shiftPeriod(key, -1), today).balanceEnd;
+  const from = addDays(today, 1), to = addDays(periodRange(state, key)[0], -1);
+  let b = accountBalance(state, accId, to);
+  if (from <= to) for (const r of state.recurring) {
+    const v = r.to ? (r.to === accId ? Math.abs(r.amount) : r.account === accId ? -Math.abs(r.amount) : 0) : r.account === accId ? r.amount : 0;
+    if (v) b += v * schedule(state, r, from, to, r.lastDone).length;
+  }
+  return round2(b);
 }
 
 /* ---- Import CSV ---- */
@@ -870,7 +883,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26122922";
+const APP_VERSION = "0.26123007";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1023,6 +1036,125 @@ function avenirHtml(a, f) {
   const end = accountBalance(state, a.id), d = round2(end - cur);
   return `<div class="fc-line avenir"><span>Solde à venir <small>${n} opération${n > 1 ? "s" : ""} · ${d > 0 ? "+" : ""}${eur(d)}</small></span><b class="${end < 0 ? "neg" : ""}">${eur(end)}</b></div>`;
 }
+/* ---- Lignes du détail d'un compte (Réglages › Affichage › Détail des comptes) ----
+   Chaque compte a son choix : state.settings.detailBy = { compte: lignes cochées } ; absent = DET_DEF.
+   (state.settings.detail : ancien choix commun à tous les comptes, repris tant que le compte n'a pas le sien.) L'ordre à l'écran est celui de DET_ORD. */
+const DET_DEF = ["left", "perday", "next", "end"];
+const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "cansave", "low", "end"];
+const DET_NAMES = { start: "Solde en début de période", avenir: "Solde à venir", low: "Solde le plus bas prévu", end: "Solde prévu fin de période", inc: "Entrées d'argent", nextin: "Prochaine entrée d'argent", saved: "Mis de côté", cansave: "Épargne possible",
+  plan: "Dépenses prévues", paid: "Déjà payé", cmp: "Par rapport au mois dernier", left: "Reste à dépenser", perday: "À dépenser par jour", big: "Plus grosse dépense", rec: "Dépenses récurrentes", recleft: "Récurrentes restant à payer", next: "Prochaine dépense prévue" };
+const DET_GROUPS = [["Soldes", ["start", "avenir", "low", "end"]], ["Argent qui entre", ["inc", "nextin"]], ["Épargne", ["cansave", "saved"]], ["Dépenses", ["plan", "paid", "cmp", "left", "perday", "big"]], ["Dépenses récurrentes", ["rec", "recleft", "next"]]];
+const DET_HELP = {
+  start: "Le solde du compte la veille du premier jour de la période.",
+  avenir: "Le solde une fois passées les opérations déjà enregistrées mais datées plus tard.",
+  low: "Le moment le plus serré d'ici la fin de la période, avec sa date, d'après les opérations et les récurrentes déjà prévues.",
+  end: "Le solde attendu le dernier jour, si vous dépensez tout ce qui est prévu.",
+  inc: "Tout l'argent qui entre pendant la période : salaire, aides, remboursements. Les virements entre vos comptes ne sont pas comptés.",
+  nextin: "Son montant, son nom et sa date.",
+  saved: "Les virements de ce compte vers vos comptes épargne depuis le début de la période.",
+  cansave: "Ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu. L'appli part du solde le plus bas prévu, puis garde de quoi finir vos budgets. C'est une estimation, qui dépend de ce que vous avez noté. Cette ligne apparaît si le compte a des budgets.",
+  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser.",
+  paid: "Les dépenses passées depuis le début de la période.",
+  cmp: "Ce qui est déjà payé, comparé à la période précédente à la même date.",
+  left: "Ce qu'il reste dans vos budgets, plus les dépenses prévues hors budget.",
+  perday: "Le reste de vos budgets, une fois retirées les dépenses déjà prévues, divisé par les jours restants. Cette ligne apparaît si le compte a des budgets.",
+  big: "La plus grosse dépense de la période, sans les récurrentes.",
+  rec: "Le total des dépenses récurrentes de la période, passées et à venir.",
+  recleft: "Seulement celles qui ne sont pas encore passées.",
+  next: "Son montant, son nom et sa date."
+};
+const detOn = id => { const d = (state.settings.detailBy || {})[id] || state.settings.detail; return Array.isArray(d) ? DET_ORD.filter(k => d.includes(k)) : DET_DEF; };
+const dayShort = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "short" });
+// Opérations datées et récurrentes à venir sur ce compte jusqu'à la fin de la période affichée, dans l'ordre des dates
+function comingUp(accId, key, t0, until) {
+  const [ps, e] = periodRange(state, key), pe = until || e, from = addDays(t0, 1) > ps ? addDays(t0, 1) : ps, l = [];
+  for (const t of state.transactions) if (t.account === accId && t.date >= from && t.date <= pe)
+    l.push({ date: t.date, label: t.label, amount: t.amount, rec: !!t.recurId, out: t.amount < 0 && (!isTransfer(t) || budgetedOut(t)), inc: t.amount > 0 && !isTransfer(t) && !budCredit(t) });
+  for (const r of state.recurring) {
+    if (r.account !== accId && r.to !== accId) continue;
+    const v = r.to ? (r.to === accId ? 1 : -1) * Math.abs(r.amount) : r.amount;
+    for (const x of schedule(state, r, from, pe, r.lastDone)) l.push({ date: x.date, label: r.label, amount: v, rec: true, out: v < 0 && (!r.to || realCat(r.category)), inc: v > 0 && !r.to && !budCredit(r) });
+  }
+  return l.sort((a, b) => a.date.localeCompare(b.date));
+}
+/* Épargne possible : solde le plus bas prévu jusqu'au prochain gros revenu récurrent (au moins jusqu'à la fin de la période ; 30 jours sans revenu connu),
+   moins ce qui reste à dépenser dans les budgets d'ici là. Juste après la paie, le mois suivant est donc gardé. null = compte sans budget : le calcul serait trop optimiste. */
+function canSave(a, f, key, t0) {
+  if (!(f.budgetTotal > 0)) return null;
+  const pe = periodRange(state, key)[1], pay = state.recurring.filter(r => r.account === a.id && !r.to && r.amount > 0 && !budCredit(r)).sort((x, y) => y.amount - x.amount);
+  let end = addDays(t0, 30);
+  for (const r of pay) { const n = schedule(state, r, addDays(t0, 1), addDays(t0, 45), r.lastDone)[0]; if (n) { end = addDays(n.date, -1); break; } }
+  if (end < pe) end = pe;
+  let b = f.balanceNow, low = b;
+  const l = comingUp(a.id, key, t0, end);
+  l.forEach((x, i) => { b = round2(b + x.amount); if (b < low && (!l[i + 1] || l[i + 1].date !== x.date)) low = b; });
+  let keep = Math.max(0, f.toSpend - f.outF);
+  for (let k = shiftPeriod(key, 1), i = 0; i < 3; i++, k = shiftPeriod(k, 1)) {                    // budgets des périodes suivantes, au prorata des jours
+    const [s, e] = periodRange(state, k); if (s > end) break;
+    const days = (x, y) => Math.round((new Date(y + "T12:00:00") - new Date(x + "T12:00:00")) / 864e5) + 1, n = forecast(state, a.id, k, t0);
+    keep += Math.max(0, n.toSpend - n.outF) * days(s, e < end ? e : end) / days(s, e);
+  }
+  return Math.max(0, Math.floor((low - keep) * 100 + 1e-6) / 100);
+}
+// Déjà payé, comparé à la période d'avant : null si elle n'est pas suivie en entier (même règle que prevCompare)
+function paidCompare(accId, key, t0, outA) {
+  const [cs, ce] = periodRange(state, key), pk = shiftPeriod(key, -1), [ps, pe] = periodRange(state, pk), days = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+  if (t0 < cs) return null;
+  let first = null;
+  for (const t of state.transactions) if (t.account === accId && (!first || t.date < first)) first = t.date;
+  if (!first || first > addDays(ps, Math.floor(days(ps, pe) / 4))) return null;
+  const same = t0 < ce, d = same ? addDays(ps, days(cs, t0)) : pe;
+  return { same, d: round2(outA - forecast(state, accId, pk, d < pe ? d : pe).outA) };
+}
+function detLines(a, f, rec) {
+  const on = detOn(a.id), t0 = today(), [ps, pe] = periodRange(state, viewKey), now = t0 >= ps && t0 <= pe, has = k => on.includes(k);
+  const L = (k, v, sm = "", o = {}) => `<div class="fc-line${o.sub ? " sub" : ""}"><span>${o.name || DET_NAMES[k]}${sm ? `<small class="fc-sm">${sm}</small>` : ""}</span><span${o.cls ? ` class="${o.cls}"` : ""}>${v}</span></div>`;
+  const up = pe > t0 && ["nextin", "next", "recleft", "low"].some(has) ? comingUp(a.id, viewKey, t0) : [];
+  const who = x => `<span data-notr>${esc(x.label)}</span>, ${dayShort(x.date)}`;
+  const line = {
+    start: () => L("start", eur(f.start === null ? accountBalance(state, a.id, addDays(ps, -1)) : f.start)),
+    avenir: () => avenirHtml(a, f),
+    inc: () => `<div class="fc-line"><span>${DET_NAMES.inc}</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>`,
+    nextin: () => { const x = up.find(x => x.inc); return x ? L("nextin", eur(x.amount), who(x)) : ""; },
+    saved: () => {
+      const sav = new Set(state.accounts.filter(x => x.kind === "epargne").map(x => x.id)), to = {};
+      for (const t of state.transactions) if (t.transferId && t.amount > 0 && sav.has(t.account)) to[t.transferId] = 1;
+      return L("saved", eur(round2(state.transactions.reduce((s, t) => s - (t.account === a.id && t.amount < 0 && to[t.transferId] && t.date >= ps && t.date <= pe && t.date <= t0 ? t.amount : 0), 0))));
+    },
+    cansave: () => { const v = now ? canSave(a, f, viewKey, t0) : null; return v === null ? "" : L("cansave", eur(v), v > 0 ? "sans manquer d'argent" : "rien de sûr pour l'instant", { cls: v > 0 ? "pos" : "" }); },
+    plan: () => L("plan", eur(f.out)) + (has("paid") ? `<div class="bar"><i style="width:${f.out > 0 ? Math.max(0, Math.min(100, (f.outA / f.out) * 100)) : 0}%"></i></div>` : ""),
+    paid: () => L("paid", eur(f.outA)),
+    cmp: () => { const c = paidCompare(a.id, viewKey, t0, f.outA); return c ? L("cmp", !c.d ? "= pareil" : (c.d > 0 ? "▲ +" : "▼ −") + eur(Math.abs(c.d)), c.same ? "à la même date" : "sur toute la période", { cls: c.d > 0 ? "neg" : c.d < 0 ? "pos" : "", name: isCustom(viewKey) ? "Par rapport à la période précédente" : "" }) : ""; },
+    left: () => L("left", eur(f.toSpend)),
+    perday: () => {
+      const n = now ? Math.round((new Date(pe + "T12:00:00") - new Date(t0 + "T12:00:00")) / 864e5) + 1 : 0;
+      return n > 1 && f.budgetTotal > 0 ? L("perday", eur(Math.max(0, Math.floor((f.toSpend - f.outF) / n * 100 + 1e-6) / 100)), `pendant ${n} jours`) : "";
+    },
+    big: () => {
+      const x = state.transactions.filter(t => t.account === a.id && t.amount < 0 && !t.recurId && !isTransfer(t) && t.date >= ps && t.date <= pe && t.date <= t0).sort((x, y) => x.amount - y.amount)[0];
+      return x ? L("big", eur(-x.amount), who(x)) : "";
+    },
+    rec: () => L("rec", eur(rec)),
+    recleft: () => pe >= t0 ? L("recleft", eur(round2(up.reduce((s, x) => s - (x.rec && x.out ? x.amount : 0), 0)))) : "",
+    next: () => { const x = up.find(x => x.out); return x ? L("next", eur(-x.amount), who(x)) : ""; },
+    low: () => {
+      if (!now) return "";
+      let b = f.balanceNow, low = b, d = t0;
+      up.forEach((x, i) => { b = round2(b + x.amount); if (b < low && (!up[i + 1] || up[i + 1].date !== x.date)) { low = b; d = x.date; } });
+      return L("low", eur(low), d === t0 ? "aujourd'hui" : "le " + dayShort(d), { cls: low < 0 ? "neg" : "" });
+    },
+    end: () => L("end", eur(f.balanceEnd), "", { sub: on.length > 1, cls: f.balanceEnd < 0 ? "neg" : "" })
+  };
+  return on.map(k => line[k]()).join("");
+}
+const detAccs = () => state.accounts.filter(a => a.kind !== "epargne");              // l'épargne a son propre détail
+let detAcc = null;                                                                  // compte dont on règle les lignes
+function renderDetail() {
+  const accs = detAccs(), a = accs.find(x => x.id === detAcc) || accs[0]; detAcc = a ? a.id : null;
+  if (!a) { $("#det-body").innerHTML = `<p class="muted">Ajoutez d'abord un compte sur l'accueil.</p>`; return; }
+  const on = detOn(a.id);
+  $("#det-body").innerHTML = `<div class="scard"><label class="vrow"><span><b>Compte</b></span>${accs.length > 1 ? `<select id="det-acc" class="vsel" data-notr>${accs.map(x => `<option value="${x.id}"${x === a ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<em class="sval" data-notr>${esc(a.name)}</em>`}</label></div>` + DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>`).join("")}</div>`).join("");
+}
 function renderForecast() {
   const t = today();
   const rows = state.accounts.map(a => ({ a, f: forecast(state, a.id, viewKey, t), rec: recurringTotal(state, a.id, viewKey) }));
@@ -1038,25 +1170,17 @@ function renderForecast() {
     if (!hero.hidden) {
       const net = round2(hs.left), pe = periodRange(state, viewKey)[1];
       const who = !hid || hrows.length === rows.length ? (rows.length > 1 ? "Tous les comptes" : hrows[0].a.name) : hrows.length === 1 ? hrows[0].a.name : null;
-      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)} <span aria-hidden="true">✎</span></div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
+      hero.innerHTML = `<div class="h-top"><small>Reste à dépenser d'ici le ${fmtDate(pe)}</small></div><div class="big ${net < 0 ? "neg" : ""}">${eur(net)}</div><div class="h-who">${who === null ? `<span data-notr>${hrows.length}</span> comptes` : hrows.length === 1 && hid ? `<span data-notr>${esc(who)}</span>` : esc(who)}</div><div class="ln"><span>Déjà payé <b>${eur(round2(hs.paid))}</b></span><span>Dépenses prévues <b>${eur(round2(hs.plan))}</b></span></div>`;
     }
   }
   $("#forecast").innerHTML = rows.filter(r => r.a.id === selAcc).map(({ a, f, rec }) => {
     if (a.kind === "epargne") return `<div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
       ${avenirHtml(a, f)}${interestHtml(a, f.balanceNow)}${goalHtml(a, f.balanceNow)}</div>`;
-    const pct = f.out > 0 ? Math.min(100, (f.outA / f.out) * 100) : 0;
     return `
     <div class="fc">
       <div class="fc-head"><b data-notr>${esc(a.name)}</b><b class="${f.balanceNow < 0 ? "neg" : ""}">${eur(f.balanceNow)}</b></div>
-      ${avenirHtml(a, f)}
-      <div class="fc-line"><span>Crédits</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>
-      <div class="fc-line"><span>Dépenses prévues</span><span>${eur(f.out)}</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="fc-line"><span>Déjà payé</span><span>${eur(f.outA)}</span></div>
-      <div class="fc-line"><span>Reste à dépenser</span><span>${eur(f.toSpend)}</span></div>
-      <div class="fc-line"><span>Dépenses récurrentes</span><span>${eur(rec)}</span></div>
-      <div class="fc-line sub"><span>Solde prévu fin de période</span><span class="${f.balanceEnd < 0 ? "neg" : ""}">${eur(f.balanceEnd)}</span></div>
+      ${detLines(a, f, rec)}
       ${goalHtml(a, f.balanceNow)}
     </div>`;
   }).join("") + (state.accounts.length > 1 && sel.length ? `
@@ -1181,7 +1305,7 @@ function renderBudgetsHome() {
     cats.map(c => {
       const limit = bud[c], v = spent[c] || 0, pct = Math.min(100, (v / limit) * 100), cls = v > limit ? "over" : pct >= 80 ? "warn" : "";
       return `<div class="bar-row"><div class="bar-head"><span>${esc(c)}</span><span><b>${eur(round2(v))}</b> / ${eur(limit)}</span></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i>${aheadBar(limit, v, ahead[c])}</div>${aheadHtml(limit, v, ahead[c])}</div>`;
-    }).join("") + `<button type="button" class="btn ghost" data-gobud="1">Ouvrir les budgets</button>`;
+    }).join("");
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-gobud]")) goTab("budgets"); });
 
@@ -1583,7 +1707,7 @@ function openSettings(open) {
 $("#mascot").onclick = () => openSettings(!document.body.classList.contains("in-settings"));
 $("#mascot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#mascot").click(); } };
 /* Réglages rangés par rubriques : une page d'accueil, puis une page par rubrique */
-const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", notif: "Notifications", notifchoix: "Choix personnalisé", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
+const PANES = { compte: "Mon compte", periode: "Période", affichage: "Affichage", detail: "Détail des comptes", notif: "Notifications", notifchoix: "Choix personnalisé", budgets: "Budgets & catégories", outils: "Boîte à outils", partage: "Comptes partagés", stockage: "Sauvegardes", import: "Import & export", securite: "Verrouillage", confid: "Confidentialité", tuto: "Tutoriel & guide", bug: "Signaler un problème", inviter: "Partager Rat d'Or", apropos: "À propos", bugadmin: "Espace développeur" };
 /* Rubriques réunies : une seule ligne dans les Réglages, puis des onglets en haut de la page */
 const PANE_GROUPS = [
   { t: "Affichage & période", p: { affichage: "Affichage", periode: "Période" } },
@@ -1592,7 +1716,7 @@ const PANE_GROUPS = [
   { t: "Sauvegardes & fichiers", p: { stockage: "Sauvegardes", import: "Import & export" } },
   { t: "Aide", p: { tuto: "Tutoriel", bug: "Problème", apropos: "À propos" } },
 ];
-let curPane = "home";
+let curPane = "home", detBack = false;                                             // detBack : appui prolongé sur le détail d'un compte, « Retour » y ramène
 function renderHome() {
   const m = syncMetaLoad(), on = !!(m && m.uid), set = (id, t) => { const el = $("#" + id); if (el) el.textContent = t; };
   set("home-acct-title", on && m.email ? m.email : "Mon compte");
@@ -1606,6 +1730,7 @@ function renderAffichage() {
   $("#in-discreet").checked = discreet;
   const n = state.accounts.filter(inTotal).length, hid = heroIds();
   $("#total-val").textContent = n === state.accounts.length ? "Tous" : n + " sur " + state.accounts.length;
+  { const l = detAccs(); $("#det-val").textContent = l.length > 1 ? "Par compte" : l.length ? detOn(l[0].id).length + " sur " + DET_ORD.length : ""; }
   $("#hero-val").textContent = !hid ? "Tous" : hid.length + " sur " + state.accounts.length;
 }
 function renderConfid() {
@@ -1694,20 +1819,29 @@ function renderAbout() {
   $("#app-version-n").textContent = APP_VERSION;
 }
 function showPane(p) {
+  if (p !== "detail") detBack = false;
   curPane = PANES[p] || p === "home" ? p : "home";
   document.querySelectorAll("#view-data .spane").forEach(x => { x.hidden = x.dataset.pane !== curPane; });
   const grp = PANE_GROUPS.find(g => g.p[curPane]), tabs = $("#settings-tabs");
   $("#settings-title").textContent = curPane === "home" ? "Réglages" : grp ? grp.t : PANES[curPane];
   tabs.hidden = !grp;
   tabs.innerHTML = grp ? Object.keys(grp.p).map(k => `<button type="button" data-go="${k}" class="${k === curPane ? "on" : ""}" aria-pressed="${k === curPane}">${esc(grp.p[k])}</button>`).join("") : "";
-  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : "‹ Réglages";
+  $("#settings-back").textContent = curPane === "home" ? "← Retour" : curPane === "notifchoix" ? "‹ Notifications" : curPane === "detail" ? (detBack ? "← Retour" : "‹ Affichage") : "‹ Réglages";
   if (curPane === "bugadmin") setTimeout(baMarkSeen, 300);
-  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
+  if (curPane === "home") { renderHome(); devVis(); if (!gated && Date.now() - (window.__baAt || 0) > 60000) { window.__baAt = Date.now(); bugAdminLoad(); } } else if (curPane === "tuto") renderTuto(); else if (curPane === "apropos") renderAbout(); else if (curPane === "inviter") { $("#inv-url").value = appLink(); ratVideo.prepare(); } else if (curPane === "affichage") renderAffichage(); else if (curPane === "detail") renderDetail(); else if (curPane === "notif" || curPane === "notifchoix") pushOpen(); else if (curPane === "stockage") clesMaj(); else if (curPane === "confid") renderConfid(); else if (curPane === "bugadmin") { bugAdminRender(); bugAdminLoad(); }
   RAT_VUE.aller(0);
 }
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
-$("#settings-back").onclick = () => { if (curPane !== "home") showPane(curPane === "notifchoix" ? "notif" : "home"); else openSettings(false); };
+$("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
+const openDetail = () => { openSettings(true); detAcc = selAcc; detBack = true; showPane("detail"); };
+$("#det-body").addEventListener("change", e => {
+  if (e.target.id === "det-acc") { detAcc = e.target.value; renderDetail(); return; }
+  const k = e.target.dataset.det; if (!k || !detAcc) return;
+  const on = new Set(detOn(detAcc)); if (e.target.checked) on.add(k); else on.delete(k);
+  const by = {}; for (const a of state.accounts) if ((state.settings.detailBy || {})[a.id]) by[a.id] = state.settings.detailBy[a.id];      // les comptes supprimés sont oubliés
+  by[detAcc] = DET_ORD.filter(x => on.has(x)); state.settings.detailBy = by; save(); renderForecast();
+});
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
 ["#f-search", "#f-account", "#f-category", "#f-period"].forEach(s => $(s).addEventListener("input", renderTransactions));
@@ -1877,7 +2011,7 @@ formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change",
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
 /* Montants : la calculette (calc.js) accepte « 12,50+3×4,20 » */
-const evalAmount = str => window.RAT_CALC.valeur(str);
+const evalAmount = str => { const v = window.RAT_CALC.valeur(str); return v < 0 ? NaN : v; };      // « 20−50 » : montant refusé, jamais enregistré sans son signe
 const amtTxt = n => String(round2(Math.abs(n))).replace(".", ",");
 /* Photo du ticket : remplit la fiche, que l'on vérifie avant d'enregistrer. txTicket = articles gardés avec l'opération : [[nom, centimes], …] */
 let txTicket = null;
@@ -2274,23 +2408,38 @@ $("#forecast").addEventListener("click", e => {
   const ed = e.target.closest("[data-proj-edit]"); if (ed) openProj(selAcc, ed.dataset.projEdit);
 });
 $("#acc-cancel").onclick = () => dlgAcc.close();
-// Toucher un compte = afficher son détail ; appui prolongé = modifier le compte
+// Accueil : toucher un compte = afficher son détail ; appui prolongé sur une carte = ouvrir l'écran qui la règle
+$("#accounts").addEventListener("click", e => {
+  const c = e.target.closest("[data-acc]"); if (!c) return;
+  selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
+  renderDashboard();
+});
 {
-  const box = $("#accounts"); let timer = null, x0 = 0, y0 = 0, noClick = 0;
+  const box = $("#view-dashboard"); let timer = null, x0 = 0, y0 = 0, held = false;
   const stop = () => { clearTimeout(timer); timer = null; };
-  box.addEventListener("contextmenu", e => { if (e.target.closest("[data-acc]")) e.preventDefault(); });
+  const card = t => {                                                          // écran de la carte touchée, ou null
+    const c = t.closest("#accounts [data-acc]"), acc = id => { const a = state.accounts.find(x => x.id === id); return a ? () => openAcc(a) : null; };
+    if (c) return acc(c.dataset.acc);
+    if (t.closest("button, a, input, select, textarea, .ib, .ibx, [data-proj-edit]")) return null;   // ce qui se touche déjà dans une carte garde son rôle
+    if (t.closest("#hero")) return () => { renderHeroList(); openDlg(dlgHero); };
+    if (t.closest("#forecast .fc-total")) return () => { renderTotalList(); openDlg(dlgTotal); };
+    if (t.closest("#forecast .fc")) { const a = state.accounts.find(x => x.id === selAcc); return !a ? null : a.kind === "epargne" ? acc(a.id) : openDetail; }
+    if (t.closest("#cat-fold")) return () => goTab("budgets");
+    return null;
+  };
+  box.addEventListener("contextmenu", e => { if (card(e.target)) e.preventDefault(); });
   box.addEventListener("pointerdown", e => {
-    const c = e.target.closest("[data-acc]"); if (!c) return;
-    x0 = e.clientX; y0 = e.clientY; stop();
-    timer = setTimeout(() => { timer = null; noClick = Date.now() + 700; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} openAcc(state.accounts.find(a => a.id === c.dataset.acc)); }, 550);
+    stop(); held = false;
+    if (e.button > 0 || !e.isPrimary) return;
+    const go = card(e.target); if (!go) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => { timer = null; if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {} go(); held = true; }, 550);   // held après go : « Budgets » passe par un clic sur l'onglet
   });
   box.addEventListener("pointermove", e => { if (timer && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) stop(); });
   ["pointerup", "pointercancel", "pointerleave"].forEach(ev => box.addEventListener(ev, stop));
-  box.addEventListener("click", e => {
-    const c = e.target.closest("[data-acc]"); if (!c || Date.now() < noClick) return;
-    selAcc = selAcc === c.dataset.acc ? null : c.dataset.acc;
-    renderDashboard();
-  });
+  // le doigt se lève après l'appui prolongé : ce n'est pas une touche, ni sur la carte ni sur l'écran qui vient de s'ouvrir
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { if (held) setTimeout(() => { held = false; }, 400); }, true));
+  document.addEventListener("click", e => { if (held) { held = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
 formAcc.onsubmit = e => {
   e.preventDefault();
@@ -2395,7 +2544,7 @@ function yearStats(y) {
     r.n++;
     if (sav.has(t.account)) r.sav += t.amount;
     if (isTransfer(t)) continue;
-    if (t.amount >= 0) { r.inc += t.amount; continue; }
+    if (t.amount >= 0 && !budCredit(t)) { r.inc += t.amount; continue; }      // remis dans un budget : retiré des débits, comme dans le suivi de l'Accueil
     r.out -= t.amount; const m = t.date.slice(5, 7), c = isNoCat(t.category) ? NOCAT : t.category;
     r.months[m] = (r.months[m] || 0) - t.amount; r.cats[c] = (r.cats[c] || 0) - t.amount;
   }
@@ -2410,9 +2559,9 @@ function renderBilan() {
   $("#bl-next").disabled = `${y + 1}-01-01` > t0; $("#bl-prev").disabled = !p.n;
   if (!r.n) { $("#bl-body").innerHTML = `<p class="muted">Aucune opération en ${y}.</p>`; return; }
   const L = (a, b, c) => `<div class="bl-line"><span>${a}</span><b class="${c || ""}">${b}</b></div>`;
-  const mk = Object.entries(r.months).sort((a, b) => b[1] - a[1])[0];
+  const mk = Object.entries(r.months).filter(x => round2(x[1]) > 0).sort((a, b) => b[1] - a[1])[0];
   const mName = m => new Date(`${y}-${m}-01T12:00:00`).toLocaleDateString(numLocale(), { month: "long" });
-  const top = Object.entries(r.cats).sort((a, b) => b[1] - a[1]).slice(0, 3), max = top.length ? top[0][1] : 1;
+  const top = Object.entries(r.cats).filter(x => round2(x[1]) > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), max = top.length ? top[0][1] : 1;
   const hasSav = state.accounts.some(a => a.kind === "epargne");
   let cmp = "";
   if (p.out > 0 && done && r.out > 0) {
@@ -2991,7 +3140,7 @@ function copieDuJour() { if (window.indexedDB && !isPristine(state)) mirrorSave(
 const FB_PRESET = { apiKey: "AIzaSyCStOcq-0Wp9UWe43jQwvRD-7vu847MRJA", projectId: "rat-d-or" };   // projet Firebase « rat-d-or » (valeurs publiques)
 const fbCfg = () => { if (FB_PRESET.apiKey) return FB_PRESET; try { return JSON.parse(localStorage.getItem("rat-fbcfg")) || {}; } catch (e) { return {}; } };
 const fbReady = () => { const c = fbCfg(); return !!(c.apiKey && c.projectId); };
-let syncBusy = false, syncTimer = null, syncMsg = "";
+let syncBusy = false, syncTimer = null, syncDu = false, syncMsg = "";
 let gated = document.documentElement.classList.contains("gated");     // mot de passe demandé à l'ouverture
 const stayOn = () => { try { return localStorage.getItem("rat-stay") !== "0"; } catch (e) { return true; } };
 const FB_ERR = { EMAIL_EXISTS: "Cette adresse a déjà un compte : touchez « Se connecter ».", INVALID_LOGIN_CREDENTIALS: "E-mail ou mot de passe incorrect.", INVALID_PASSWORD: "E-mail ou mot de passe incorrect.", EMAIL_NOT_FOUND: "E-mail ou mot de passe incorrect.", WEAK_PASSWORD: "Mot de passe trop court (6 caractères minimum).", INVALID_EMAIL: "Adresse e-mail invalide.", TOO_MANY_ATTEMPTS_TRY_LATER: "Trop d'essais : réessayez dans quelques minutes.", MISSING_PASSWORD: "Saisissez le mot de passe.", USER_DISABLED: "Ce compte est désactivé.", RESET_PASSWORD_EXCEED_LIMIT: "Trop de demandes : réessayez plus tard.", TOKEN_EXPIRED: "Votre mot de passe a changé : reconnectez-vous.", INVALID_REFRESH_TOKEN: "Votre session est terminée : reconnectez-vous." };
@@ -3081,7 +3230,8 @@ async function fbToken(m) {
   return n;
 }
 const fsBase = () => "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(fbCfg().projectId) + "/databases/(default)/documents";
-const fsFetch = (m, path, opts) => netFetch(fsBase() + path, { ...opts, headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } });
+const fsFetch = (m, path, opts) => netFetch(fsBase() + path, { ...opts, ...(document.hidden && opts && opts.body && opts.body.length < 60000 ? { keepalive: true } : {}),   // l'envoi en cours survit à la fermeture
+  headers: { Authorization: "Bearer " + m.idToken, "Content-Type": "application/json" } });
 const CHUNK = 600000;
 let dek = null, dekRaw = null;          // clé de données (en mémoire ; copie locale seulement si « rester connecté »)
 const dekReady = (async () => { try { const s = localStorage.getItem("rat-dek"); if (s) { dekRaw = b64d(s); dek = await dekKey(dekRaw); } } catch (e) {} })();
@@ -3254,7 +3404,7 @@ function syncAttente() { syncMsg = "en attente de connexion internet"; clearTime
 async function syncNow(first) {
   let m = syncMetaLoad(); if (!m || !m.uid || syncBusy || gated || !fbReady()) return false;
   if (navigator.onLine === false) { syncAttente(); renderAcct(); return false; }
-  syncBusy = true; syncMsg = "synchronisation…"; renderAcct(); let envoye = -1;
+  syncBusy = true; syncDu = false; syncMsg = "synchronisation…"; renderAcct(); let envoye = -1;
   try {
     await dekReady; if (!dek) throw new Error("Clé de chiffrement manquante : déconnectez-vous puis reconnectez-vous.");
     m = await fbToken(m); chAvance(.3);
@@ -3290,7 +3440,10 @@ async function syncNow(first) {
   if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
   return true;
 }
-function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncBusy ? syncQueue() : syncNow(false), 4000); }
+function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncDu = true;
+  // compte partagé : l'autre personne attend, on part plus vite ; appli mise de côté : tout de suite, le téléphone va la figer
+  syncTimer = setTimeout(() => syncBusy ? syncQueue() : syncNow(false), document.hidden ? 100 : shGet().length ? 1200 : 4000); }
+document.addEventListener("visibilitychange", () => { if (document.hidden && syncDu) syncQueue(); });
 function renderAcct() {
   const m = syncMetaLoad(), on = !!(m && m.uid), ok = fbReady();
   const sa = $("#sec-acct"); if (sa) sa.hidden = !on; if (typeof renderHome === "function") renderHome();

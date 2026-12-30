@@ -328,7 +328,12 @@ garde:garder
       <h3 class="sgrp">Accueil</h3>
       <div class="scard">
         <button type="button" class="srow" id="go-hero"><span><b>Carte « Reste à dépenser » <span class="ib" role="button" tabindex="0" data-ib="hero" aria-expanded="false" aria-label="Explication">i</span></b></span><em class="sval" id="hero-val"></em><span class="ibx" id="ib-hero" hidden>Choisissez les comptes pris en compte dans la carte verte de l'accueil.</span></button>
+        <button type="button" class="srow" id="go-detail" data-go="detail"><span><b>Détail des comptes</b></span><em class="sval" id="det-val"></em></button>
       </div>
+    </div>
+    <div class="spane" data-pane="detail" hidden>
+      <p class="muted small" style="margin:0 2px 10px">Les lignes affichées quand vous touchez un compte sur l'accueil. Chaque compte a son propre choix.</p>
+      <div id="det-body"></div>
     </div>
     <div class="spane" data-pane="notif" hidden>
       <div class="panel" id="nt-msg" style="margin-bottom:12px" hidden></div>
