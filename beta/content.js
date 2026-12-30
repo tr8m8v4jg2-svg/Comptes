@@ -48,7 +48,8 @@ window.RAT_CONTENT.fr = {
       "<b>Toucher une carte de compte</b> l'ouvre : son détail, ses budgets en cours et ses graphiques. Touchez à nouveau pour revenir à la vue globale.",
       "<b>Choisir les lignes du détail</b> : au départ, vous voyez le reste à dépenser, la somme à dépenser par jour, la prochaine dépense prévue et le solde prévu en fin de période. Touchez <b>« Choisir les lignes »</b> sous le détail pour en ajouter ou en retirer : entrées d'argent, déjà payé, solde le plus bas prévu… <b>« Épargne possible »</b> estime ce que vous pouvez mettre de côté sans manquer d'argent avant votre prochain revenu. Ce choix se trouve aussi dans Réglages › Affichage &amp; période.",
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
-      "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte."] },
+      "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte.",
+      "<b>L'appui prolongé marche aussi sur les autres cartes de l'accueil</b> et ouvre l'écran qui les règle : le détail d'un compte (choix des lignes), « Reste à dépenser » et « Total tous comptes » (choix des comptes), « Budgets en cours » (vos budgets)."] },
     { i: "💶", v: "operations-11", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
       "<b>Une calculette</b> s'ouvre quand vous touchez un montant : tapez par exemple 12,50 + 3 × 4,20, le résultat s'affiche dessous. <b>OK</b> le garde.",
