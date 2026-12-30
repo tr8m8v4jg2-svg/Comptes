@@ -1013,3 +1013,8 @@ body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 #hero,#forecast .fc,#cat-fold{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #forecast input{-webkit-user-select:text;user-select:text}
 .vrow .sval{font-style:normal;color:var(--muted);margin-left:auto}#det-acc{flex:0 1 auto;min-width:0;max-width:68%}
+/* Récurrentes : coût sur un an (option) */
+#rec-list .r{text-align:right}#rec-list .r .an{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.rec-year{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.rec-year[hidden]{display:none}.rec-year small{display:block;color:var(--muted);font-size:13px}.rec-year b{font-size:18px;white-space:nowrap}
+/* Réglage visé par un appui prolongé : un halo bref */
+.scard.vise{animation:vise 1.8s ease-out}@keyframes vise{0%,45%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
