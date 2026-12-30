@@ -1,7 +1,7 @@
 /* Nouveautés affichées une fois à l'ouverture suivant une mise à jour (version publique). `id` change à chaque mise à jour du soir.
    Ne mettre ici QUE ce qui a changé depuis la dernière publication : jamais les anciennes mises à jour. */
 window.RAT_NEWS = {
-  id: "0.26123003",
+  id: "0.26123004",
   title: "Rat d'Or a été mis à jour",
   items: [
     "Détail d'un compte : il va maintenant à l'essentiel, avec le reste à dépenser, la somme à dépenser par jour, la prochaine dépense prévue et le solde prévu en fin de période.",
