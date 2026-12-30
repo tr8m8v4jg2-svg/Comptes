@@ -883,7 +883,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123005";
+const APP_VERSION = "0.26123006";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1037,7 +1037,8 @@ function avenirHtml(a, f) {
   return `<div class="fc-line avenir"><span>Solde à venir <small>${n} opération${n > 1 ? "s" : ""} · ${d > 0 ? "+" : ""}${eur(d)}</small></span><b class="${end < 0 ? "neg" : ""}">${eur(end)}</b></div>`;
 }
 /* ---- Lignes du détail d'un compte (Réglages › Affichage › Détail des comptes) ----
-   state.settings.detail = lignes cochées ; absent = DET_DEF. L'ordre à l'écran est celui de DET_ORD. */
+   Chaque compte a son choix : state.settings.detailBy = { compte: lignes cochées } ; absent = DET_DEF.
+   (state.settings.detail : ancien choix commun à tous les comptes, repris tant que le compte n'a pas le sien.) L'ordre à l'écran est celui de DET_ORD. */
 const DET_DEF = ["left", "perday", "next", "end"];
 const DET_ORD = ["start", "avenir", "inc", "nextin", "saved", "plan", "paid", "cmp", "left", "perday", "big", "rec", "recleft", "next", "cansave", "low", "end"];
 const DET_NAMES = { start: "Solde en début de période", avenir: "Solde à venir", low: "Solde le plus bas prévu", end: "Solde prévu fin de période", inc: "Entrées d'argent", nextin: "Prochaine entrée d'argent", saved: "Mis de côté", cansave: "Épargne possible",
@@ -1062,7 +1063,7 @@ const DET_HELP = {
   recleft: "Seulement celles qui ne sont pas encore passées.",
   next: "Son montant, son nom et sa date."
 };
-const detOn = () => { const d = state.settings.detail; return Array.isArray(d) ? DET_ORD.filter(k => d.includes(k)) : DET_DEF; };
+const detOn = id => { const d = (state.settings.detailBy || {})[id] || state.settings.detail; return Array.isArray(d) ? DET_ORD.filter(k => d.includes(k)) : DET_DEF; };
 const dayShort = d => new Date(d + "T12:00:00").toLocaleDateString(numLocale(), { day: "numeric", month: "short" });
 // Opérations datées et récurrentes à venir sur ce compte jusqu'à la fin de la période affichée, dans l'ordre des dates
 function comingUp(accId, key, t0, until) {
@@ -1106,7 +1107,7 @@ function paidCompare(accId, key, t0, outA) {
   return { same, d: round2(outA - forecast(state, accId, pk, d < pe ? d : pe).outA) };
 }
 function detLines(a, f, rec) {
-  const on = detOn(), t0 = today(), [ps, pe] = periodRange(state, viewKey), now = t0 >= ps && t0 <= pe, has = k => on.includes(k);
+  const on = detOn(a.id), t0 = today(), [ps, pe] = periodRange(state, viewKey), now = t0 >= ps && t0 <= pe, has = k => on.includes(k);
   const L = (k, v, sm = "", o = {}) => `<div class="fc-line${o.sub ? " sub" : ""}"><span>${o.name || DET_NAMES[k]}${sm ? `<small class="fc-sm">${sm}</small>` : ""}</span><span${o.cls ? ` class="${o.cls}"` : ""}>${v}</span></div>`;
   const up = pe > t0 && ["nextin", "next", "recleft", "low"].some(has) ? comingUp(a.id, viewKey, t0) : [];
   const who = x => `<span data-notr>${esc(x.label)}</span>, ${dayShort(x.date)}`;
@@ -1146,9 +1147,13 @@ function detLines(a, f, rec) {
   };
   return on.map(k => line[k]()).join("");
 }
+const detAccs = () => state.accounts.filter(a => a.kind !== "epargne");              // l'épargne a son propre détail
+let detAcc = null;                                                                  // compte dont on règle les lignes
 function renderDetail() {
-  const on = detOn();
-  $("#det-body").innerHTML = DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>`).join("")}</div>`).join("");
+  const accs = detAccs(), a = accs.find(x => x.id === detAcc) || accs[0]; detAcc = a ? a.id : null;
+  if (!a) { $("#det-body").innerHTML = `<p class="muted">Ajoutez d'abord un compte sur l'accueil.</p>`; return; }
+  const on = detOn(a.id);
+  $("#det-body").innerHTML = `<div class="scard"><label class="vrow"><span><b>Compte</b></span>${accs.length > 1 ? `<select id="det-acc" class="vsel" data-notr>${accs.map(x => `<option value="${x.id}"${x === a ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<em class="sval" data-notr>${esc(a.name)}</em>`}</label></div>` + DET_GROUPS.map(([t, l]) => `<h3 class="sgrp">${t}</h3><div class="scard">${l.map(k => `<label class="tgrow"><span><b>${DET_NAMES[k]} ${ratI("det-" + k)}</b></span><input type="checkbox" class="tg" data-det="${k}"${on.includes(k) ? " checked" : ""}>${ratIx("det-" + k, DET_HELP[k])}</label>`).join("")}</div>`).join("");
 }
 function renderForecast() {
   const t = today();
@@ -1725,7 +1730,7 @@ function renderAffichage() {
   $("#in-discreet").checked = discreet;
   const n = state.accounts.filter(inTotal).length, hid = heroIds();
   $("#total-val").textContent = n === state.accounts.length ? "Tous" : n + " sur " + state.accounts.length;
-  $("#det-val").textContent = detOn().length + " sur " + DET_ORD.length;
+  { const l = detAccs(); $("#det-val").textContent = l.length > 1 ? "Par compte" : l.length ? detOn(l[0].id).length + " sur " + DET_ORD.length : ""; }
   $("#hero-val").textContent = !hid ? "Tous" : hid.length + " sur " + state.accounts.length;
 }
 function renderConfid() {
@@ -1829,11 +1834,13 @@ function showPane(p) {
 window.ratPane = p => { openSettings(true); showPane(p); };                  // ouvrir directement une page des Réglages (outils, message d'aide)
 document.addEventListener("click", e => { const b = e.target.closest("#view-data [data-go]"); if (!b) return; e.preventDefault(); showPane(b.dataset.go); });
 $("#settings-back").onclick = () => { if (curPane !== "home" && !(curPane === "detail" && detBack)) showPane(curPane === "notifchoix" ? "notif" : curPane === "detail" ? "affichage" : "home"); else openSettings(false); };
-const openDetail = () => { openSettings(true); detBack = true; showPane("detail"); };
+const openDetail = () => { openSettings(true); detAcc = selAcc; detBack = true; showPane("detail"); };
 $("#det-body").addEventListener("change", e => {
-  const k = e.target.dataset.det; if (!k) return;
-  const on = new Set(detOn()); if (e.target.checked) on.add(k); else on.delete(k);
-  state.settings.detail = DET_ORD.filter(x => on.has(x)); save(); renderForecast();
+  if (e.target.id === "det-acc") { detAcc = e.target.value; renderDetail(); return; }
+  const k = e.target.dataset.det; if (!k || !detAcc) return;
+  const on = new Set(detOn(detAcc)); if (e.target.checked) on.add(k); else on.delete(k);
+  const by = {}; for (const a of state.accounts) if ((state.settings.detailBy || {})[a.id]) by[a.id] = state.settings.detailBy[a.id];      // les comptes supprimés sont oubliés
+  by[detAcc] = DET_ORD.filter(x => on.has(x)); state.settings.detailBy = by; save(); renderForecast();
 });
 $("#in-rotate").onchange = e => { try { localStorage.setItem("rat-rotate", e.target.checked ? "1" : "0"); } catch (_) {} RAT_VUE.appliquer(); };
 $("#in-device").onchange = e => { try { localStorage.setItem("rat-device", e.target.value); } catch (_) {} applyDevice(); };
