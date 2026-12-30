@@ -2586,7 +2586,7 @@ function maybeBilan() {
   const y = +t0.slice(0, 4) - 1;
   if (lsGet("rat-bilan-seen") === String(y) || yearStats(y).n < 10) return;
   const R = document.documentElement;
-  if (R.classList.contains("gated") || R.classList.contains("locked") || document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { if (++bilanTries < 30) setTimeout(maybeBilan, 4000); return; }   // une autre fenêtre est ouverte : on réessaie un peu plus tard
+  if (R.classList.contains("gated") || R.classList.contains("locked") || document.querySelector(".modal:not([hidden]),dialog[open]")) { if (++bilanTries < 30) setTimeout(maybeBilan, 4000); return; }   // une autre fenêtre est ouverte : on réessaie un peu plus tard
   lsSet("rat-bilan-seen", String(y)); openBilan(y);
 }
 setTimeout(maybeBilan, 2500); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(maybeBilan, 1500); });
@@ -3437,7 +3437,7 @@ async function syncNow(first) {
   }
   syncBusy = false; renderAcct();
   const R = document.documentElement.classList, mr = syncMetaLoad();
-  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden])")) { relogAsked = true; relogin(); }
+  if (mr && mr.relog && !relogAsked && !R.contains("locked") && !document.querySelector(".modal:not([hidden]),dialog[open]")) { relogAsked = true; relogin(); }
   return true;
 }
 function syncQueue() { const m = syncMetaLoad(); if (!m || !m.uid || gated || !fbReady()) return; clearTimeout(syncTimer); syncDu = true;
@@ -4820,7 +4820,7 @@ let ntTries = 0;
 async function pushAsk() {
   const m = syncMetaLoad(), later = () => { if (++ntTries < 150) setTimeout(pushAsk, 4000); };
   if (lsGet(PUSH_ASK) || pushGet() || !pushOk() || Notification.permission === "denied") return;
-  const R = document.documentElement, busy = () => R.classList.contains("locked") || document.visibilityState !== "visible" || document.querySelector(".modal:not([hidden]),dialog[open],#xt-tip:not([hidden]),#xt-news:not([hidden])") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+  const R = document.documentElement, busy = () => R.classList.contains("locked") || document.visibilityState !== "visible" || document.querySelector(".modal:not([hidden]),dialog[open],#xt-news:not([hidden])") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
   if (!m || !m.uid || gated || busy()) return later();
   try { if (!await pushKeyLoad()) return; } catch (e) { return later(); }
   if (busy() || gated) return later();
