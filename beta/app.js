@@ -312,7 +312,7 @@ function forecast(state, accId, key, today) {
   return {
     incA: round2(incA), incF: round2(incF), inc: round2(inc),
     outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
-    outF: round2(outF), reste: round2(inc - out), balanceNow, start, balanceEnd: round2((start === null ? balanceNow : start) + delta - gap),
+    outF: round2(outF), reste: round2(inc - out), balanceNow, start, balanceEnd: round2((start === null ? balanceNow : start) + delta - gap), futCat,
   };
 }
 
@@ -931,7 +931,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings(); renderNotifs();
   renderTotal();
-  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = CMP_N[state.settings.budCmp] ? state.settings.budCmp : "prev"; $("#in-bud-cmp-to").value = state.settings.budCmpFull ? "full" : "date"; applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = CMP_N[state.settings.budCmp] ? state.settings.budCmp : "prev"; $("#in-bud-cmp-to").value = state.settings.budCmpFull ? "full" : "date"; $("#in-bud-ahead").value = state.settings.budAhead ? "1" : ""; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
   window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit les comptes
@@ -1054,7 +1054,7 @@ const DET_HELP = {
   nextin: "Son montant, son nom et sa date.",
   saved: "Les virements de ce compte vers vos comptes épargne depuis le début de la période.",
   cansave: "Ce que vous pouvez mettre de côté aujourd'hui sans manquer d'argent avant votre prochain revenu. L'appli part du solde le plus bas prévu, puis garde de quoi finir vos budgets. C'est une estimation, qui dépend de ce que vous avez noté. Cette ligne apparaît si le compte a des budgets.",
-  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser. Dans la barre, en plein : ce qui est déjà payé ; en hachuré : ce qui arrive. Choisissez dessous si vous voulez voir les 4 prochains jours, comme dans les budgets, ou toute la période.",
+  plan: "Ce qui est déjà payé, plus ce qu'il reste à dépenser. Dans la barre, en plein : ce qui est déjà payé ; en hachuré : ce qui arrive. Choisissez dessous si vous voulez voir les 4 prochains jours ou toute la période.",
   paid: "Les dépenses passées depuis le début de la période.",
   cmp: "Ce qui est déjà payé, comparé à la période précédente à la même date.",
   left: "Ce qu'il reste dans vos budgets, plus les dépenses prévues hors budget.",
@@ -1291,7 +1291,8 @@ function renderDashboard() {
 }
 
 /* Opérations à venir de la période : montrées à part (zone hachurée et petite ligne), jamais dans le « Dépensé » ni dans la comparaison */
-const aheadByCat = accId => spentByCat(state, accId, viewKey, null, today());
+const aheadByCat = (accId, all) => all ? forecast(state, accId, viewKey, today()).futCat : spentByCat(state, accId, viewKey, null, today());      // all : avec les récurrentes jusqu'à la fin de la période
+const budAhead = accId => aheadByCat(accId, !!state.settings.budAhead);              // choix fait dans Réglages › Budgets & outils › Budgets
 const aheadBar = (limit, v, a) => a > 0 && v < limit ? `<i class="ahead" style="width:${Math.min(100, (v + a) / limit * 100) - Math.max(0, v / limit * 100)}%"></i>` : "";
 function aheadHtml(limit, v, a) {
   if (!a) return "";
@@ -1302,7 +1303,7 @@ function aheadHtml(limit, v, a) {
 function renderBudgetsHome() {
   const box = $("#cat-chart"), acc = selAcc && state.accounts.find(a => a.id === selAcc);
   if (!acc) { box.innerHTML = ""; return; }
-  const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), ahead = aheadByCat(acc.id);
+  const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), ahead = budAhead(acc.id);
   const cats = budCats().filter(c => bud[c] > 0);
   if (!cats.length) { box.innerHTML = `<div class="empty">Aucun budget pour ce compte</div><button type="button" class="btn ghost" data-gobud="1">Fixer un budget</button>`; return; }
   const totB = cats.reduce((x, c) => x + bud[c], 0), totS = cats.reduce((x, c) => x + (spent[c] || 0), 0), rest = round2(totB - totS);
@@ -1607,7 +1608,7 @@ function renderBudgets() {
   const cats = budCats();
   const accs = state.accounts.filter(a => a.kind !== "epargne");               // pas de budget pour les comptes épargne
   $("#budgets").innerHTML = accs.map(acc => {
-    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), cmp = prevCompare(acc.id, viewKey), ahead = aheadByCat(acc.id);
+    const bud = state.budgets[acc.id] || {}, spent = spentByCat(state, acc.id, viewKey, today()), cmp = prevCompare(acc.id, viewKey), ahead = budAhead(acc.id);
     for (const k of INCOME_CATS) if (k in bud) delete bud[k];                   // pas de budget sur les revenus
     const budgeted = cats.filter(c => bud[c] > 0);
     const totB = budgeted.reduce((s, c) => s + bud[c], 0), totS = budgeted.reduce((s, c) => s + (spent[c] || 0), 0);
@@ -1883,6 +1884,7 @@ $("#pbar").addEventListener("click", e => {
 });
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = CMP_N[e.target.value] ? e.target.value : "prev"; save(); render(); };
 $("#in-bud-cmp-to").onchange = e => { state.settings.budCmpFull = e.target.value === "full"; save(); render(); };
+$("#in-bud-ahead").onchange = e => { if (e.target.value) state.settings.budAhead = 1; else delete state.settings.budAhead; save(); render(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
