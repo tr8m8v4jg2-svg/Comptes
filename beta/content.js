@@ -73,6 +73,7 @@ window.RAT_CONTENT.fr = {
       "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, puis touchez <b>« Récurrentes »</b> en haut (tous les mois, semaines ou ans). Choisissez d'abord un compte avec sa pastille pour ne voir que les siens.",
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>4 prochains jours</b> s'affichent déjà en haut des Opérations, dans « À venir ». Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Les banques ne prélèvent ni le <b>samedi</b>, ni le <b>dimanche</b>, ni certains jours fériés (1er janvier, Vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre). Une dépense prévue un de ces jours est datée du <b>jour ouvré suivant</b>. Les revenus, les virements entre vos comptes et l'argent liquide gardent leur date.",
+      "Pour voir <b>ce que chaque dépense récurrente coûte en un an</b>, et leur total sur 12 mois, cochez <b>« Coût sur un an »</b> dans Réglages › Affichage &amp; période.",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé.",
       "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Dépenses récurrentes</b>."] },
     { i: "🎯", v: "budgets-11", t: "Budgets et catégories", p: [

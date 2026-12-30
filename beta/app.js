@@ -208,6 +208,14 @@ function nextOccurrence(state, rec, today) {
   return null;
 }
 
+/* Ce que coûte une dépense récurrente sur les 12 prochains mois. Si elle s'arrête avant, seules ses échéances restantes comptent (`fin`).
+   0 pour un revenu ou un virement entre ses comptes. */
+function yearCost(r, today) {
+  if (r.to || r.amount >= 0) return { cost: 0, fin: false };
+  const n = r.freq === "weekly" ? 52 : r.freq === "yearly" ? 1 : 12, to = addDays(today, 365), fin = !!r.end && r.end < to;
+  return { cost: round2(-r.amount * (fin ? Math.min(n, occurrences(r, addDays(today, 1), to).length) : n)), fin };
+}
+
 /* Jours où une dépense récurrente est prévue, de demain à `days` jours : échéances déjà créées (elles ont pu être déplacées ou supprimées), puis suivantes.
    Un virement entre ses comptes ne compte que s'il est rattaché à un budget, comme dans recurringTotal. */
 function recurringDays(state, today, days) {
@@ -883,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123008";
+const APP_VERSION = "0.26123101";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -931,7 +939,7 @@ const accName = id => (state.accounts.find(a => a.id === id) || { name: "?" }).n
 function render() {
   renderPeriodBar(); renderDashboard(); renderFilters(); renderTransactions(); renderBudgets(); budgetAlerts(); renderRecurring(); renderSavings(); renderNotifs();
   renderTotal();
-  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = CMP_N[state.settings.budCmp] ? state.settings.budCmp : "prev"; $("#in-bud-cmp-to").value = state.settings.budCmpFull ? "full" : "date"; applyCur();
+  $("#in-period-start").value = startDay(state); $("#in-bud-cmp").value = CMP_N[state.settings.budCmp] ? state.settings.budCmp : "prev"; $("#in-bud-cmp-to").value = state.settings.budCmpFull ? "full" : "date"; $("#in-rec-year").checked = !!state.settings.recYear; applyCur();
   $("#btn-undo-import").hidden = !(state.settings && state.settings.lastImport);
   renderShares(); renderGuide();
   window.dispatchEvent(new Event("rat-render"));                                 // la boîte à outils suit les comptes
@@ -1873,6 +1881,7 @@ $("#pbar").addEventListener("click", e => {
 });
 $("#in-bud-cmp").onchange = e => { state.settings.budCmp = CMP_N[e.target.value] ? e.target.value : "prev"; save(); render(); };
 $("#in-bud-cmp-to").onchange = e => { state.settings.budCmpFull = e.target.value === "full"; save(); render(); };
+$("#in-rec-year").onchange = e => { state.settings.recYear = e.target.checked; save(); renderRecurring(); };
 $("#in-period-start").onchange = e => {
   state.settings.periodStart = Math.min(28, Math.max(1, parseInt(e.target.value, 10) || 1)); state.settings.periodAt = Date.now();
   viewKey = periodKey(state, today()); save(); render(); toast("Début de période : le " + state.settings.periodStart);
@@ -2700,11 +2709,14 @@ function renderRecurring() {
   const list = recs.filter(hit).sort((a, b) => (nextOccurrence(state, a, t) || "9").localeCompare(nextOccurrence(state, b, t) || "9"));
   const monthly = round2(recs.filter(r => !r.to).reduce((s, r) => s + (r.freq === "weekly" ? r.amount * 52 / 12 : r.freq === "yearly" ? r.amount / 12 : r.amount), 0));
   $("#rec-summary").textContent = recs.length ? `Équivalent mensuel moyen : ${sgn(monthly)}` : "";
+  const an = !!state.settings.recYear, total = an ? round2(recs.reduce((s, r) => s + yearCost(r, t).cost, 0)) : 0;      // coût sur un an : option des Réglages, décochée au départ
+  $("#rec-year").hidden = !total; $("#rec-year-n").textContent = total ? eur(total) : "";
+  const anLbl = r => { const y = an ? yearCost(r, t) : null; return y && y.cost && (y.fin || r.freq !== "yearly") ? `<small class="an">${eur(y.cost)} ${y.fin ? "d'ici la fin" : "par an"}</small>` : ""; };
   $("#rec-list").innerHTML = list.length
     ? list.map(r => {
         const nx = nextOccurrence(state, r, t);
         const when = r.freq === "weekly" ? "" : ` le ${r.day || r.start.slice(8)}`;
-        return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : r.payee ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(r.payee)}</span> · <span>${catLbl(r.category)}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}</div></li>`;
+        return `<li data-rec="${r.id}"><div class="l"><b data-notr>${esc(r.label)}</b><small><span>${FREQ[r.freq]}${when}</span> · ${r.to ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(accName(r.to))}</span>` : r.payee ? `<span data-notr>${esc(accName(r.account))}</span> → <span data-notr>${esc(r.payee)}</span> · <span>${catLbl(r.category)}</span>` : `<span data-notr>${esc(accName(r.account))}</span> · <span>${esc(r.category)}</span>`}<br><span>${nx ? "Prochaine : " + fmtDate(nx) : "Terminé"}</span></small></div><div class="r ${r.to ? "" : r.amount >= 0 ? "pos" : "neg"}">${r.to ? eur(Math.abs(r.amount)) : sgn(r.amount)}${anLbl(r)}</div></li>`;
       }).join("")
     : `<li class="empty">${q ? "Aucune récurrente ne correspond à la recherche." : fa ? "Aucune opération récurrente pour ce compte." : "Aucune opération récurrente.<br>Ajoutez votre salaire, loyer, abonnements…"}</li>`;
 }
@@ -4837,6 +4849,6 @@ setTimeout(pushAsk, 6000);
 
 }
 
-if (typeof module !== "undefined") module.exports = { budgetAverage, budgetAdvice, recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, payDay, schedule, fixPending, dropPending, materialize, nextOccurrence, lowPoint, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
+if (typeof module !== "undefined") module.exports = { yearCost, budgetAverage, budgetAdvice, recurringTotal, recurringDays, lastEntryDay, accountBalance, totalBalance, monthStats, spentByCat, parseAmount, parseDate, parseCSV, guessCategory, round2, occurrences, payDay, schedule, fixPending, dropPending, materialize, nextOccurrence, lowPoint, forecast, addDays, periodKey, periodRange, shiftPeriod, recentPeriods, normalize,
   encryptWithPass, decryptWithPass, isEnvelope, hashSecret, validPin, genShareCode, normCode, shareKey, sealWithKey, openWithKey, shareSubset, b64e, b64d, rand, entitiesOf, stampSync, mergeSync, syncPayload, isPristine, entHash, genDek, wrapDek, unwrapDek, dekKey, sealBytes, openBytes };
 
