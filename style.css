@@ -1007,3 +1007,9 @@ body:has(#view-transactions.active.adj-mode) .fab{display:none}
 body:not(:has(#view-transactions.active)) :is(.pbar,.pgrab),body:has(#view-transactions.adj-mode) :is(.pbar,.pgrab){display:none}
 body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 #ops-mode{margin-top:6px}   /* même écart sous le haut de l'écran que sur l'accueil */
+.fc-line .fc-sm{display:block;font-size:.78em;font-weight:400}.fc-line:has(.fc-sm)>span:last-child{white-space:nowrap}.fc-line+.fc-line.avenir{margin-top:0}
+#det-body .tgrow b{white-space:normal}
+/* Accueil : appui prolongé sur une carte, sans sélectionner son texte */
+#hero,#forecast .fc,#cat-fold{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#forecast input{-webkit-user-select:text;user-select:text}
+.vrow .sval{font-style:normal;color:var(--muted);margin-left:auto}#det-acc{flex:0 1 auto;min-width:0;max-width:68%}

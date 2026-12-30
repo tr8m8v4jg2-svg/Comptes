@@ -50,7 +50,8 @@ window.RAT_CONTENT.fr = {
       "<b>La barre sous « Dépenses prévues »</b> montre en plein ce qui est déjà payé, et en <b>hachuré</b> ce qui arrive. Cochez « Dépenses prévues » pour la voir, puis choisissez juste dessous ce qui est hachuré : <b>les 4 prochains jours</b> ou <b>toute la période</b>.",
       "Le <b>solde total</b> (en haut à droite) additionne les comptes de votre choix : touchez-le pour cocher ceux à inclure.",
       "Pour <b>modifier ou supprimer</b> un compte, faites un <b>appui prolongé</b> sur sa carte.",
-      "<b>L'appui prolongé marche aussi sur les autres cartes de l'accueil</b> et ouvre l'écran qui les règle : le détail d'un compte (choix des lignes), « Reste à dépenser » et « Total tous comptes » (choix des comptes), « Budgets en cours » (vos budgets)."] },
+      "<b>L'appui prolongé marche aussi sur les autres cartes de l'accueil</b> et ouvre l'écran qui les règle : le détail d'un compte (choix des lignes), « Reste à dépenser » et « Total tous comptes » (choix des comptes), « Budgets en cours » (vos budgets).",
+      "Dans l'onglet Opérations, un <b>appui prolongé</b> sur <b>« Opérations »</b>, <b>« Récurrentes »</b> ou <b>« Budgets »</b>, en haut, ouvre leurs réglages : la période, le coût sur un an, ou la comparaison et les catégories."] },
     { i: "💶", v: "operations-11", t: "Les opérations", p: [
       "Le bouton <b>+</b> ajoute un <b>débit</b> (argent qui sort) ou un <b>crédit</b> (argent qui entre) : montant, libellé, date, compte et catégorie.",
       "<b>Une calculette</b> s'ouvre quand vous touchez un montant : tapez par exemple 12,50 + 3 × 4,20, le résultat s'affiche dessous. <b>OK</b> le garde.",
@@ -74,6 +75,7 @@ window.RAT_CONTENT.fr = {
       "Salaire, loyer, abonnements : saisissez-les une fois dans l'onglet <b>Opérations</b>, puis touchez <b>« Récurrentes »</b> en haut (tous les mois, semaines ou ans). Choisissez d'abord un compte avec sa pastille pour ne voir que les siens.",
       "Les échéances passées sont <b>créées automatiquement</b> à l'ouverture de l'appli, et celles des <b>4 prochains jours</b> s'affichent déjà en haut des Opérations, dans « À venir ». Les suivantes alimentent le « reste à dépenser » et le « solde prévu fin de période ».",
       "Les banques ne prélèvent ni le <b>samedi</b>, ni le <b>dimanche</b>, ni certains jours fériés (1er janvier, Vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre). Une dépense prévue un de ces jours est datée du <b>jour ouvré suivant</b>. Les revenus, les virements entre vos comptes et l'argent liquide gardent leur date.",
+      "Pour voir <b>ce que chaque dépense récurrente coûte en un an</b>, et leur total sur 12 mois, cochez <b>« Coût sur un an »</b> dans Réglages › Affichage &amp; période.",
       "Vous pouvez modifier ou supprimer un récurrent à tout moment sans toucher à ce qui a déjà été créé.",
       "Pour être prévenu <b>la veille d'une dépense récurrente</b>, même appli fermée : <b>Réglages › Notifications › Choix personnalisé › Dépenses récurrentes</b>."] },
     { i: "🎯", v: "budgets-11", t: "Budgets et catégories", p: [
