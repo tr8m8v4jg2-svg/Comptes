@@ -1013,4 +1013,4 @@ body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 #hero,#forecast .fc,#cat-fold{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #forecast input{-webkit-user-select:text;user-select:text}
 .vrow .sval{font-style:normal;color:var(--muted);margin-left:auto}#det-acc{flex:0 1 auto;min-width:0;max-width:68%}
-#det-ahead-row[hidden]{display:none}#det-ahead{flex:0 1 auto;min-width:0}
+#det-ahead-row[hidden]{display:none}#det-ahead{flex:0 1 auto;min-width:0}.vrow #in-bud-ahead{flex-basis:166px;min-width:166px}
