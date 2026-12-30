@@ -308,12 +308,25 @@ function forecast(state, accId, key, today) {
     toSpend += rest; gap += rest - f;
   }
   const inc = incA + incF, out = outA + toSpend;
-  const balanceNow = accountBalance(state, accId, ref);
+  const balanceNow = accountBalance(state, accId, ref), start = today < ps ? startAhead(state, accId, key, today) : null;      // période future : part du solde prévu à son début
   return {
     incA: round2(incA), incF: round2(incF), inc: round2(inc),
     outA: round2(outA), toSpend: round2(toSpend), out: round2(out), budgetTotal: round2(budgetTotal),
-    outF: round2(outF), reste: round2(inc - out), balanceNow, balanceEnd: round2(balanceNow + delta - gap),
+    outF: round2(outF), reste: round2(inc - out), balanceNow, start, balanceEnd: round2((start === null ? balanceNow : start) + delta - gap),
   };
+}
+
+/* Solde prévu au début d'une période pas encore commencée : celui de la fin de la période d'avant, et ainsi de suite jusqu'à celle en cours.
+   Dates libres : seulement les opérations et échéances connues d'ici là, car un budget ne se découpe pas en jours. */
+function startAhead(state, accId, key, today) {
+  if (!isCustom(key)) return forecast(state, accId, shiftPeriod(key, -1), today).balanceEnd;
+  const from = addDays(today, 1), to = addDays(periodRange(state, key)[0], -1);
+  let b = accountBalance(state, accId, to);
+  if (from <= to) for (const r of state.recurring) {
+    const v = r.to ? (r.to === accId ? Math.abs(r.amount) : r.account === accId ? -Math.abs(r.amount) : 0) : r.account === accId ? r.amount : 0;
+    if (v) b += v * schedule(state, r, from, to, r.lastDone).length;
+  }
+  return round2(b);
 }
 
 /* ---- Import CSV ---- */
@@ -870,7 +883,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123003";
+const APP_VERSION = "0.26123004";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1098,7 +1111,7 @@ function detLines(a, f, rec) {
   const up = pe > t0 && ["nextin", "next", "recleft", "low"].some(has) ? comingUp(a.id, viewKey, t0) : [];
   const who = x => `<span data-notr>${esc(x.label)}</span>, ${dayShort(x.date)}`;
   const line = {
-    start: () => L("start", eur(accountBalance(state, a.id, addDays(ps, -1)))),
+    start: () => L("start", eur(f.start === null ? accountBalance(state, a.id, addDays(ps, -1)) : f.start)),
     avenir: () => avenirHtml(a, f),
     inc: () => `<div class="fc-line"><span>${DET_NAMES.inc}</span><span>${eur(f.inc)}${f.incF ? ` <small>dont ${eur(f.incF)} à venir</small>` : ""}</span></div>`,
     nextin: () => { const x = up.find(x => x.inc); return x ? L("nextin", eur(x.amount), who(x)) : ""; },
@@ -1993,7 +2006,7 @@ formTx.querySelectorAll("[name=type]").forEach(r => r.addEventListener("change",
 formTx.rec.addEventListener("change", () => { $("#row-tx-freq").hidden = !formTx.rec.checked; });
 $("#tx-cancel").onclick = () => dlgTx.close();
 /* Montants : la calculette (calc.js) accepte « 12,50+3×4,20 » */
-const evalAmount = str => window.RAT_CALC.valeur(str);
+const evalAmount = str => { const v = window.RAT_CALC.valeur(str); return v < 0 ? NaN : v; };      // « 20−50 » : montant refusé, jamais enregistré sans son signe
 const amtTxt = n => String(round2(Math.abs(n))).replace(".", ",");
 /* Photo du ticket : remplit la fiche, que l'on vérifie avant d'enregistrer. txTicket = articles gardés avec l'opération : [[nom, centimes], …] */
 let txTicket = null;
@@ -2526,7 +2539,7 @@ function yearStats(y) {
     r.n++;
     if (sav.has(t.account)) r.sav += t.amount;
     if (isTransfer(t)) continue;
-    if (t.amount >= 0) { r.inc += t.amount; continue; }
+    if (t.amount >= 0 && !budCredit(t)) { r.inc += t.amount; continue; }      // remis dans un budget : retiré des débits, comme dans le suivi de l'Accueil
     r.out -= t.amount; const m = t.date.slice(5, 7), c = isNoCat(t.category) ? NOCAT : t.category;
     r.months[m] = (r.months[m] || 0) - t.amount; r.cats[c] = (r.cats[c] || 0) - t.amount;
   }
@@ -2541,9 +2554,9 @@ function renderBilan() {
   $("#bl-next").disabled = `${y + 1}-01-01` > t0; $("#bl-prev").disabled = !p.n;
   if (!r.n) { $("#bl-body").innerHTML = `<p class="muted">Aucune opération en ${y}.</p>`; return; }
   const L = (a, b, c) => `<div class="bl-line"><span>${a}</span><b class="${c || ""}">${b}</b></div>`;
-  const mk = Object.entries(r.months).sort((a, b) => b[1] - a[1])[0];
+  const mk = Object.entries(r.months).filter(x => round2(x[1]) > 0).sort((a, b) => b[1] - a[1])[0];
   const mName = m => new Date(`${y}-${m}-01T12:00:00`).toLocaleDateString(numLocale(), { month: "long" });
-  const top = Object.entries(r.cats).sort((a, b) => b[1] - a[1]).slice(0, 3), max = top.length ? top[0][1] : 1;
+  const top = Object.entries(r.cats).filter(x => round2(x[1]) > 0).sort((a, b) => b[1] - a[1]).slice(0, 3), max = top.length ? top[0][1] : 1;
   const hasSav = state.accounts.some(a => a.kind === "epargne");
   let cmp = "";
   if (p.out > 0 && done && r.out > 0) {
