@@ -1,4 +1,4 @@
-/* Extras de la version publique : (1) bascule bêta/publique réservée au compte développeur ; (2) message d'invitation à signaler les problèmes à chaque ouverture de l'appli. Fichier autonome. */
+/* Extras de la version publique : (1) bascule bêta/publique réservée au compte développeur ; (2) nouveautés, dans les notifications. Fichier autonome. */
 (function () {
   var R = document.documentElement, beta = /\/beta\/?(index\.html)?$/.test(location.pathname);
   if (beta) R.classList.add("is-beta");
@@ -7,16 +7,10 @@
   function base() { return location.origin + location.pathname.replace(/(beta\/)?(index\.html)?$/, ""); }
   var st = document.createElement("style");
   st.textContent = "html:not(.is-beta) #home-dev,html:not(.is-beta) #home-dev-h{display:none!important}" +
-    "#xt-tip{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,26,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}" +
-    "#xt-tip[hidden]{display:none}#xt-tip .xt-box{background:#fff;color:#16302a;border-radius:20px;padding:22px 20px 18px;max-width:380px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit;animation:xtpop .28s cubic-bezier(.2,.8,.3,1.2)}" +
-    "@keyframes xtpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}" +
-    "#xt-tip h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-tip .xt-m{width:64px;height:auto;flex:none}#xt-tip p{margin:0 0 10px;line-height:1.45;font-size:.98rem}#xt-tip ol{margin:0 0 14px;padding-left:1.3em;line-height:1.5;font-size:.98rem}" +
-    "#xt-tip .xt-act{display:flex;flex-direction:column;gap:8px}#xt-tip button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#e0f1ec;color:#00614f;transition:transform .16s cubic-bezier(.2,.8,.3,1.4),filter .16s}" +
     "#xt-news{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,26,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}#xt-news[hidden]{display:none}" +
     "#xt-news .xt-box{background:#fff;color:#16302a;border-radius:20px;padding:22px 20px 18px;max-width:400px;width:100%;max-height:calc(86*var(--vh));overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 18px 50px rgba(0,0,0,.35);font-family:inherit}" +
     "#xt-news h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.2rem}#xt-news .xt-m{width:64px;height:auto;flex:none}#xt-news p{margin:0 0 6px}#xt-news ul{margin:0;padding-left:1.1em;line-height:1.45;font-size:.95rem}#xt-news li{margin-bottom:8px}#xt-news .xt-act{margin-top:12px}" +
-    "#xt-news button{width:100%;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#00836a;color:#fff;transition:transform .16s,filter .16s}#xt-news button:active{transform:scale(.94);filter:brightness(.82)}" +
-    "#xt-tip button.pri{background:#00836a;color:#fff}#xt-tip button:active{transform:scale(.94);filter:brightness(.82)}";
+    "#xt-news button{width:100%;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px 16px;cursor:pointer;background:#00836a;color:#fff;transition:transform .16s,filter .16s}#xt-news button:active{transform:scale(.94);filter:brightness(.82)}";
   document.head.appendChild(st);
 
   /* ---- (1) bascule bêta / publique : visible uniquement pour le compte développeur ---- */
@@ -51,36 +45,9 @@
   }
   check(); setInterval(check, 3000); document.addEventListener("visibilitychange", check);
 
-  /* ---- (2) message à chaque ouverture : invitation à signaler les problèmes ---- */
-  var shown = false; try { shown = !!sessionStorage.getItem("rat-tip-v1"); } catch (x) {}
-  /* Une seule fois par jour, à une ouverture tirée au hasard (1re, 2e ou 3e de la journée) ; les autres ouvertures ne l'affichent pas */
-  var tipPlan = null;
-  try {
-    var n0 = new Date(), tday = n0.getFullYear() + "-" + (n0.getMonth() + 1) + "-" + n0.getDate();
-    tipPlan = JSON.parse(localStorage.getItem("rat-tip-plan") || "null");
-    if (!tipPlan || tipPlan.d !== tday) tipPlan = { d: tday, k: 1 + Math.floor(Math.random() * 3), n: 0, done: 0 };
-    if (!sessionStorage.getItem("rat-tip-cnt")) { tipPlan.n++; sessionStorage.setItem("rat-tip-cnt", "1"); }
-    localStorage.setItem("rat-tip-plan", JSON.stringify(tipPlan));
-    if (tipPlan.done || tipPlan.n !== tipPlan.k) shown = true;
-  } catch (x) {}
-  function ready() {
-    return !R.classList.contains("gated") && !R.classList.contains("locked") && document.visibilityState === "visible" && !document.querySelector(".modal:not([hidden]),dialog[open]");
-  }
-  function build() {
-    var d = document.createElement("div"); d.id = "xt-tip"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.hidden = true;
-    d.innerHTML = '<div class="xt-box"><h3><img src="mascot-accueil.png" alt="" class="xt-m"><span>Aidez-nous à améliorer Rat d\'Or</span></h3>' +
-      '<p>Vous avez repéré un bug, un souci d\'affichage ou quelque chose qui ne va pas ? Votre retour nous aide beaucoup à améliorer l\'application, merci d\'avance !</p>' +
-      '<p style="margin-bottom:4px"><b>Pour nous le signaler :</b></p>' +
-      '<ol><li>Touchez la mascotte en haut à gauche pour ouvrir les <b>Réglages</b></li><li>Allez dans <b>Aide</b></li><li>Touchez <b>Signaler un problème</b>, décrivez-le, puis envoyez</li></ol>' +
-      '<div class="xt-act"><button type="button" class="pri" id="xt-go">Signaler un problème</button><button type="button" id="xt-later">Plus tard</button></div></div>';
-    document.body.appendChild(d);
-    $("#xt-later").onclick = function () { d.hidden = true; };
-    $("#xt-go").onclick = function () {
-      d.hidden = true; if (window.ratPane) window.ratPane("bug");
-    };
-    return d;
-  }
-  /* ---- (3) « Rat d'Or a été mis à jour » : dans les notifications, après chaque mise à jour du soir ---- */
+  try { localStorage.removeItem("rat-tip-plan"); } catch (x) {}   // reste de l'ancienne fenêtre « Aidez-nous », retirée
+
+  /* ---- (2) « Rat d'Or a été mis à jour » : dans les notifications, après chaque mise à jour du soir ---- */
   var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false;
   try {
     if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
@@ -103,12 +70,6 @@
   function newsSeen() { newsPending = false; try { localStorage.setItem(nkey, NEWS.id); } catch (x) {} dit(); }
   window.RAT_NOUV = { title: NEWS && NEWS.title, pending: function () { return newsPending; }, open: function () { (document.getElementById("xt-news") || buildNews()).hidden = false; }, seen: newsSeen, unseen: function () { newsPending = true; try { localStorage.setItem(nkey, ""); } catch (x) {} dit(); } };
   dit();
-  var tries = 0, iv = setInterval(function () {
-    if (shown || R.classList.contains("is-beta") || ++tries > 600) return clearInterval(iv);
-    if (!ready() || !document.body) return;
-    clearInterval(iv); shown = true; try { sessionStorage.setItem("rat-tip-v1", "1"); } catch (x) {} try { if (tipPlan) { tipPlan.done = 1; localStorage.setItem("rat-tip-plan", JSON.stringify(tipPlan)); } } catch (x) {}
-    var d = $("#xt-tip") || build(); d.hidden = false;
-  }, 800);
 })();
 
 /* Listes déroulantes : un nouveau toucher sur la liste (ou ailleurs) la referme */
@@ -202,11 +163,11 @@
   vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); window.addEventListener("resize", upd);
 })();
 
-/* Pop-up ouvert (nouveautés, « Aidez-nous », fenêtres de saisie) : la page derrière ne défile plus ; seul le contenu de la fenêtre défile si besoin */
+/* Pop-up ouvert (nouveautés, fenêtres de saisie) : la page derrière ne défile plus ; seul le contenu de la fenêtre défile si besoin */
 (function () {
-  var SEL = "#xt-news:not([hidden]),#xt-tip:not([hidden]),.modal:not([hidden])", H = document.documentElement, st = document.createElement("style");
+  var SEL = "#xt-news:not([hidden]),.modal:not([hidden])", H = document.documentElement, st = document.createElement("style");
   // seul html est bloqué : avec overflow:hidden aussi sur body, le bandeau du haut (sticky) disparaissait une fois la page défilée
-  st.textContent = "html.xt-lock{overflow:hidden!important}html.xt-lock body{overflow:visible!important}#xt-news,#xt-tip,.modal{overscroll-behavior:contain}";
+  st.textContent = "html.xt-lock{overflow:hidden!important}html.xt-lock body{overflow:visible!important}#xt-news,.modal{overscroll-behavior:contain}";
   document.head.appendChild(st);
   function chk() { H.classList.toggle("xt-lock", !!document.querySelector(SEL)); }
   function go() { chk(); new MutationObserver(chk).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class"] }); }
