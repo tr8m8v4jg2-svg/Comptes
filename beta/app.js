@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.26123105";
+const APP_VERSION = "0.26123106";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -3498,7 +3498,7 @@ async function completeSign(j, email, pw, msg) {
   let owner = null; try { owner = localStorage.getItem("rat-owner"); } catch (e) {}
   const gone = goneGet(), mail = j.email || email;
   if (gone && owner !== j.localId) {
-    if (sameMail(gone.email, mail)) owner = null;      // même personne, compte recréé : ses données de l'appareil sont reprises
+    if (sameMail(gone.email, mail)) { owner = null; try { const o = JSON.parse(localStorage.getItem("rat-split-own")) || {}; if (o[gone.uid] && gone.uid !== j.localId) { o[j.localId] = o[gone.uid]; delete o[gone.uid]; localStorage.setItem("rat-split-own", JSON.stringify(o)); } } catch (e) {} }      // même personne, compte recréé : ses données de l'appareil sont reprises
     else if (!confirm(`Cet appareil contient encore les données de l'ancien compte ${gone.email}.\n\nLes effacer et continuer avec ${mail} ?`)) { msg.textContent = "Connexion annulée."; return false; }
   }
   if (owner && owner !== j.localId) {
@@ -3632,7 +3632,7 @@ function gateInit() {
   $("#gate-sub").textContent = linked ? "Saisissez votre mot de passe pour ouvrir vos comptes." : gone ? "Votre compte en ligne a été supprimé, mais les données de cet appareil sont toujours là. Pour les ouvrir, créez de nouveau un compte avec la même adresse." : "Vos comptes sont enregistrés dans votre espace personnel : vous seul pouvez les voir.";
   $("#gate-create").hidden = linked;
 }
-function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; renderAcct(); if (window.RAT_BETA) RAT_BETA(); pingSoon(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
+function gateOpen(first) { gated = false; document.documentElement.classList.remove("gated"); $("#gate").hidden = true; window.dispatchEvent(new Event("rat-render")); renderAcct(); if (window.RAT_BETA) RAT_BETA(); pingSoon(); const p = syncNow(!!first); if (first && syncBusy && window.RAT_CHARGE) RAT_CHARGE.attend(p); }
 async function gateSubmit(create) {
   const m = syncMetaLoad(), msg = $("#gate-msg"), email = $("#gate-email").value.trim(), pw = $("#gate-pass").value;
   if (m && m.uid) {           // déjà rattaché : on vérifie le mot de passe

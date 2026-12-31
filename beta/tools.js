@@ -242,16 +242,27 @@
   } catch (e) {}
 
   /* partage de dépenses : pour chaque dépense, qui a payé, pour qui, et comment répartir. Montants en centimes. */
-  var SPK = "rat-split2", SG = spLoad(), sp = SG.gs.filter(function (g) { return g.id === SG.cur; })[0] || SG.gs[0], dep = null, spTr = [];
+  /* chaque compte Rat d'Or a ses groupes sur l'appareil. « rat-split-own » = { compte: clé } ; les groupes déjà là gardent leur clé et vont au premier compte connecté */
+  var SPK = spKey(), SG = spLoad(), sp = spCur(), dep = null, spTr = [];
   var spDlg = document.createElement("div"); spDlg.className = "modal"; spDlg.id = "dlg-split"; spDlg.hidden = true;
   spDlg.innerHTML = '<form class="sheet" id="sp-form" role="dialog" aria-modal="true" aria-labelledby="sp-title" onsubmit="return false" autocomplete="off"></form>'; document.body.appendChild(spDlg);
   var spForm = spDlg.firstChild, F = function (s) { return spForm.querySelector(s); };
   var cents = function (s) { return Math.round(num(s) * 100); }, ce = function (c) { return eur(c / 100); }, ctxt = function (c) { return nf(c / 100, 2).replace(/\s/g, ""); };
   var etc = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1]; };
   /* « rat-split » est l'ancien format (partage égal entre tous) : repris une fois, laissé intact */
+  function spCur() { return SG.gs.filter(function (g) { return g.id === SG.cur; })[0] || SG.gs[0]; }
+  function spKey() {
+    try {
+      var m = JSON.parse(localStorage.getItem("rat-sync") || "null"), u = m && m.uid || localStorage.getItem("rat-owner"); if (!u) return "";      // personne n'est connecté : rien n'est lu ni écrit
+      var o = JSON.parse(localStorage.getItem("rat-split-own") || "null") || {};
+      if (!o[u]) { o[u] = Object.keys(o).some(function (k) { return o[k] === "rat-split2"; }) ? "rat-split2-" + u : "rat-split2"; localStorage.setItem("rat-split-own", JSON.stringify(o)); }
+      return o[u];
+    } catch (e) { return ""; }
+  }
+  function spSwitch() { var k = spKey(); if (k === SPK) return; if (!spDlg.hidden) depClose(); if (!gDlg.hidden) gClose(); SPK = k; SG = spLoad(); sp = spCur(); }      // un autre compte vient de se connecter
   function spLoad() {
-    try { var s = JSON.parse(localStorage.getItem("rat-split2") || "null"); if (s && Array.isArray(s.gs) && s.gs.length) return s; } catch (e) {}
-    var n = spGroup(), all0 = { cur: n.id, gs: [n] };
+    try { var s = JSON.parse(SPK && localStorage.getItem(SPK) || "null"); if (s && Array.isArray(s.gs) && s.gs.length) return s; } catch (e) {}
+    var n = spGroup(), all0 = { cur: n.id, gs: [n] }; if (SPK !== "rat-split2") return all0;
     try {
       var o = JSON.parse(localStorage.getItem("rat-split") || "null"); if (!o || !Array.isArray(o.items)) return all0;
       String(o.who || "").split(",").forEach(function (x) { x = x.trim(); if (x && n.ps.indexOf(x) < 0) n.ps.push(x); });
@@ -264,7 +275,7 @@
     } catch (e) {}
     return all0;
   }
-  function spSave() { try { localStorage.setItem(SPK, JSON.stringify(SG)); } catch (e) {} }
+  function spSave() { if (SPK) try { localStorage.setItem(SPK, JSON.stringify(SG)); } catch (e) {} }
   /* répartit au centime près : les centimes restants vont aux plus gros restes */
   function spSplit(c, w) {
     var k = Object.keys(w).filter(function (n) { return w[n] > 0; }); if (!k.length) return {};
@@ -614,7 +625,7 @@
     var b = document.querySelector('.tabs [data-view="tools"]'); if (b) b.click(); $("#tl-split").open = true; gOpen("join", c);
   }, 1500);
   spRender();
-  window.addEventListener("rat-render", function () { spRender($("#sp-msg").textContent); });   // comptes modifiés ailleurs dans l'appli
+  window.addEventListener("rat-render", function () { spSwitch(); spRender($("#sp-msg").textContent); });   // comptes modifiés ailleurs dans l'appli
 
   /* ---------- choix et ordre des outils ---------- */
   var ALL = tools.map(function (t) { return { id: t.id, title: t.ico + " " + t.title }; });
