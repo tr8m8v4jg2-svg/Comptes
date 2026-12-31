@@ -7,7 +7,7 @@
     if (!/^(\d+(\.\d*)?|\.\d+)([-+*/](\d+(\.\d*)?|\.\d+))*$/.test(s)) return NaN;
     var t = s.match(/[-+*/]|[\d.]+/g), som = 0, signe = 1, v = parseFloat(t[0]);
     for (var i = 1; i < t.length; i += 2) { var n = parseFloat(t[i + 1]); if (t[i] === "*") v *= n; else if (t[i] === "/") v /= n; else { som += signe * v; signe = t[i] === "-" ? -1 : 1; v = n; } }
-    v = som + signe * v; return isFinite(v) ? Math.round((v + Number.EPSILON) * 100) / 100 : NaN;
+    v = som + signe * v; return isFinite(v) ? Math.round(+(v * 100).toPrecision(12)) / 100 : NaN;   // 0,87×2,50 = 2,175 → 2,18 : le demi-centime n'est pas perdu
   }
   function calcul(s) { return /\d\s*[-+*/×÷−x:]\s*[\d.,]/i.test(String(s)); }
   function ecrire(v) { return v.toFixed(2).replace(/\.00$/, "").replace(".", ","); }

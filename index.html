@@ -237,6 +237,7 @@ garde:garder
     <h3 class="bud-h">Opérations récurrentes <span class="ib" role="button" tabindex="0" data-ib="recs" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-recs" hidden>Salaire, loyer, abonnements… Les échéances passées sont créées automatiquement à l'ouverture de l'appli, les prochaines alimentent le « reste en fin de mois ». Une dépense prévue un samedi, un dimanche ou un jour férié bancaire est datée du jour ouvré suivant.</span>
     <div class="rec-actions"><button class="btn" id="btn-add-rec">+ Ajouter un récurrent</button><button class="btn ghost" id="btn-add-vir">⇄ Virement récurrent</button></div>
     <div id="rec-summary" class="muted" style="margin:12px 2px"></div>
+    <div id="rec-year" class="rec-year" hidden><span>Dépenses récurrentes<small>sur 12 mois</small></span><b class="neg" id="rec-year-n"></b></div>
     <ul id="rec-list" class="tx-list"></ul>
     </div>
   </section>
@@ -330,6 +331,8 @@ garde:garder
         <button type="button" class="srow" id="go-hero"><span><b>Carte « Reste à dépenser » <span class="ib" role="button" tabindex="0" data-ib="hero" aria-expanded="false" aria-label="Explication">i</span></b></span><em class="sval" id="hero-val"></em><span class="ibx" id="ib-hero" hidden>Choisissez les comptes pris en compte dans la carte verte de l'accueil.</span></button>
         <button type="button" class="srow" id="go-detail" data-go="detail"><span><b>Détail des comptes</b></span><em class="sval" id="det-val"></em></button>
       </div>
+      <h3 class="sgrp">Récurrentes</h3>
+      <div class="scard"><label class="tgrow"><span><b>Coût sur un an <span class="ib" role="button" tabindex="0" data-ib="recyear" aria-expanded="false" aria-label="Explication">i</span></b></span><input type="checkbox" class="tg" id="in-rec-year"><span class="ibx" id="ib-recyear" hidden>Dans Opérations › Récurrentes, chaque dépense affiche aussi ce qu'elle coûte en un an, avec le total sur 12 mois au-dessus de la liste. Les revenus et les virements entre vos comptes ne comptent pas. Si une récurrente a une date de fin proche, seules ses échéances restantes sont comptées.</span></label></div>
     </div>
     <div class="spane" data-pane="detail" hidden>
       <p class="muted small" style="margin:0 2px 10px">Les lignes affichées quand vous touchez un compte sur l'accueil. Chaque compte a son propre choix.</p>
@@ -354,6 +357,8 @@ garde:garder
       <h3 class="sgrp">Comparaison</h3>
       <div class="scard"><label class="vrow"><span><b>Comparer avec <span class="ib" role="button" tabindex="0" data-ib="cmp" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-bud-cmp" class="vsel"><option value="prev">Le mois précédent</option><option value="avg2">La moyenne des 2 derniers mois</option><option value="avg">La moyenne des 3 derniers mois</option></select><span class="ibx" id="ib-cmp" hidden>Sous chaque budget, ce que vous avez dépensé est comparé aux mois d'avant. « La même date » : du début du mois au même jour. « Le mois entier » : au total des mois complets. La comparaison apparaît après un premier mois complet d'utilisation.</span></label>
       <label class="vrow"><span><b>Jusqu'à</b></span><select id="in-bud-cmp-to" class="vsel"><option value="date">La même date</option><option value="full">Le mois entier</option></select></label></div>
+      <h3 class="sgrp">Dépenses à venir</h3>
+      <div class="scard"><label class="vrow"><span><b>En hachuré <span class="ib" role="button" tabindex="0" data-ib="budah" aria-expanded="false" aria-label="Explication">i</span></b></span><select id="in-bud-ahead" class="vsel"><option value="">4 prochains jours</option><option value="1">Toute la période</option></select><span class="ibx" id="ib-budah" hidden>La partie hachurée de chaque budget montre les dépenses qui arrivent : les récurrentes des 4 prochains jours, ou toutes celles prévues jusqu'à la fin de la période. Le détail d'un compte a son propre choix.</span></label></div>
       <h3 class="sgrp">Catégories <span class="state" id="cat-count"></span> <span class="ib" role="button" tabindex="0" data-ib="cats" aria-expanded="false" aria-label="Explication">i</span></h3><span class="ibx" id="ib-cats" hidden>Les budgets eux-mêmes se règlent dans Opérations › Budgets.</span>
       <div class="panel" id="cat-menu">
       <div id="cat-manage" class="chips"></div>
