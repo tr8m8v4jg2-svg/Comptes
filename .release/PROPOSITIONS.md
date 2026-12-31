@@ -11,4 +11,4 @@
 - 2026-12-28 : Comparateur de prix par code-barres — refusé par Joris le 28/12/2026, ne pas reproposer
 - 2026-12-29 : Mettre une récurrente en pause (salle de sport, cantine… : rien n'est créé jusqu'à la date de reprise)
 - 2026-12-30 : Coût sur un an des récurrentes (montant annuel sous chaque dépense récurrente et total sur 12 mois) — acceptée le 30/12/2026, en option décochée
-- 2026-12-31 : Résumé d'une recherche dans Opérations (moyenne par mois et par achat, barres des 6 derniers mois)
+- 2026-12-31 : Résumé d'une recherche dans Opérations (moyenne par mois et par achat, barres des 6 derniers mois) — acceptée par Joris le 31/12/2026

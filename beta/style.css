@@ -1019,3 +1019,8 @@ body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 .rec-year{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.rec-year[hidden]{display:none}.rec-year small{display:block;color:var(--muted);font-size:13px}.rec-year b{font-size:18px;white-space:nowrap}
 /* Réglage visé par un appui prolongé : un halo bref */
 .scard.vise{animation:vise 1.8s ease-out}@keyframes vise{0%,45%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:var(--shadow)}}
+/* Opérations : résumé d'une recherche sur toutes les périodes */
+.tx-find{margin:0 0 12px}.tx-find[hidden],#view-transactions.rec-mode #tx-find,#view-transactions.bud-mode #tx-find{display:none}.tf-t{display:block;overflow-wrap:anywhere}
+.tf-n{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:12px}.tf-n span{color:var(--muted);font-size:14px}.tf-n b{display:block;color:var(--ink);font-size:16px;white-space:nowrap}
+.tf-b{display:flex;align-items:flex-end;gap:8px;margin-top:14px}.tf-b div{flex:1 1 0;min-width:0;text-align:center}.tf-b small{display:block;font-size:11px;white-space:nowrap;margin:0 -4px 4px}.tf-b i{display:block;background:var(--accent);border-radius:5px 5px 0 0}.tf-b .now i{opacity:.5}.tf-b span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+@media (max-width:360px){.tf-b{gap:5px}.tf-b small{font-size:10px}.tf-b span{font-size:12px}}

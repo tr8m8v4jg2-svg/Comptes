@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.27010101";
+const APP_VERSION = "0.27010102";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -1443,6 +1443,26 @@ function txHit(t, q) {
   const num = q.replace(/[\s\u00a0€+-]/g, "").replace(".", ",");
   return /^\d+(,\d*)?$/.test(num) && Math.abs(t.amount).toFixed(2).replace(".", ",").includes(num);
 }
+// Résumé d'une recherche sur toutes les périodes : dépenses des 6 derniers mois (moins si les comptes sont plus récents), mêmes règles que « Évolution »
+function renderFind(q, txs, accOk) {
+  const box = $("#tx-find"); box.hidden = true; box.innerHTML = "";
+  if (!q || /^[\d\s\u00a0€+.,-]+$/.test(q)) return;                               // un montant cherché n'est pas un magasin
+  const now = periodKey(state, today()), old = state.transactions.reduce((m, t) => accOk(t) && t.date < m ? t.date : m, today());
+  const keys = recentPeriods(now, 6).filter(k => k >= periodKey(state, old)), out = Object.fromEntries(keys.map(k => [k, 0]));
+  let n = 0, tot = 0;
+  for (const t of txs) {
+    const k = periodKey(state, t.date);
+    if (!(k in out) || (isTransfer(t) && !budgetedOut(t)) || (t.amount >= 0 && !budCredit(t))) continue;
+    out[k] -= t.amount; tot -= t.amount; if (t.amount < 0) n++;
+  }
+  if (n < 2 || round2(tot) <= 0) return;                                         // un seul achat : rien à résumer
+  const max = Math.max(...Object.values(out)), rond = v => eur(Math.round(v)).replace(/[.,]00(?=\D*$)/, "");
+  const mois = k => new Date(k + "-15T12:00:00").toLocaleDateString(numLocale(), { month: "short" });
+  box.innerHTML = `<b class="tf-t">« <span data-notr>${esc(q)}</span> » ${keys.length > 1 ? `sur ${keys.length} mois` : "ce mois-ci"}</b>` +
+    `<div class="tf-n">${keys.length > 1 ? `<span>Par mois<b>${eur(round2(tot / keys.length))}</b></span>` : ""}<span>Par achat<b>${eur(round2(tot / n))}</b></span><span>Achats<b>${n}</b></span></div>` +
+    (keys.length > 1 ? `<div class="tf-b">${keys.map(k => { const v = Math.max(0, round2(out[k])); return `<div${k === now ? ' class="now"' : ""}><small>${rond(v)}</small><i style="height:${Math.round(v / max * 56)}px"></i><span>${mois(k)}</span></div>`; }).join("")}</div>` : "");
+  box.hidden = false;
+}
 let upOpen = false;                                                               // « À venir » : réduit à chaque ouverture de l'appli, un toucher le déplie
 let txPage = 0, txSig = ""; const TX_PAGE = 10;
 const isUp = (t, t0 = today()) => t.date > t0;                                    // pas encore faite : affichée dans « À venir », ne peut pas être pointée
@@ -1464,6 +1484,7 @@ function renderTransactions() {
   const pages = Math.max(1, Math.ceil(all.length / TX_PAGE)); txPage = Math.min(txPage, pages - 1);
   const list = all.slice(txPage * TX_PAGE, (txPage + 1) * TX_PAGE);
   $("#tx-summary").textContent = `${all.length} opération${all.length > 1 ? "s" : ""} · total ${eur(sum)}${up.length ? ` · ${up.length} à venir` : ""}`;
+  renderFind(q, fp === "all" && !onlyOpen && !onlyHidden ? all : [], accOk);
   { const pg = $("#tx-pager"); pg.hidden = pages <= 1; pg.innerHTML = pages <= 1 ? "" : `<button type="button" data-pg="-1"${txPage === 0 ? " disabled" : ""}>‹ Précédent</button><span>Page ${txPage + 1} / ${pages}</span><button type="button" data-pg="1"${txPage >= pages - 1 ? " disabled" : ""}>Suivant ›</button>`; }
   const acc = fa && state.accounts.find(a => a.id === fa);
   $("#tx-checked").textContent = acc ? `Solde pointé : ${eur(round2((acc.opening || 0) + state.transactions.filter(t => t.account === fa && t.cleared && !isUp(t, t0)).reduce((s, t) => s + t.amount, 0)))}` : "";
