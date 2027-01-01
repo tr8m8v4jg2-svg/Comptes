@@ -50,7 +50,7 @@
   /* ---- (2) « Rat d'Or a été mis à jour » : dans les notifications, après chaque mise à jour du soir ---- */
   var NEWS = window.RAT_NEWS, nkey = "rat-news-seen" + (R.classList.contains("is-beta") ? "-beta" : ""), newsPending = false;
   try {
-    if (NEWS && NEWS.id && localStorage.getItem(nkey) !== NEWS.id) {
+    if (NEWS && NEWS.id && ((NEWS.items || []).length || (NEWS.fixes || []).length) && localStorage.getItem(nkey) !== NEWS.id) {   // liste vide : rien à annoncer
       if (localStorage.getItem(nkey) === null && localStorage.getItem("suivi-comptes-v1") === null) localStorage.setItem(nkey, NEWS.id);   // première installation : rien à annoncer
       else newsPending = true;
     }
