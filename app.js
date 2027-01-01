@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.27010103";
+const APP_VERSION = "0.27010104";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -4663,6 +4663,23 @@ const nouveauJour = () => {
 };
 document.addEventListener("visibilitychange", nouveauJour);
 setInterval(() => { if (shownDay !== today()) nouveauJour(); }, 60000);          // minuit passé avec l'appli à l'écran
+
+/* ===================== Bonne année =====================
+   Du 1er au 7 janvier : une fenêtre de vœux, une seule fois par an et par appareil. Elle attend que l'écran soit libre
+   (chargement, code, connexion, autre fenêtre, saisie en cours) et passe avant la proposition des notifications. */
+const VOEUX_LS = "rat-voeux" + (isBeta() ? "-beta" : "");
+function voeux() {
+  const d = today(), an = d.slice(0, 4), md = d.slice(5), R = document.documentElement;
+  if (md < "01-01" || md > "01-07" || lsGet(VOEUX_LS) === an) return;
+  if (gated || document.visibilityState !== "visible" || R.classList.contains("locked") || R.classList.contains("beta-lock") || !$("#lock").hidden || !$("#charge").hidden) return;
+  if (document.querySelector(".modal:not([hidden]),dialog[open],#xt-news:not([hidden]),#intro:not([hidden])") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+  lsSet(VOEUX_LS, an);
+  $("#vx-an").textContent = an;
+  $("#vx-conf").innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;background:${["#f4cf6b", "#00836a", "#ea5b52", "#5aa9e6"][i % 4]};animation-delay:${(i * 0.17 % 1.6).toFixed(2)}s"></i>`).join("");
+  openDlg($("#dlg-voeux")); $("#dlg-voeux .voeux").focus({ preventScroll: true });
+}
+$("#vx-ok").onclick = () => $("#dlg-voeux").close();
+setInterval(voeux, 1000);
 
 /* ===================== Hauteurs de l'en-tête et des onglets ===================== */
 {

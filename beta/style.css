@@ -1024,3 +1024,9 @@ body:has(#view-transactions.rec-mode) :is(.pbar,.pgrab){visibility:hidden}
 .tf-n{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:12px}.tf-n span{color:var(--muted);font-size:14px}.tf-n b{display:block;color:var(--ink);font-size:16px;white-space:nowrap}
 .tf-b{display:flex;align-items:flex-end;gap:8px;margin-top:14px}.tf-b div{flex:1 1 0;min-width:0;text-align:center}.tf-b small{display:block;font-size:11px;white-space:nowrap;margin:0 -4px 4px}.tf-b i{display:block;background:var(--accent);border-radius:5px 5px 0 0}.tf-b .now i{opacity:.5}.tf-b span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
 @media (max-width:360px){.tf-b{gap:5px}.tf-b small{font-size:10px}.tf-b span{font-size:12px}}
+/* Fenêtre de vœux, du 1er au 7 janvier */
+.voeux{outline:0;position:relative;overflow:hidden;text-align:center;padding:22px 20px 20px}.voeux img{display:block;width:min(210px,60%);height:auto;margin:0 auto 12px}.voeux h3{margin:0 0 10px;font-size:26px;line-height:1.2;color:var(--accent)}.voeux p{margin:0 0 10px;font-size:16px;line-height:1.45}.voeux .btn{width:100%;min-height:48px;margin-top:12px}
+.vx-conf{position:absolute;inset:0;pointer-events:none}.vx-conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;opacity:0;animation:vx 2.6s ease-in 2}
+@media (max-height:680px){.voeux{padding-top:14px}.voeux img{width:110px;margin-bottom:6px}.voeux h3{font-size:22px;margin-bottom:8px}.voeux p{font-size:15px;line-height:1.4;margin-bottom:8px}}
+@keyframes vx{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(420px) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.vx-conf{display:none}}
