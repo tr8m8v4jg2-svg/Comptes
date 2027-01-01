@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.27010201";
+const APP_VERSION = "0.27010202";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -2674,7 +2674,7 @@ function notifsCompute(off = notifOff()) {
     const rk = fin ? key : shiftPeriod(key, -1), [a, b] = periodRange(state, rk), per = {};
     state.transactions.filter(t => !t.cleared && !t.hidden && t.date >= a && t.date <= b && t.date <= t0).forEach(t => { per[t.account] = (per[t.account] || 0) + 1; });
     const lines = Object.entries(per).filter(([id]) => state.accounts.some(x => x.id === id) && !vu(`clear|${rk}|${id}`));
-    if (lines.length) todo.push({ keys: lines.map(([id]) => `clear|${rk}|${id}`), t: "Opérations à pointer", s: `${fin ? "La période se termine bientôt" : "La période est terminée"} : vérifiez avec votre banque.<br>` + lines.map(([id, n]) => `${nm(id)} : ${n}`).join(" · "), act: "transactions", label: "Voir" });
+    if (lines.length) todo.push({ keys: lines.map(([id]) => `clear|${rk}|${id}`), t: "Opérations à pointer", s: `${fin ? "La période se termine bientôt" : "La période est terminée"} : vérifiez avec votre banque.<br>` + lines.map(([id, n]) => `${nm(id)} : ${n}`).join(" · "), act: "transactions", per: rk, sav: lines.every(([id]) => state.accounts.find(x => x.id === id).kind === "epargne"), label: "Voir" });
   }
   const N = window.RAT_NOUV;
   if (N && N.pending()) info.push({ news: 1, lvl: "ok", t: N.title, s: "Voyez ce qui change dans cette version.", act: "news", label: "Lire" });
@@ -2710,7 +2710,10 @@ function notifGo(r) {
   else if (a === "inv") inviteOpen(invites.find(x => x.sid === r.inv));
   else if (a === "cls") { goPeriod(periodKey(state, today())); goTab("budgets"); aclOpen = true; renderAClasser(); $("#aclasser-box").scrollIntoView({ block: "center" }); }
   else if (a === "budgets") { goPeriod(periodKey(state, today())); goTab("budgets"); }
-  else { onlyOpen = a === "transactions"; goTab("transactions"); setOpsMode("ops"); renderTransactions(); }
+  else {                                                                        // la bonne période, sans recherche ni filtre resté choisi : sinon la liste peut être vide
+    onlyOpen = a === "transactions"; onlyHidden = false;
+    $("#f-search").value = $("#f-category").value = ""; $("#f-account").value = r.sav && state.accounts.some(x => x.kind !== "epargne") ? SAV : ""; $("#f-period").value = "period"; goPeriod(r.per || periodKey(state, today()));
+    goTab("transactions"); setOpsMode("ops"); renderTransactions(); }
 }
 function notifDrop(...rows) {
   const keys = rows.flatMap(r => r.keys || []);
