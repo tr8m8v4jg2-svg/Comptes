@@ -891,7 +891,7 @@ const periodLabel = key => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const APP_VERSION = "0.27010102";
+const APP_VERSION = "0.27010103";
 let ibOpen = "";                                                                   // explication ouverte (voir « Explications cachées »)
 function ratI(id) { return `<span class="ib" role="button" tabindex="0" data-ib="${id}" aria-expanded="${ibOpen === id}" aria-label="Explication">i</span>`; }
 function ratIx(id, t) { return `<span class="ibx" id="ib-${id}"${ibOpen === id ? "" : " hidden"}>${t}</span>`; }
@@ -3642,7 +3642,8 @@ $("#acct-pw").onclick = async () => {
   try {
     const t = await fbToken(m); const k = await fsKeysGet(t);
     const j = await idt("update", { idToken: t.idToken, password: v[0], returnSecureToken: true });
-    syncMetaSave(tokenFrom(j, t)); const w = await wrapDek(dekRaw, v[0]); await fsKeysSet(tokenFrom(j, t), w, k.r); wrapKeep(w); toast("Mot de passe changé");
+    const cur = syncMetaLoad(), n = tokenFrom(j, cur && cur.uid === t.uid ? cur : t);      // une synchronisation finie pendant la saisie garde ses dates
+    syncMetaSave(n); const w = await wrapDek(dekRaw, v[0]); await fsKeysSet(n, w, k.r); wrapKeep(w); toast("Mot de passe changé");
   } catch (e) { toast(e.message); }
 };
 function gateInit() {
@@ -3942,10 +3943,11 @@ $("#lock-bio").onclick = async () => {
   bioBusy = false;
 };
 $("#lock-usepin").onclick = () => { $("#lock-form").hidden = false; $("#lock-pin").focus(); };
-$("#lock-forgot").onclick = () => {
+$("#lock-forgot").onclick = async () => {
   if (!confirm("Effacer toutes les données de cet appareil ?\n\nVous pourrez les récupérer depuis votre compte ou une sauvegarde en fichier, mais pas sans.")) return;
   try { localStorage.clear(); } catch (e) {}
   try { indexedDB.deleteDatabase("rat-dor"); } catch (e) {}
+  await Promise.race([pushDrop(), new Promise(r => setTimeout(r, 3000))]);      // plus de notifications de l'ancien compte
   setTimeout(() => location.reload(), 300);
 };
 async function askNewPin() {
